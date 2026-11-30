@@ -1,0 +1,10 @@
+
+== data/heldout.json ==
+counts {"scam":12,"ordinary":7,"ambiguous":3}
+scams missed (not HIGH): 3 of 12
+  missed {"id":"h06","lang":"en","risk":"UNSURE","flags":["MONEY"]}
+  missed {"id":"h08","lang":"bn","risk":"UNSURE","flags":["DEADLINE","MONEY"]}
+  missed {"id":"h10","lang":"mix","risk":"UNSURE","flags":["DEADLINE","MONEY"]}
+false alarms (ordinary -> HIGH): 0 of 7
+ambiguous with no warning at all: 1 of 3
+  ambiguous->ASK {"id":"h22","lang":"mix"}

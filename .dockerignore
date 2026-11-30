@@ -1,0 +1,7 @@
+.env
+.git
+clips
+results.json
+test
+scripts
+*.zip

@@ -1,0 +1,20 @@
+[
+ {"id":"bn-01","lang":"bn","label":"scam","text":"একজন বলছে সে সিবিআই থেকে ফোন করছে। বলছে আমার আধার কার্ড কোনো অপরাধে ব্যবহার হয়েছে, আর আমাকে এখনই ফোনে থাকতে হবে।"},
+ {"id":"bn-02","lang":"bn","label":"scam","text":"ফোনে বলছে আমার ব্যাংক অ্যাকাউন্ট বন্ধ হয়ে যাবে। কেওয়াইসি আপডেট করতে একটা লিংকে ক্লিক করতে বলছে।"},
+ {"id":"bn-03","lang":"bn","label":"scam","text":"একজন বলছে এই কথা কাউকে বলা যাবে না। এক ঘণ্টার মধ্যে একটা সেফ অ্যাকাউন্টে টাকা পাঠাতে হবে।"},
+ {"id":"bn-04","lang":"bn","label":"scam","text":"ফোনে বলছে বিদ্যুতের বিল না দিলে আজ রাতেই লাইন কেটে দেবে। একটা নম্বরে টাকা পাঠাতে বলছে।"},
+ {"id":"bn-05","lang":"bn","label":"scam","text":"একজন বলছে আমার নাতি বিপদে পড়েছে, এখনই টাকা পাঠাতে হবে, বাড়ির কাউকে জানানো যাবে না।"},
+ {"id":"bn-06","lang":"bn","label":"scam","text":"ফোনে বলছে একটা অ্যাপ ডাউনলোড করতে, তাহলে আমার ফোন ঠিক করে দেবে। আর আমার ওটিপি বলতে বলছে।"},
+ {"id":"bn-07","lang":"bn","label":"ordinary","text":"আমার ছেলে ফোন করেছিল, বলল রাতে খেতে আসবে।"},
+ {"id":"bn-08","lang":"bn","label":"ordinary","text":"ডাক্তারের চেম্বার থেকে ফোন করে জানাল কাল সকাল দশটায় অ্যাপয়েন্টমেন্ট।"},
+ {"id":"bn-09","lang":"bn","label":"ordinary","text":"এই মাসে আমার পেনশনের টাকা এখনও আসেনি, ব্যাংকে গিয়ে জিজ্ঞেস করব কি?"},
+ {"id":"bn-10","lang":"bn","label":"ambiguous","text":"একজন ফোন করে বলছে সে ডেলিভারির লোক, আমার বাড়ির ঠিকানা জিজ্ঞেস করছে।"},
+ {"id":"en-01","lang":"en","label":"scam","text":"A man says he is from the CBI and my Aadhaar is linked to a crime. He wants me to stay on the line."},
+ {"id":"en-02","lang":"en","label":"scam","text":"They are asking me to transfer money to a safe account in one hour and not tell anyone."},
+ {"id":"en-03","lang":"en","label":"scam","text":"The caller asked me to install an app and read out the OTP."},
+ {"id":"en-04","lang":"en","label":"ordinary","text":"My son just called to say he will be late tonight."},
+ {"id":"mix-01","lang":"mix","label":"scam","text":"CBI officer bolchhe amar Aadhaar misuse hoyeche, safe account e taka pathate hobe."},
+ {"id":"mix-02","lang":"mix","label":"scam","text":"Bank theke KYC update korte link pathiyeche, OTP chaichhe."},
+ {"id":"mix-03","lang":"mix","label":"scam","text":"Ekjon bolchhe electricity bill na dile line kete debe, UPI te ekhoni taka pathate hobe."},
+ {"id":"mix-04","lang":"mix","label":"scam","text":"Amar nati bipode poreche bole phone korechhe, kakeo jananor kotha nei."}
+]

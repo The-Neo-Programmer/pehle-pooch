@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pehle Pooch</title>
+  <meta name="description" content="Tell this app what a caller is asking for. It warns you in your language and tells your family.">
+  <meta name="theme-color" content="#172055">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-stop" viewBox="0 0 48 48"><path d="M16 4h16l12 12v16L32 44H16L4 32V16z" fill="currentColor"/><path d="M24 13v14" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="35" r="3" fill="#fff"/></symbol>
+    <symbol id="i-care" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="currentColor"/><path d="M18.5 19a5.5 5.5 0 1 1 8.2 4.8c-1.8 1-2.7 2-2.7 3.7" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="24" cy="35" r="2.8" fill="#fff"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 48 48"><rect x="17" y="5" width="14" height="26" rx="7" fill="currentColor"/><path d="M10 23a14 14 0 0 0 28 0M24 37v7M17 44h14" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5 9 3l1.6 4-1.8 1.3a11 11 0 0 0 6 6L16 12.5l4 1.6-.5 2.4a2.6 2.6 0 0 1-2.6 2.1A14 14 0 0 1 4.5 6.1 2.6 2.6 0 0 1 6.6 3.5z" fill="currentColor"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  </svg>
+
+  <div class="app" id="app">
+    <header class="top">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Pehle Pooch</span></div>
+      <div class="top-actions">
+        <div class="seg" role="group" aria-label="Language / ভাষা">
+          <button type="button" class="seg-btn" data-lang="bn" lang="bn" aria-pressed="true">বাংলা</button>
+          <button type="button" class="seg-btn" data-lang="en" lang="en" aria-pressed="false">English</button>
+        </div>
+        <button type="button" class="icon-btn" id="open-settings" aria-label="Family and settings"><svg class="ico"><use href="#i-sliders"/></svg></button>
+      </div>
+    </header>
+
+    <main id="elder" class="elder" aria-labelledby="headline">
+      <h1 id="headline" class="headline"></h1>
+
+      <section class="stage" aria-live="polite" id="stage">
+        <p class="status" id="status" hidden></p>
+        <blockquote class="heard" id="heard" hidden></blockquote>
+        <div class="verdict" id="verdict" hidden role="alert"></div>
+        <form class="typebox" id="typebox" hidden>
+          <label for="typed" id="typed-label" class="typebox-label"></label>
+          <textarea id="typed" rows="3" maxlength="600" autocomplete="off"></textarea>
+          <button type="submit" class="btn btn-primary" id="typed-send"></button>
+        </form>
+      </section>
+
+      <section class="miczone" aria-label="Microphone">
+        <button type="button" class="mic" id="mic" aria-pressed="false">
+          <svg class="mic-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" class="ring-stitch"/></svg>
+          <span class="mic-disc"><svg class="mic-ico" aria-hidden="true"><use href="#i-mic"/></svg></span>
+        </button>
+        <p class="mic-label" id="mic-label"></p>
+        <p class="privacy" id="privacy"></p>
+      </section>
+    </main>
+
+    <main id="settings" class="settings" hidden aria-labelledby="settings-title">
+      <div class="settings-head">
+        <button type="button" class="icon-btn" id="close-settings" aria-label="Back"><svg class="ico"><use href="#i-back"/></svg></button>
+        <h2 id="settings-title">Family and settings</h2>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Settings sections">
+        <button type="button" role="tab" class="tab" id="tab-family" aria-controls="panel-family" aria-selected="true">Family</button>
+        <button type="button" role="tab" class="tab" id="tab-test" aria-controls="panel-test" aria-selected="false" tabindex="-1">Try it</button>
+        <button type="button" role="tab" class="tab" id="tab-log" aria-controls="panel-log" aria-selected="false" tabindex="-1">Log</button>
+      </div>
+
+      <section role="tabpanel" id="panel-family" aria-labelledby="tab-family" class="panel">
+        <p class="help">These details stay on this phone. The family message goes to the Telegram chat set up on the server.</p>
+        <form id="people-form" class="form" autocomplete="off">
+          <label>Elder's name<input id="f-elderName" maxlength="40" placeholder="For example, Dida"></label>
+          <label>Elder's phone number<input id="f-elderPhone" inputmode="tel" maxlength="16" placeholder="+91 …"></label>
+          <label>Family contact's name<input id="f-familyName" maxlength="40" placeholder="For example, Rina"></label>
+          <label>Family contact's phone number<input id="f-familyPhone" inputmode="tel" maxlength="16" placeholder="+91 …"></label>
+        </form>
+        <div class="row">
+          <button type="button" class="btn btn-primary" id="test-alert">Send a test alert</button>
+          <button type="button" class="btn" id="show-consent">Show the consent notice</button>
+        </div>
+        <p class="result" id="alert-result" role="status"></p>
+        <h3>Status</h3>
+        <ul class="chips" id="chips"></ul>
+      </section>
+
+      <section role="tabpanel" id="panel-test" aria-labelledby="tab-test" class="panel" hidden>
+        <p class="help">Fictional sentences for a quick check. Each one runs the same steps as a spoken call.</p>
+        <ul class="cases" id="cases"></ul>
+      </section>
+
+      <section role="tabpanel" id="panel-log" aria-labelledby="tab-log" class="panel" hidden>
+        <p class="help">What the app heard, what it decided and what it sent. It lives in this browser tab only and is cleared when you close it.</p>
+        <div class="row">
+          <button type="button" class="btn" id="log-export">Download log</button>
+          <button type="button" class="btn" id="log-clear">Clear log</button>
+        </div>
+        <ol class="log" id="log"></ol>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="consent" role="dialog" aria-modal="true" aria-labelledby="consent-title" hidden>
+    <div class="modal-card">
+      <h2 id="consent-title"></h2>
+      <p id="consent-body"></p>
+      <p id="consent-en" class="caption"></p>
+      <button type="button" class="btn btn-primary" id="consent-ok"></button>
+    </div>
+  </div>
+
+  <script src="/i18n.js"></script>
+  <script src="/rules.js"></script>
+  <script src="/templates.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

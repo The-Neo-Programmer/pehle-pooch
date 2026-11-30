@@ -1,0 +1,7 @@
+.env
+node_modules/
+clips/*
+!clips/PUT_YOUR_RECORDINGS_HERE.txt
+results.json
+*.m4a
+*.log

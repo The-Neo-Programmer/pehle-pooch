@@ -1,0 +1,174 @@
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const rules = require('./rules');
+const { createLlm, combine } = require('./llm');
+const { createStt, isAudioMime } = require('./stt');
+const { createAlerts, safePhone, safeName } = require('./alert');
+const { createLimiter } = require('./ratelimit');
+
+const ROOT = path.resolve(__dirname, '..');
+const PUBLIC = path.join(ROOT, 'public');
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
+const SHARED = { '/rules.js': path.join(ROOT, 'src/rules.js'), '/templates.js': path.join(ROOT, 'src/templates.js'),
+  '/testcases.json': path.join(ROOT, 'data/dev.json') };
+
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'microphone=(self), camera=(), geolocation=(), payment=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+};
+
+class HttpError extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
+
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    const declared = Number(req.headers['content-length'] || 0);
+    if (declared > limit) return reject(new HttpError(413, 'too_large'));
+    const chunks = []; let size = 0;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) { reject(new HttpError(413, 'too_large')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', () => reject(new HttpError(400, 'bad_request')));
+  });
+}
+
+async function readJson(req, limit = 8 * 1024) {
+  const buf = await readBody(req, limit);
+  try { return JSON.parse(buf.toString('utf8') || '{}'); } catch { throw new HttpError(400, 'bad_json'); }
+}
+
+function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () => {} }) {
+  const llm = createLlm(config.anthropic, fetchFn, now);
+  const stt = createStt(config.stt, fetchFn);
+  const alerts = createAlerts(config.telegram, fetchFn, now);
+  const L = config.limits;
+  const limit = {
+    check: createLimiter({ max: L.checkPerMin, now }),
+    transcribe: createLimiter({ max: L.transcribePerMin, now }),
+    alert: createLimiter({ max: L.alertPerMin, now }),
+  };
+
+  const clientIp = (req) => (config.trustProxy && req.headers['x-forwarded-for']
+    ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket.remoteAddress) || 'unknown';
+
+  function send(res, status, body, headers = {}) {
+    const isObj = typeof body === 'object' && !Buffer.isBuffer(body);
+    res.writeHead(status, { ...SECURITY_HEADERS, 'Content-Type': isObj ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store', ...headers });
+    res.end(isObj ? JSON.stringify(body) : body);
+  }
+
+  function audioFiles() {
+    try { return fs.readdirSync(path.join(PUBLIC, 'audio')).filter((f) => /\.(mp3|wav)$/.test(f)); } catch { return []; }
+  }
+
+  const routes = {
+    'GET /healthz': async (req, res) => send(res, 200, { ok: true }),
+
+    'GET /api/config': async (req, res) => send(res, 200, {
+      features: { stt: stt.configured().length > 0, sttProviders: stt.configured(), llm: llm.enabled(), alerts: alerts.enabled() },
+      people: config.people,
+      budget: llm.status(),
+      audio: audioFiles(),
+    }),
+
+    'POST /api/transcribe': async (req, res) => {
+      if (!limit.transcribe(clientIp(req))) throw new HttpError(429, 'rate_limited');
+      const mime = req.headers['content-type'] || '';
+      if (!isAudioMime(mime)) throw new HttpError(415, 'unsupported_media');
+      const url = new URL(req.url, 'http://x');
+      const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'bn';
+      const buf = await readBody(req, L.maxAudioBytes);
+      if (buf.length < 800) throw new HttpError(400, 'audio_too_short');
+      const r = await stt.transcribe(buf, mime, lang);
+      if (r.reason === 'no_stt') return send(res, 501, { error: 'no_stt', fallback: 'browser' });
+      if (!r.ok) return send(res, 502, { error: 'stt_failed' });
+      return send(res, 200, { transcript: r.transcript, provider: r.provider, ms: r.ms });
+    },
+
+    'POST /api/check': async (req, res) => {
+      if (!limit.check(clientIp(req))) throw new HttpError(429, 'rate_limited');
+      const body = await readJson(req);
+      const transcript = typeof body.transcript === 'string' ? body.transcript.trim().slice(0, 1000) : '';
+      if (!transcript) throw new HttpError(400, 'empty_transcript');
+      const lang = body.lang === 'en' ? 'en' : 'bn';
+      const r = rules.analyze(transcript);
+      const skip = r.risk === 'HIGH' && !config.anthropic.runOnHigh;
+      const l = skip ? { used: false, reason: 'rules_already_high' } : await llm.check(transcript, r, lang);
+      const f = combine(r, l);
+      const summary = l && l.ok && l.summary ? l.summary : `Possible match: ${rules.SCAM_LABELS[f.scamType] || rules.SCAM_LABELS.other}.`;
+      return send(res, 200, {
+        risk: f.risk, rulesRisk: r.risk, llmRisk: f.llmRisk, flags: r.flags, scamType: f.scamType, summary,
+        llm: { used: Boolean(l.used), ok: Boolean(l.ok), reason: l.reason || null, ms: l.ms || 0, costUsd: l.costUsd || 0 },
+        spentUsd: llm.status().spentUsd,
+      });
+    },
+
+    'POST /api/alert': async (req, res) => {
+      if (!limit.alert(clientIp(req))) throw new HttpError(429, 'rate_limited');
+      const b = await readJson(req);
+      const risk = b.risk === 'HIGH' ? 'HIGH' : b.risk === 'UNSURE' ? 'UNSURE' : null;
+      if (!risk) throw new HttpError(400, 'bad_risk');
+      const scamType = Object.prototype.hasOwnProperty.call(rules.SCAM_LABELS, b.scamType) ? b.scamType : 'other';
+      const r = await alerts.send({
+        risk, scamType, summary: b.summary,
+        elderName: safeName(b.elderName || config.people.elderName, ''),
+        elderPhone: safePhone(b.elderPhone) || safePhone(config.people.elderPhone),
+      });
+      return send(res, 200, r);
+    },
+  };
+
+  function serveFile(res, file, headers = {}) {
+    fs.readFile(file, (err, data) => {
+      if (err) return send(res, 404, { error: 'not_found' });
+      const ext = path.extname(file).toLowerCase();
+      const cache = ['.png', '.svg', '.mp3', '.wav', '.ico'].includes(ext) ? 'public, max-age=86400' : 'no-cache';
+      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cache, ...headers });
+      res.end(data);
+    });
+  }
+
+  async function handler(req, res) {
+    const t0 = now();
+    const url = new URL(req.url, 'http://x');
+    const key = `${req.method} ${url.pathname}`;
+    try {
+      if (routes[key]) { await routes[key](req, res); }
+      else if (url.pathname.startsWith('/api/')) {
+        const known = Object.keys(routes).some((k) => k.endsWith(' ' + url.pathname));
+        throw new HttpError(known ? 405 : 404, known ? 'method_not_allowed' : 'not_found');
+      } else if (req.method === 'GET' || req.method === 'HEAD') {
+        if (SHARED[url.pathname]) serveFile(res, SHARED[url.pathname]);
+        else {
+          let rel;
+          try { rel = decodeURIComponent(url.pathname); } catch { throw new HttpError(400, 'bad_path'); }
+          if (rel.includes('\0')) throw new HttpError(400, 'bad_path');
+          if (rel === '/') rel = '/index.html';
+          const file = path.resolve(PUBLIC, '.' + rel);
+          if (file !== PUBLIC && !file.startsWith(PUBLIC + path.sep)) throw new HttpError(404, 'not_found');
+          serveFile(res, file, rel === '/sw.js' ? { 'Service-Worker-Allowed': '/' } : {});
+        }
+      } else throw new HttpError(404, 'not_found');
+    } catch (e) {
+      const status = e instanceof HttpError ? e.status : 500;
+      if (!res.headersSent) send(res, status, { error: e instanceof HttpError ? e.code : 'server_error' });
+      else res.end();
+      if (status === 500) log({ level: 'error', msg: e.message });
+    } finally {
+      log({ level: 'info', route: key, status: res.statusCode, ms: now() - t0 });
+    }
+  }
+
+  return { handler, llm, stt, alerts };
+}
+
+module.exports = { createApp, HttpError };
