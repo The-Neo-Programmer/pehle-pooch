@@ -1,6 +1,6 @@
 'use strict';
 // Keeps the app shell available offline. Calls to /api are never cached.
-const CACHE = 'pp-shell-v1.1';
+const CACHE = 'pp-shell-v1.2';
 const SHELL = ['/', '/app.css', '/app.js', '/i18n.js', '/rules.js', '/templates.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

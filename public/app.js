@@ -230,7 +230,7 @@
       if (mySession === state.session) patchVerdictNote(a.sent ? t('alertSent') : a.reason === 'off' ? '' : t('alertFailed'));
       renderLog(); return;
     }
-    // Rules were not conclusive: ask the server (it adds the Claude check, which can only raise the risk).
+    // Rules were not conclusive: ask the server (it adds the AI check, which can only raise the risk).
     const r = state.config.features.llm ? await postJson('/api/check', { transcript: text, lang: state.lang }, 6000) : { ok: false };
     if (mySession !== state.session) return;
     let risk = rules.risk, scamType = rules.scamType, summary = 'Possible match: ' + (R.SCAM_LABELS[rules.scamType] || '') + '.';
@@ -395,10 +395,10 @@
     const b = state.config.budget || {};
     const chip = (on, text) => ul.append(h('li', { class: 'chip ' + (on ? 'on' : 'off'), text }));
     chip(f.stt, f.stt ? 'Speech: ' + f.sttProviders.join(', ') : 'Speech on the server (browser speech is used instead)');
-    chip(f.llm, 'Claude check' + (f.llm ? ' (spent $' + (b.spentUsd || 0).toFixed(4) + ' of $' + (b.budgetUsd || 0).toFixed(2) + ')' : ''));
+    chip(f.llm, 'AI check' + (f.llm ? ' (spent $' + (b.spentUsd || 0).toFixed(4) + ' of $' + (b.budgetUsd || 0).toFixed(2) + ')' : ''));
     chip(f.alerts, 'Family alerts by Telegram');
     chip(Boolean(SR), 'Browser speech recognition');
-    $('#version').textContent = 'Pehle Pooch v' + (state.config.version || '1.1');
+    $('#version').textContent = 'Pehle Pooch v' + (state.config.version || '1.2');
   }
   async function loadCases() {
     const r = await api('/testcases.json'); const ul = $('#cases'); ul.textContent = '';
@@ -412,7 +412,7 @@
     state.log.forEach((e) => {
       const k = e.final || e.rulesRisk || 'RETRY';
       const bits = [e.source + (e.provider ? ' via ' + e.provider : ''), e.sttMs != null ? 'speech ' + e.sttMs + ' ms' : null, e.rulesMs != null ? 'rules ' + e.rulesMs + ' ms' : null,
-        e.llm ? (e.llm.used ? 'Claude ' + e.llm.ms + ' ms' + (e.llm.ok ? '' : ' (' + e.llm.reason + ')') : 'Claude skipped (' + e.llm.reason + ')') : null,
+        e.llm ? (e.llm.used ? 'AI ' + e.llm.ms + ' ms' + (e.llm.ok ? '' : ' (' + e.llm.reason + ')') : 'AI skipped (' + e.llm.reason + ')') : null,
         e.alert ? 'family alert: ' + e.alert : null].filter(Boolean).join(' · ');
       ol.append(h('li', {}, [
         h('div', {}, [h('span', { class: 'pill ' + (RISK_CLASS[k] || 'retry'), text: k }), ' ', h('span', { class: 'meta', text: e.time.toLocaleTimeString() })]),

@@ -1,0 +1,1 @@
+Put your recorded clips here (see docs/SETUP.md, step 7). This folder's contents are not uploaded to git.

@@ -1,5 +1,5 @@
 'use strict';
-// The "Understand" step: asks a small Claude model to classify what the caller wants.
+// The "Understand" step: asks a small AI model to classify what the caller wants.
 // It can only RAISE the risk the rules found. It never writes the words the elder hears.
 const { maxRisk, SCAM_LABELS } = require('./rules');
 

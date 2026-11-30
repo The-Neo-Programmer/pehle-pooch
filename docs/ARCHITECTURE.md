@@ -1,0 +1,98 @@
+# How Pehle Pooch works
+
+This is the plain-language tour. It matches the code in `src/` and `public/`.
+
+## The idea in one paragraph
+
+A scared person on a phone call cannot read a settings page, so the whole product is one big button and a voice. The elder says what the caller is demanding. The app checks it against known Indian scam patterns, answers in a calm fixed sentence in the elder's language, and tells a family member. The app never says "safe", because a wrong "safe" is the one outcome that can cost someone their savings.
+
+## The six steps
+
+| # | Step | What it does | Code |
+| --- | --- | --- | --- |
+| 1 | **Hear** | Records up to 29 seconds. Stops by itself about 2.3 seconds after speech ends. Sends the audio to a speech service. | `public/app.js`, `src/stt.js` |
+| 2 | **Check, fast** | Keyword rules run in the browser in milliseconds, so a warning can show before any network call returns. | `src/rules.js` |
+| 3 | **Understand** | If the rules are not already certain, a small AI model reads the words and may raise the risk. It can never lower it. | `src/llm.js` |
+| 4 | **Confirm** | The elder sees and hears a fixed, human-reviewed reply in Bengali or English. The model never writes this text. | `src/templates.js` |
+| 5 | **Act** | For serious cases, a Telegram message goes to the family: who, how sure, what it looks like, the time. It never includes what was said. | `src/alert.js` |
+| 6 | **Show** | Elder screen, a Family tab for names and settings, a Try-it tab, a Log tab. | `public/` |
+
+## Risk levels
+
+| Level | Elder sees | Meaning | Family alerted? |
+| --- | --- | --- | --- |
+| HIGH | "Stop. This matches a known scam. Hang up. Do not send any money." | A strong pattern, or several weaker ones, matched. | Yes |
+| UNSURE | "Be careful. I am not sure. Do not send money or share any OTP." | Something is off but not conclusive. | Only if the evidence is moderate or the model raised it |
+| ASK | One question: is the caller asking for money, an OTP or to install an app? | Nothing clear yet. | No |
+| RETRY | "I could not hear you. Please say it again." | Too little speech heard. | After two failed tries in a row |
+
+**There is no "safe" level.** The model's answer "no sign of a scam" is mapped to ASK, with the rules' result unchanged.
+
+**The final risk is the higher of the rules and the model.**
+
+## The rules in detail
+
+Each text is normalised (Bengali nukta forms, invisible joiner characters, apostrophes, case) and matched against flag patterns in Bengali script, Romanised Bengali and English.
+
+| Weight | Flags |
+| --- | --- |
+| 3 (strong) | digital arrest, Aadhaar linked to a crime, safe-account transfer, remote-access app install, asking for an OTP |
+| 2 | claimed authority (police, CBI, RBI, bank), secrecy, OTP/KYC link, utility threat, "a relative is in trouble", lottery or prize |
+| 1 | deadline, parcel, money |
+
+- **HIGH**: any weight-3 flag, or a score of 3 or more with at least two different flags.
+- **UNSURE**: a score of at least 1. A lone deadline word ("tonight") is ignored on purpose, so ordinary talk does not raise a warning.
+- **ASK**: nothing matched.
+
+## Why the model can only raise risk
+
+A language model can be talked into things. A scammer's words arrive as the transcript, so the transcript is treated as untrusted. The model is told to ignore instructions inside it, it returns only a small structured answer (`HIGH`, `UNSURE` or `NO_SIGN`), and its words never reach the elder. Even a perfectly tricked model could only make a warning stronger.
+
+## The server
+
+A single small Node.js program with no runtime dependencies (`server.js` plus `src/`). Routes:
+
+| Route | Purpose |
+| --- | --- |
+| `GET /healthz` | Health check for hosts: `{"ok":true}` |
+| `GET /api/config` | Which features are on and the current spend. Never includes secrets. |
+| `POST /api/transcribe` | Audio in (up to 4 MB), text out. Tries Sarvam, then Groq. |
+| `POST /api/check` | Text in. Rules plus optional AI check. Returns risk, flags, summary. |
+| `POST /api/alert` | Sends the Telegram message, with duplicate and hourly caps. |
+
+Built-in protection:
+
+- Rate limits per visitor; request size limits (16 KB JSON, 4 MB audio).
+- A AI spend cap that reserves the cost of requests in flight, a daily check cap, and a circuit breaker that pauses a failing service for 60 seconds.
+- The same breaker for each speech provider, with an 8-second timeout.
+- Alert de-duplication (45 seconds) and a global cap of 20 alerts per hour.
+- Strict Content-Security-Policy, path-traversal protection, no third-party scripts, fonts or trackers.
+
+## The app (browser)
+
+- One page, plain JavaScript, no framework and no build step.
+- All text from the server is placed on screen as text, never as HTML.
+- Works offline for the rules and the fixed replies; says clearly that the family cannot be told when offline.
+- Text-size setting, optional beep and vibration, screen stays awake while listening, reduced-motion respected.
+- An installable web app (manifest and service worker). The service worker fetches fresh files first and falls back to the cache.
+
+## Privacy
+
+- Audio is held in memory for one request and sent to the speech provider. It is never written to disk.
+- Transcripts are never written to disk or to the server log. The Log tab lives in the browser tab and disappears when closed.
+- Alerts carry the elder's name, the level, a one-line description and the time. No transcript.
+- India's DPDP Act applies to any real deployment. This prototype is not legal advice and has had no legal review.
+
+## Reusing the core for other voice tasks
+
+Hear → Check → Understand → Confirm → Act → Show is a general pattern for any workflow where a person speaks and an action must be confirmed before it happens (for example, filling a government form by voice and reading every field back before submitting). To adapt: replace the flag patterns in `src/rules.js`, the replies in `src/templates.js` and the model prompt in `src/llm.js`; the speech chain, limits, alerts, log and tests stay.
+
+## Where each test lives
+
+| Test | File |
+| --- | --- |
+| Rules on 40 fictional sentences (+ edge, noise and speed cases) | `test/rules.test.js`, `eval.js` |
+| Server routes, spend cap, breakers, alerts, limits, headers | `test/backend.test.js` |
+| Browser with a fake microphone (17 checks) | `scripts/qa.js` |
+| Browser edge cases: offline, denied mic, big text, 320 px screens, failing services (29 checks) | `scripts/qa-edge.js` |
+| Fuzzing, regex timing, load, hostile requests, alert flood | `scripts/stress.js` |

@@ -29,7 +29,7 @@ if sarvam_key:
     def sarvam(mode):
         def run(path, lang):
             with open(path, "rb") as f:
-                r = client.speech_to_text.transcribe(file=f, model="saaras:v3", mode=mode)
+                r = client.speech_to_text.transcribe(file=f, model="saaras:v4", mode=mode)
             return r.transcript
         return run
     providers += [("sarvam-transcribe", sarvam("transcribe")), ("sarvam-codemix", sarvam("codemix"))]
@@ -65,4 +65,4 @@ for p in files:
         print(f"{p.name:18} {name:18} {row['seconds']:5.1f}s  {text[:70] or err}")
 
 pathlib.Path("results.json").write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
-print(f"\nSaved results.json with {len(results)} rows. Send that file back to Claude.")
+print(f"\nSaved results.json with {len(results)} rows. Send that file to whoever is helping you tune the app.")

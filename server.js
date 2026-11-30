@@ -14,7 +14,7 @@ server.listen(config.port, config.host, () => {
   const on = (b) => (b ? 'on' : 'off (placeholder or missing)');
   console.log(`Pehle Pooch listening on http://localhost:${config.port}`);
   console.log(`  Speech (server): ${on(app.stt.configured().length)}  [${app.stt.configured().join(', ') || 'browser fallback only'}]`);
-  console.log(`  Claude check:    ${on(app.llm.enabled())}  [model ${config.anthropic.model}, budget $${config.anthropic.budgetUsd}]`);
+  console.log(`  AI check:    ${on(app.llm.enabled())}  [model ${config.anthropic.model}, budget $${config.anthropic.budgetUsd}]`);
   console.log(`  Family alerts:   ${on(app.alerts.enabled())}`);
   console.log('  The rules layer always runs, so the app still warns without any keys.');
 });

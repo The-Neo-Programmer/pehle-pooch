@@ -46,7 +46,7 @@ function loadConfig(processEnv = process.env, envFile = '.env') {
     },
     stt: {
       order: sttOrder,
-      sarvam: { key: pick(env, 'SARVAM_API_KEY'), model: pick(env, 'SARVAM_STT_MODEL', 'saaras:v3'),
+      sarvam: { key: pick(env, 'SARVAM_API_KEY'), model: pick(env, 'SARVAM_STT_MODEL', 'saaras:v4'),
         mode: pick(env, 'SARVAM_STT_MODE', 'transcribe'), languageCode: pick(env, 'SARVAM_LANGUAGE_CODE', ''),
         url: pick(env, 'SARVAM_STT_URL', 'https://api.sarvam.ai/speech-to-text') },
       groq: { key: pick(env, 'GROQ_API_KEY'), model: pick(env, 'GROQ_STT_MODEL', 'whisper-large-v3'),

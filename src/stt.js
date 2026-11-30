@@ -17,13 +17,13 @@ function createStt(cfg, fetchFn = fetch) {
   }
 
   const providers = {
-    // VERIFY in the bake-off: endpoint, header and field names come from Sarvam's public docs and SDK.
+    // Endpoint, header, fields and model names checked against Sarvam's public API reference (29 Nov). Not yet run with a real key.
     async sarvam(buf, mime) {
       const c = cfg.sarvam;
       const res = await fetchFn(c.url, {
         method: 'POST',
         headers: { 'api-subscription-key': c.key },
-        body: form(buf, mime, { model: c.model, mode: c.mode, language_code: c.languageCode }),
+        body: form(buf, mime, { model: c.model, mode: c.mode, language_code: c.languageCode || 'unknown' }),
         signal: AbortSignal.timeout(cfg.timeoutMs),
       });
       if (!res.ok) throw new Error(`sarvam_http_${res.status}`);
