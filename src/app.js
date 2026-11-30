@@ -12,8 +12,11 @@ const PUBLIC = path.join(ROOT, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
-const SHARED = { '/rules.js': path.join(ROOT, 'src/rules.js'), '/templates.js': path.join(ROOT, 'src/templates.js'),
-  '/testcases.json': path.join(ROOT, 'data/dev.json') };
+const SHARED = {
+  '/rules.js': fs.existsSync(path.join(PUBLIC, 'rules.js')) ? path.join(PUBLIC, 'rules.js') : path.join(ROOT, 'src/rules.js'),
+  '/templates.js': fs.existsSync(path.join(PUBLIC, 'templates.js')) ? path.join(PUBLIC, 'templates.js') : path.join(ROOT, 'src/templates.js'),
+  '/testcases.json': fs.existsSync(path.join(PUBLIC, 'testcases.json')) ? path.join(PUBLIC, 'testcases.json') : path.join(ROOT, 'data/dev.json'),
+};
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
