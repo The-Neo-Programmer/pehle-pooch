@@ -44,19 +44,25 @@ function createStt(cfg, fetchFn = fetch) {
     },
   };
 
+  const health = {}; // provider -> { fails, pausedUntil }
   const configured = () => cfg.order.filter((n) => providers[n] && cfg[n] && cfg[n].key);
 
   async function transcribe(buf, mime, lang) {
     const list = configured();
     if (!list.length) return { ok: false, reason: 'no_stt' };
     const errors = [];
-    for (const name of list) {
+    // A provider that keeps failing is skipped for a while, so the elder is not kept waiting on a dead service.
+    const live = list.filter((n) => !(health[n] && Date.now() < health[n].pausedUntil));
+    for (const name of live.length ? live : list) {
       const t0 = Date.now();
+      const h = (health[name] ||= { fails: 0, pausedUntil: 0 });
       try {
         const transcript = await providers[name](buf, mime, lang);
-        if (transcript) return { ok: true, transcript, provider: name, ms: Date.now() - t0 };
+        if (transcript) { h.fails = 0; return { ok: true, transcript, provider: name, ms: Date.now() - t0 }; }
         errors.push(`${name}:empty`);
       } catch (e) {
+        h.fails++;
+        if (h.fails >= (cfg.breakerAfter || 3)) { h.pausedUntil = Date.now() + (cfg.breakerSeconds || 60) * 1000; h.fails = 0; }
         errors.push(`${name}:${e.name === 'TimeoutError' ? 'timeout' : e.message}`);
       }
     }

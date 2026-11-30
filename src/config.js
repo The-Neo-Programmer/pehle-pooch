@@ -42,6 +42,7 @@ function loadConfig(processEnv = process.env, envFile = '.env') {
       timeoutMs: num(env, 'LLM_TIMEOUT_MS', 3500),
       dailyCap: num(env, 'DAILY_CHECK_CAP', 300),
       runOnHigh: pick(env, 'LLM_ON_HIGH', '0') === '1',
+      breakerAfter: num(env, 'BREAKER_AFTER', 3), breakerSeconds: num(env, 'BREAKER_SECONDS', 60),
     },
     stt: {
       order: sttOrder,
@@ -50,9 +51,10 @@ function loadConfig(processEnv = process.env, envFile = '.env') {
         url: pick(env, 'SARVAM_STT_URL', 'https://api.sarvam.ai/speech-to-text') },
       groq: { key: pick(env, 'GROQ_API_KEY'), model: pick(env, 'GROQ_STT_MODEL', 'whisper-large-v3'),
         url: 'https://api.groq.com/openai/v1/audio/transcriptions' },
-      timeoutMs: num(env, 'STT_TIMEOUT_MS', 15000),
+      timeoutMs: num(env, 'STT_TIMEOUT_MS', 8000),
+      breakerAfter: num(env, 'BREAKER_AFTER', 3), breakerSeconds: num(env, 'BREAKER_SECONDS', 60),
     },
-    telegram: { token: pick(env, 'TELEGRAM_BOT_TOKEN'), chatId: pick(env, 'TELEGRAM_CHAT_ID') },
+    telegram: { token: pick(env, 'TELEGRAM_BOT_TOKEN'), chatId: pick(env, 'TELEGRAM_CHAT_ID'), perHour: num(env, 'ALERT_PER_HOUR', 20) },
     people: {
       elderName: pick(env, 'ELDER_NAME'), elderPhone: pick(env, 'ELDER_PHONE'),
       familyName: pick(env, 'FAMILY_NAME'), familyPhone: pick(env, 'FAMILY_PHONE'),

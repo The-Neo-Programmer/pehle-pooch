@@ -41,7 +41,7 @@ function parseVerdict(text) {
 }
 
 function createLlm(cfg, fetchFn = fetch, now = Date.now) {
-  const state = { spentUsd: 0, calls: 0, day: new Date(now()).toDateString(), dayCalls: 0 };
+  const state = { spentUsd: 0, calls: 0, inflight: 0, failures: 0, pausedUntil: 0, day: new Date(now()).toDateString(), dayCalls: 0 };
   const rollDay = () => {
     const d = new Date(now()).toDateString();
     if (d !== state.day) { state.day = d; state.dayCalls = 0; }
@@ -51,10 +51,13 @@ function createLlm(cfg, fetchFn = fetch, now = Date.now) {
   async function check(transcript, rulesResult, lang) {
     if (!enabled()) return { used: false, reason: 'no_key' };
     rollDay();
-    if (state.spentUsd >= cfg.budgetUsd) return { used: false, reason: 'budget' };
+    // count calls still in flight at a typical cost, so a burst cannot overshoot the budget
+    if (state.spentUsd + (state.inflight + 1) * 0.0004 >= cfg.budgetUsd) return { used: false, reason: 'budget' };
+    if (now() < state.pausedUntil) return { used: false, reason: 'cooldown' };
     if (state.dayCalls >= cfg.dailyCap) return { used: false, reason: 'daily_cap' };
     const t0 = now();
-    state.dayCalls++; state.calls++;
+    state.dayCalls++; state.calls++; state.inflight++;
+    const fail = () => { state.failures++; if (state.failures >= (cfg.breakerAfter || 3)) { state.pausedUntil = now() + (cfg.breakerSeconds || 60) * 1000; state.failures = 0; } };
     try {
       const res = await fetchFn('https://api.anthropic.com/v1/messages', {
         method: 'POST',
@@ -68,7 +71,7 @@ function createLlm(cfg, fetchFn = fetch, now = Date.now) {
         }),
         signal: AbortSignal.timeout(cfg.timeoutMs),
       });
-      if (!res.ok) return { used: true, ok: false, reason: `http_${res.status}`, ms: now() - t0 };
+      if (!res.ok) { fail(); return { used: true, ok: false, reason: `http_${res.status}`, ms: now() - t0 }; }
       const data = await res.json();
       const inTok = data.usage?.input_tokens || 0;
       const outTok = data.usage?.output_tokens || 0;
@@ -76,10 +79,12 @@ function createLlm(cfg, fetchFn = fetch, now = Date.now) {
       state.spentUsd += costUsd;
       const verdict = parseVerdict(data.content?.map((c) => c.text || '').join(''));
       if (!verdict) return { used: true, ok: false, reason: 'bad_output', ms: now() - t0, inTok, outTok, costUsd };
+      state.failures = 0;
       return { used: true, ok: true, ...verdict, ms: now() - t0, inTok, outTok, costUsd };
     } catch (e) {
+      fail();
       return { used: true, ok: false, reason: e.name === 'TimeoutError' ? 'timeout' : 'error', ms: now() - t0 };
-    }
+    } finally { state.inflight--; }
   }
 
   return { check, enabled, status: () => ({ spentUsd: state.spentUsd, calls: state.calls, budgetUsd: cfg.budgetUsd }) };

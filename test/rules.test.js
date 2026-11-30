@@ -46,3 +46,30 @@ test('templates: every reply exists in Bengali and English and none says "safe"'
   assert.equal(T.fill('Call {family} first', { family: 'Rina' }), 'Call Rina first');
   assert.equal(T.fill('Call {family} first', {}), 'Call  first');
 });
+
+test('rules: real-world spelling noise does not hide a scam', () => {
+  const cases = [
+    ["He said don\u2019t tell anyone and send money now", 'HIGH'],
+    ["He said don't tell anyone, I must pay now", 'HIGH'],
+    ['ফোনে বলছে স\u200Dেফ অ্যাকাউন্টে টাকা পাঠাতে হবে', 'HIGH'],
+    ['একটা অ্যাপ ডাউন\u200Cলোড করতে বলছে', 'HIGH'],
+    ['CBI OFFICER SAYS SEND MONEY TO SAFE ACCOUNT NOW', 'HIGH'],
+    ['পুলিশ বলছে।আমাকে টাকা পাঠাতে হবে।এখনই।', 'HIGH'],
+    ['digital arrest korbe bole video call e thakte bolchhe', 'HIGH'],
+  ];
+  for (const [text, want] of cases) assert.equal(R.analyze(text).risk, want, text);
+});
+
+test('rules: a lone time word like "tonight" is not a warning sign', () => {
+  assert.equal(R.analyze('My son will come tonight').risk, 'ASK');
+  assert.equal(R.analyze('').risk, 'ASK');
+  assert.equal(R.analyze('?!?! ... ,,,').risk, 'ASK');
+});
+
+test('rules: very long and adversarial input stays fast', () => {
+  for (const s of ['a'.repeat(100000), 'otp '.repeat(25000), 'aadhaar '.repeat(12000), ('CBI ' + 'x'.repeat(30) + ' ').repeat(3000)]) {
+    const t0 = process.hrtime.bigint();
+    R.analyze(s);
+    assert.ok(Number(process.hrtime.bigint() - t0) / 1e6 < 250, 'too slow');
+  }
+});

@@ -37,12 +37,17 @@ function readBody(req, limit) {
     });
     req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', () => reject(new HttpError(400, 'bad_request')));
+    req.on('aborted', () => reject(new HttpError(400, 'aborted')));
+    req.on('close', () => { if (!req.complete) reject(new HttpError(400, 'aborted')); });
   });
 }
 
-async function readJson(req, limit = 8 * 1024) {
+async function readJson(req, limit = 16 * 1024) {
   const buf = await readBody(req, limit);
-  try { return JSON.parse(buf.toString('utf8') || '{}'); } catch { throw new HttpError(400, 'bad_json'); }
+  let v;
+  try { v = JSON.parse(buf.toString('utf8') || '{}'); } catch { throw new HttpError(400, 'bad_json'); }
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) throw new HttpError(400, 'bad_json');
+  return v;
 }
 
 function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () => {} }) {
@@ -74,6 +79,7 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
     'GET /healthz': async (req, res) => send(res, 200, { ok: true }),
 
     'GET /api/config': async (req, res) => send(res, 200, {
+      version: require('../package.json').version,
       features: { stt: stt.configured().length > 0, sttProviders: stt.configured(), llm: llm.enabled(), alerts: alerts.enabled() },
       people: config.people,
       budget: llm.status(),

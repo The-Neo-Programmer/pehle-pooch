@@ -92,7 +92,7 @@ test('check: bad model output, errors and timeouts fall back to the rules', asyn
 });
 
 test('check: spend cap stops model calls once the budget is used', async () => {
-  const s = await start({ ANTHROPIC_API_KEY: 'k', BUDGET_USD: '0.0002' }, async () => anthropicOk(OK_BODY));
+  const s = await start({ ANTHROPIC_API_KEY: 'k', BUDGET_USD: '0.0006' }, async () => anthropicOk(OK_BODY));
   try {
     const a = await (await post(s.base, '/api/check', { transcript: 'Ami ekta call peyechi', lang: 'bn' })).json();
     assert.equal(a.llm.ok, true);
@@ -220,5 +220,68 @@ test('config endpoint never exposes secrets', async () => {
     const j = JSON.parse(txt);
     assert.equal(j.features.llm, true);
     assert.equal(j.features.alerts, true);
+  } finally { await s.close(); }
+});
+
+test('check: JSON null, arrays and non-objects are rejected with 400, not a crash', async () => {
+  const s = await start({});
+  try {
+    for (const body of ['null', '[]', '"text"', '12', 'true']) {
+      const r = await fetch(s.base + '/api/check', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+      assert.equal(r.status, 400, body);
+    }
+    const ok = await post(s.base, '/api/check', { __proto__: { polluted: 1 }, transcript: 'hello there friend' });
+    assert.equal(ok.status, 200);
+    assert.equal({}.polluted, undefined);
+  } finally { await s.close(); }
+});
+
+test('alert: an hourly cap protects the family chat from floods', async () => {
+  const s = await start({ TELEGRAM_BOT_TOKEN: 'T', TELEGRAM_CHAT_ID: '1', ALERT_PER_HOUR: '3', RATE_ALERT_PER_MIN: '1000' }, async () => json({ ok: true }));
+  try {
+    const results = [];
+    for (let i = 0; i < 6; i++) results.push((await (await post(s.base, '/api/alert', { risk: 'HIGH', scamType: 'other', summary: 'n' + i })).json()));
+    assert.equal(results.filter((r) => r.sent).length, 3);
+    assert.equal(results[5].reason, 'cap');
+  } finally { await s.close(); }
+});
+
+test('model: after repeated failures it pauses so the elder is not kept waiting, then the rules answer alone', async () => {
+  let n = 0;
+  const s = await start({ ANTHROPIC_API_KEY: 'k', BREAKER_AFTER: '2' }, async () => { n++; return json({ error: 'overloaded' }, 529); });
+  try {
+    const reasons = [];
+    for (let i = 0; i < 5; i++) reasons.push((await (await post(s.base, '/api/check', { transcript: 'Ami ekta call peyechi ' + i, lang: 'bn' })).json()).llm.reason);
+    assert.deepEqual(reasons.slice(0, 2), ['http_529', 'http_529']);
+    assert.equal(reasons[2], 'cooldown');
+    assert.equal(n, 2);
+  } finally { await s.close(); }
+});
+
+test('speech: a provider that keeps failing is skipped for a while', async () => {
+  const calls = [];
+  const up = async (url) => { calls.push(new URL(url).hostname); return url.includes('sarvam') ? json({ e: 1 }, 500) : json({ text: 'ok words here' }); };
+  const s = await start({ SARVAM_API_KEY: 'a', GROQ_API_KEY: 'b', BREAKER_AFTER: '2' }, up);
+  try {
+    const send = () => fetch(s.base + '/api/transcribe?lang=bn', { method: 'POST', headers: { 'content-type': 'audio/webm' }, body: Buffer.alloc(3000) });
+    for (let i = 0; i < 4; i++) assert.equal((await send()).status, 200);
+    assert.equal(calls.filter((h) => h === 'api.sarvam.ai').length, 2, 'sarvam should be tried twice, then skipped');
+    assert.equal(calls.filter((h) => h === 'api.groq.com').length, 4);
+  } finally { await s.close(); }
+});
+
+test('upload cut off halfway does not hang or crash the server', async () => {
+  const net = require('net');
+  const s = await start({ GROQ_API_KEY: 'b' }, async () => json({ text: 'x' }));
+  try {
+    const port = new URL(s.base).port;
+    await new Promise((resolve) => {
+      const sock = net.connect(port, '127.0.0.1', () => {
+        sock.write('POST /api/transcribe?lang=bn HTTP/1.1\r\nHost: x\r\nContent-Type: audio/webm\r\nContent-Length: 100000\r\n\r\n' + 'a'.repeat(3000));
+        setTimeout(() => { sock.destroy(); resolve(); }, 50);
+      });
+      sock.on('error', () => {});
+    });
+    assert.equal((await post(s.base, '/api/check', { transcript: 'hello there friend' })).status, 200);
   } finally { await s.close(); }
 });

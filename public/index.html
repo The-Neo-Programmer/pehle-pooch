@@ -34,8 +34,19 @@
       </div>
     </header>
 
+    <p class="banner" id="offline" role="status" hidden></p>
+
     <main id="elder" class="elder" aria-labelledby="headline">
       <h1 id="headline" class="headline"></h1>
+
+      <section class="guide" id="guide" aria-label="How it works">
+        <ol class="steps">
+          <li><span class="step-dot" aria-hidden="true"></span><span id="guide-1"></span></li>
+          <li><span class="step-dot" aria-hidden="true"></span><span id="guide-2"></span></li>
+          <li><span class="step-dot" aria-hidden="true"></span><span id="guide-3"></span></li>
+        </ol>
+        <p class="example"><span class="example-label" id="example-label"></span><q id="example"></q></p>
+      </section>
 
       <section class="stage" aria-live="polite" id="stage">
         <p class="status" id="status" hidden></p>
@@ -82,8 +93,22 @@
           <button type="button" class="btn" id="show-consent">Show the consent notice</button>
         </div>
         <p class="result" id="alert-result" role="status"></p>
+
+        <h3 id="size-label">Text size on this phone</h3>
+        <div class="seg seg-wide" role="group" aria-labelledby="size-label" id="size-seg">
+          <button type="button" class="seg-btn" data-scale="1" aria-pressed="true">Normal</button>
+          <button type="button" class="seg-btn" data-scale="1.2" aria-pressed="false">Large</button>
+          <button type="button" class="seg-btn" data-scale="1.4" aria-pressed="false">Extra large</button>
+        </div>
+        <label class="check"><input type="checkbox" id="sound-pref" checked> Play a short beep when listening starts and stops</label>
+        <div id="install-box" hidden>
+          <button type="button" class="btn" id="install">Install on this phone</button>
+        </div>
+        <p class="help" id="ios-help" hidden>On an iPhone: tap Share, then Add to Home Screen.</p>
+
         <h3>Status</h3>
         <ul class="chips" id="chips"></ul>
+        <p class="version" id="version"></p>
       </section>
 
       <section role="tabpanel" id="panel-test" aria-labelledby="tab-test" class="panel" hidden>

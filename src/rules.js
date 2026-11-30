@@ -10,11 +10,13 @@ function norm(s) {
   return s
     .normalize('NFC')
     // split precomposed nukta letters so spelling variants compare equal
-    .replace(/য়/g, 'য়')
-    .replace(/ড়/g, 'ড়')
-    .replace(/ঢ়/g, 'ঢ়')
+    .replace(/\u09DF/g, '\u09AF\u09BC')
+    .replace(/\u09DC/g, '\u09A1\u09BC')
+    .replace(/\u09DD/g, '\u09A2\u09BC')
     .toLowerCase()
-    .replace(/[.,;:!?()"'।\-]/g, ' ')
+    .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, '')   // invisible joiners and spaces that keyboards and speech tools add
+    .replace(/['\u2019\u2018`\u02BC]/g, '')                  // don't, don\u2019t and dont all read the same
+    .replace(/[.,;:!?()"\u201C\u201D\u0964\-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -22,7 +24,9 @@ function norm(s) {
 function normPattern(s) {
   return s.normalize('NFC')
     .replace(/\u09DF/g, '\u09AF\u09BC').replace(/\u09DC/g, '\u09A1\u09BC').replace(/\u09DD/g, '\u09A2\u09BC')
-    .toLowerCase();
+    .toLowerCase()
+    .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, '')
+    .replace(/['\u2019\u2018`\u02BC]/g, '');
 }
 const re = (src) => new RegExp(normPattern(src).replace(/ /g, '\\s*'), 'u');
 

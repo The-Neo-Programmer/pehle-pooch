@@ -25,9 +25,10 @@
     const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + id); s.append(u); return s; };
 
   const state = {
-    lang: store.get('lang', 'bn'),
+    lang: ['bn', 'en'].includes(store.get('lang', 'bn')) ? store.get('lang', 'bn') : 'bn',
     config: { features: {}, people: {}, budget: {}, audio: [] },
     settings: Object.assign({ elderName: '', elderPhone: '', familyName: '', familyPhone: '' }, store.get('settings', {})),
+    prefs: Object.assign({ textScale: 1, sound: true }, store.get('prefs', {})),
     recording: false, busy: false, retries: 0, alertedRetry: false,
     log: [], last: null, current: null, session: 0,
   };
@@ -54,7 +55,10 @@
     $('#privacy').textContent = t('privacy');
     $('#mic-label').textContent = state.recording ? t('micListening') : t('micIdle');
     $('#mic').setAttribute('aria-label', state.recording ? t('micListening') : t('micIdle'));
-    $$('.seg-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang)));
+    $$('.seg-btn[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang)));
+    $('#guide-1').textContent = t('guide1'); $('#guide-2').textContent = t('guide2'); $('#guide-3').textContent = t('guide3');
+    $('#example-label').textContent = t('exampleLabel'); $('#example').textContent = t('example');
+    $('#example').setAttribute('lang', state.lang); $('#offline').textContent = t('offline');
     $('#typed-label').textContent = t('typeLabel');
     $('#typed-send').textContent = t('typeSend');
     $('#consent-title').textContent = t('consentTitle');
@@ -63,29 +67,38 @@
     $('#consent-ok').textContent = I.bn.consentOk + ' / ' + I.en.consentOk;
     if (state.current) renderVerdict(state.current.key, state.current.opts);
   }
-  function setStatus(text) { const s = $('#status'); s.hidden = !text; s.textContent = text || ''; }
+  function updateGuide() {
+    const idle = !state.recording && !state.busy && $('#status').hidden && $('#heard').hidden && $('#verdict').hidden && $('#typebox').hidden;
+    $('#guide').hidden = !idle;
+  }
+  function setStatus(text) { const s = $('#status'); s.hidden = !text; s.textContent = text || ''; $('#stage').setAttribute('aria-busy', String(state.busy)); updateGuide(); }
   function setHeard(text) {
     const q = $('#heard'); q.hidden = !text; q.textContent = '';
     if (text) q.append(h('span', { class: 'heard-label', text: t('heard') }), document.createTextNode(text));
+    updateGuide();
   }
   function setMic(on) {
+    if (on !== state.recording) { cue(on ? 'start' : 'stop'); keepAwake(on); }
     state.recording = on;
     const m = $('#mic'); m.setAttribute('aria-pressed', String(on));
     $('#mic-label').textContent = on ? t('micListening') : t('micIdle');
     m.setAttribute('aria-label', on ? t('micListening') : t('micIdle'));
     if (!on) m.style.setProperty('--level', '0');
+    updateGuide();
   }
 
   // ---------- verdict ----------
   function clearStage() {
     state.current = null; $('#verdict').hidden = true; $('#verdict').textContent = ''; $('#elder').classList.remove('has-verdict');
     $('#typebox').hidden = true; setHeard(''); setStatus('');
+    updateGuide();
   }
   function renderVerdict(key, opts) {
     opts = opts || {};
     const v = $('#verdict');
+    const fresh = !state.current || state.current.key !== key;
     state.current = { key, opts };
-    v.className = 'verdict ' + (RISK_CLASS[key] || 'retry');
+    v.className = 'verdict ' + (RISK_CLASS[key] || 'retry') + (fresh ? '' : ' settled');
     v.textContent = '';
     const iconId = key === 'HIGH' ? 'i-stop' : 'i-care';
     const headKey = { HIGH: 'headHIGH', UNSURE: 'headUNSURE', ASK: 'headASK', RETRY: 'headRETRY', NONE_OF_THESE: 'headRETRY' }[key];
@@ -110,6 +123,7 @@
     actions.append(h('button', { type: 'button', class: 'btn', onclick: () => { clearStage(); startRecording(); } }, [icon('i-mic'), t('sayAgain')]));
     v.append(actions);
     v.hidden = false;
+    updateGuide();
     $('#elder').classList.add('has-verdict'); // the mic hides while a verdict is up; "Say again" brings it back
     v.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
@@ -118,6 +132,29 @@
     state.current.opts.alert = text;
     state.current.opts.checking = false;
     renderVerdict(state.current.key, state.current.opts);
+  }
+
+  // ---------- small cues: beep, buzz, keep the screen awake ----------
+  let audioCtx = null, wake = null;
+  function cue(kind) {
+    try { if (navigator.vibrate) navigator.vibrate(kind === 'start' ? 25 : 15); } catch (e) { /* ignore */ }
+    if (!state.prefs.sound) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      audioCtx = audioCtx || new AC(); if (audioCtx.state === 'suspended') audioCtx.resume();
+      const notes = kind === 'start' ? [660, 880] : [880, 660];
+      notes.forEach((f, i) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t0 = audioCtx.currentTime + i * 0.11;
+        o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.09, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.1);
+        o.connect(g).connect(audioCtx.destination); o.start(t0); o.stop(t0 + 0.12);
+      });
+    } catch (e) { /* no sound: fine */ }
+  }
+  async function keepAwake(on) {
+    try {
+      if (on && navigator.wakeLock) wake = await navigator.wakeLock.request('screen');
+      else if (!on && wake) { await wake.release(); wake = null; }
+    } catch (e) { /* not supported or refused */ }
   }
 
   // ---------- speaking the verdict ----------
@@ -172,17 +209,19 @@
 
   async function handleTranscript(text, source, extra) {
     const mySession = ++state.session;
-    text = text.trim();
+    text = text.trim().slice(0, 1000);
     const entry = Object.assign({ time: new Date(), source, transcript: text, lang: state.lang, flags: [], alert: null }, extra || {});
     state.log.unshift(entry); renderLog();
-    if (wordCount(text) < 3 && source !== 'test') { noSpeech(entry); return; }
-    state.retries = 0;
+    // Very short speech is usually noise, but a single alarming word such as "OTP" is still worth acting on.
+    if (wordCount(text) < 3 && source !== 'test' && R.analyze(text).flags.length === 0) { noSpeech(entry); return; }
+    state.retries = 0; state.alertedRetry = false;
     clearStage(); setHeard(text);
     const t0 = performance.now();
     const rules = R.analyze(text);
     entry.rulesMs = Math.round(performance.now() - t0); entry.rulesRisk = rules.risk; entry.flags = rules.flags; entry.final = rules.risk;
     state.last = { text, rules };
-    renderVerdict(rules.risk, { checking: rules.risk !== 'HIGH' && state.config.features.llm });
+    renderVerdict(rules.risk, { checking: rules.risk !== 'HIGH' && state.config.features.llm,
+      alert: rules.risk === 'HIGH' && state.config.features.alerts ? t('alertSending') : '' });
     speak(rules.risk);
 
     if (rules.risk === 'HIGH') {
@@ -252,9 +291,10 @@
   async function recordForServer() {
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch (e) { showTypeBox(t('micDenied')); return false; }
+    catch (e) { showTypeBox(t(e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') ? 'micNotFound' : 'micDenied')); return false; }
     const mime = pickMime();
     const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    mr.onerror = () => { try { mr.state !== 'inactive' && mr.stop(); } catch (e) { /* ignore */ } };
     const chunks = []; mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     const AC = window.AudioContext || window.webkitAudioContext;
     let ctx = null, raf = 0, spoke = false, lastVoice = performance.now(), loudFrames = 0;
@@ -283,10 +323,10 @@
       setMic(false); state.rec = null;
       const blob = new Blob(chunks, { type: mr.mimeType || mime || 'audio/webm' });
       if (!spoke && blob.size < 6000) { noSpeech(null); return; }
-      state.busy = true; setStatus(t('working'));
+      state.busy = true; $('#mic').disabled = true; $('#mic-label').textContent = t('working'); setStatus(t('working'));
       const t0 = performance.now();
-      const r = await api('/api/transcribe?lang=' + state.lang, { method: 'POST', headers: { 'Content-Type': blob.type || 'audio/webm' }, body: blob }, 20000);
-      state.busy = false; setStatus('');
+      const r = await api('/api/transcribe?lang=' + state.lang, { method: 'POST', headers: { 'Content-Type': blob.type || 'audio/webm' }, body: blob }, 25000);
+      state.busy = false; $('#mic').disabled = false; $('#mic-label').textContent = t('micIdle'); setStatus('');
       if (r.ok && r.body && r.body.transcript) handleTranscript(r.body.transcript, 'voice', { provider: r.body.provider, sttMs: Math.round(performance.now() - t0) });
       else { state.retries += 1; renderVerdict('RETRY', {}); setStatus(t('sttFailed')); showTypeBox(null); if (state.retries >= 2) noSpeechAlertOnly(); }
     };
@@ -338,8 +378,12 @@
   }
 
   // ---------- settings, test cases, log ----------
-  function openSettings() { $('#elder').hidden = true; $('#settings').hidden = false; renderChips(); refreshConfig().then(renderChips); window.scrollTo(0, 0); }
-  function closeSettings() { $('#settings').hidden = true; $('#elder').hidden = false; window.scrollTo(0, 0); }
+  function openSettings() {
+    if (state.recording && state.rec) state.rec.stop();
+    $('#elder').hidden = true; $('#settings').hidden = false; renderChips(); refreshConfig().then(renderChips); window.scrollTo(0, 0);
+    const title = $('#settings-title'); title.tabIndex = -1; title.focus({ preventScroll: true });
+  }
+  function closeSettings() { $('#settings').hidden = true; $('#elder').hidden = false; window.scrollTo(0, 0); $('#open-settings').focus({ preventScroll: true }); }
   function selectTab(name) {
     ['family', 'test', 'log'].forEach((n) => {
       const on = n === name;
@@ -354,6 +398,7 @@
     chip(f.llm, 'Claude check' + (f.llm ? ' (spent $' + (b.spentUsd || 0).toFixed(4) + ' of $' + (b.budgetUsd || 0).toFixed(2) + ')' : ''));
     chip(f.alerts, 'Family alerts by Telegram');
     chip(Boolean(SR), 'Browser speech recognition');
+    $('#version').textContent = 'Pehle Pooch v' + (state.config.version || '1.1');
   }
   async function loadCases() {
     const r = await api('/testcases.json'); const ul = $('#cases'); ul.textContent = '';
@@ -396,6 +441,21 @@
       out.textContent = r.ok && r.body && r.body.sent ? 'Sent. Check the family chat.' : r.body && r.body.reason === 'duplicate' ? 'Already sent a moment ago.' : 'Could not send. Check the Telegram token and chat id.';
     });
     $('#show-consent').addEventListener('click', () => showConsent());
+    // text size and sound
+    const applyPrefs = () => {
+      document.documentElement.style.setProperty('--text-scale', String(state.prefs.textScale));
+      $$('#size-seg .seg-btn').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.scale) === Number(state.prefs.textScale))));
+      $('#sound-pref').checked = Boolean(state.prefs.sound);
+    };
+    $$('#size-seg .seg-btn').forEach((b) => b.addEventListener('click', () => { state.prefs.textScale = Number(b.dataset.scale); store.set('prefs', state.prefs); applyPrefs(); }));
+    $('#sound-pref').addEventListener('change', (e) => { state.prefs.sound = e.target.checked; store.set('prefs', state.prefs); });
+    applyPrefs();
+    // install to home screen
+    let deferred = null;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; $('#install-box').hidden = false; });
+    $('#install').addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (e) { /* ignore */ } deferred = null; $('#install-box').hidden = true; });
+    window.addEventListener('appinstalled', () => { $('#install-box').hidden = true; });
+    if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone) $('#ios-help').hidden = false;
     $('#log-clear').addEventListener('click', () => { state.log = []; renderLog(); });
     $('#log-export').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(state.log, null, 2)], { type: 'application/json' });
@@ -407,7 +467,11 @@
   function showConsent() { $('#consent').hidden = false; $('#consent-ok').focus(); }
   function bindConsent() {
     $('#consent-ok').addEventListener('click', () => { $('#consent').hidden = true; store.set('consent', 1); $('#mic').focus(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#consent').hidden && store.get('consent', 0)) $('#consent').hidden = true; });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (!$('#consent').hidden) { if (store.get('consent', 0)) $('#consent').hidden = true; }
+      else if (!$('#settings').hidden) closeSettings();
+    });
   }
 
   async function refreshConfig() {
@@ -418,9 +482,13 @@
 
   // ---------- start ----------
   async function init() {
-    $$('.seg-btn').forEach((b) => b.addEventListener('click', () => { state.lang = b.dataset.lang; store.set('lang', state.lang); applyLang(); }));
+    $$('.seg-btn[data-lang]').forEach((b) => b.addEventListener('click', () => { state.lang = b.dataset.lang; store.set('lang', state.lang); applyLang(); }));
     $('#typebox').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#typed').value; if (v.trim()) { $('#typed').value = ''; handleTranscript(v, 'typed'); } });
     bindMic(); bindSettings(); bindConsent();
+    // release the microphone if the page is hidden mid-recording, and show a notice when offline
+    document.addEventListener('visibilitychange', () => { if (document.hidden && state.recording && state.rec) state.rec.stop(); });
+    const net = () => { $('#offline').hidden = navigator.onLine; if (navigator.onLine) refreshConfig(); };
+    window.addEventListener('online', net); window.addEventListener('offline', net); $('#offline').hidden = navigator.onLine;
     applyLang(); renderLog();
     await refreshConfig();
     if (!store.get('consent', 0)) showConsent();

@@ -4,6 +4,29 @@ A voice scam shield for elders and their families. The elder presses one big but
 
 It never says anything is "safe". The worst it can say about a call it cannot judge is "I am not sure. Do not send money or share any OTP."
 
+## What changed in v1.1
+
+**Feel and clarity**
+- The first screen now says what to do in three short steps, with an example sentence, so a first-time elder does not need anyone to explain it.
+- Shorter verdict headings ("Stop.", "Be careful."), the mic hides while a verdict is on screen, and the verdict card settles in with one gentle motion (off if the phone asks for reduced motion).
+- Text size setting (Normal, Large, Extra large) on the phone, optional beep and vibration when listening starts and stops, screen stays awake while listening.
+- Clear "No internet" banner: warnings still work, family cannot be told. A separate message when no microphone is found vs. permission denied.
+- The mic is locked with a "Checking..." label while a check runs, so a double tap cannot send twice.
+- The service worker is now network-first, so a new version shows up on the next open instead of being stuck behind a cache.
+
+**Bugs found by stress testing, now fixed**
+- "Don't tell anyone" never matched, because apostrophes were turned into spaces. Fixed.
+- Invisible joiner characters inside Bengali words hid scam phrases from the rules. Fixed, and the Bengali nukta forms (য়, ড়, ঢ়) are now normalised.
+- A JSON body of `null` or `[]` crashed a route with HTTP 500. Now a clean 400.
+- A flood of distinct alerts could spam the family chat. New global cap (ALERT_PER_HOUR, default 20).
+- A cut-off upload could leave a request hanging. Fixed.
+- A model answer of "no sign" made every ordinary call look unsure. It now maps to the neutral question, never to "safe".
+- A single word like "tonight" caused a warning and a family alert. A lone deadline no longer does.
+- The text-size buttons crashed the language toggle (found by the new browser edge test). Fixed.
+- A failing speech or Claude service now trips a circuit breaker (BREAKER_AFTER, BREAKER_SECONDS) instead of making every check slow.
+
+**Still not verified:** every outside service (Sarvam, Groq, Anthropic, Telegram) was faked in tests. Run the bake-off and one real end-to-end check before relying on any of them.
+
 ## Run it (no installs needed, Node 20 or newer)
 
 ```
@@ -40,10 +63,12 @@ Everything marked `__PLACEHOLDER__` in `.env.example` is yours to fill in. Nothi
 ## Check it
 
 ```
-npm test              # 25 tests: rules, Claude check, spend cap, speech, alerts, limits, headers
+npm test              # 33 tests: rules, Claude check, spend cap, circuit breakers, speech, alerts, limits, headers
 node eval.js data/dev.json data/heldout.json    # scam rules against the two test sets
 PORT=8801 node scripts/qa-server.js &            # the real app with fake services, no keys, no spend
-node scripts/qa.js /tmp/qa                       # Playwright run with a fake microphone, screenshots
+node scripts/qa.js /tmp/qa                       # 17 browser checks with a fake microphone, screenshots
+node scripts/qa-edge.js /tmp/qa-edge             # 29 edge-case browser checks (offline, denied mic, big text, 320px, failures)
+node scripts/stress.js                           # fuzzing, regex timing, load, hostile requests, alert flood
 ```
 
 ## Safety and privacy decisions
