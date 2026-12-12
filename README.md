@@ -52,6 +52,8 @@ Every setting is optional. Copy `.env.example` to `.env`, fill in what you have,
 | --- | --- | --- | --- |
 | `GROQ_API_KEY` | **Free.** The AI check (reads cases the rules are unsure about; it can only raise a warning, never lower one) **and** backup speech to text (Whisper). | console.groq.com → API keys (free tier) | Rules only; next speech provider |
 | `GROQ_LLM_MODELS` | AI models tried in order. Default `openai/gpt-oss-120b,qwen/qwen3.8-27b` (each has its own free 1,000 requests a day). | n/a | Default |
+| `GROQ_API_KEY_2`, `SARVAM_API_KEY_2` | Optional second keys, tried only after the first key fails or hits its limit (AI check and speech). Only add quota if they belong to a different account. | Same consoles | Not used |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | **Free.** Third AI fallback from a different company, tried after both Groq keys. Default model `gemini-flash-latest`. | aistudio.google.com → Get API key | Rules alone after Groq |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Optional, paid. If set, Claude is tried first and Groq becomes the fallback. Set `LLM_PROVIDERS=groq` to skip it. | console.anthropic.com | Not used |
 | `BUDGET_USD` | Hard stop on spending for paid providers only (default `0.40`). | n/a | Default |
 | `SARVAM_API_KEY` | Server-side speech to text for Bengali, Hindi, English and mixed speech. | dashboard.sarvam.ai (free credit at sign-up) | Next provider |
@@ -98,7 +100,7 @@ There is no "safe" level on purpose. More detail is in [`docs/ARCHITECTURE.md`](
 ## Tests
 
 ```bash
-npm test                                         # 47 tests: rules (5 languages), AI chain, spend cap, breakers, speech, alerts, limits, headers
+npm test                                         # 49 tests: rules (5 languages), AI chain, spend cap, breakers, speech, alerts, limits, headers
 npm run eval        # rules against all test sets: our 2 original sets, 132 off-script lines in 5 languages,
                     # and 293 Hinglish lines from a public dataset we did not write (one set never used for tuning)
 npm run eval:llm    # rules + the free AI check, with real Groq calls (paced for the free tier)
@@ -160,7 +162,7 @@ server.js            starts the server and prints which features are on
 src/                 rules, templates, AI check, speech, alerts, config, limits, routes
 public/              the app (HTML, CSS, JS, icons, service worker, manifest)
 data/                test sets: builder-written (dev, held-out, off-script) and a public Hinglish dataset (see data/SOURCES.md)
-test/                47 automated tests
+test/                49 automated tests
 scripts/             browser QA, stress test, optional TTS pre-render, build-shared (copies src/rules.js and templates.js to public/)
 eval.js, eval-llm.js  rules-only and rules + AI evaluation
 bakeoff/             compares Sarvam and Groq on recorded clips

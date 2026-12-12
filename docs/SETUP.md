@@ -34,6 +34,11 @@ Nothing extra to do: the same free `GROQ_API_KEY` from step 2c also switches on 
 requests a day and 8,000 tokens a minute per model; one check uses about 700 tokens. The app stops itself at
 `DAILY_CHECK_CAP` (default 800) and falls back to the rules alone, which still never say "safe".
 
+Backups, all free and optional, tried in this order after the first key: `GROQ_API_KEY_2` (a second Groq key; it only adds
+quota if it is from a different Groq account), then `GEMINI_API_KEY` (Google AI Studio → Get API key, free tier, no card).
+After the last one fails, the rules decide alone. Speech works the same way: `SARVAM_API_KEY`, `SARVAM_API_KEY_2`, then
+Groq Whisper with each Groq key, then the browser's own speech recognition.
+
 Optional, paid: set `ANTHROPIC_API_KEY` to try Claude first (spend capped by `BUDGET_USD`).
 
 ### 2b. Sarvam: speech to text for Bengali, English and mixed speech
