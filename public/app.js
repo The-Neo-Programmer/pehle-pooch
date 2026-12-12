@@ -61,7 +61,7 @@
     $('#guide-1').textContent = t('guide1'); $('#guide-2').textContent = t('guide2'); $('#guide-3').textContent = t('guide3');
     $('#example-label').textContent = t('exampleLabel'); $('#example').textContent = t('example');
     $('#example').setAttribute('lang', state.lang); $('#offline').textContent = t('offline');
-    $('#typed-label').textContent = t('typeLabel');
+    $('#typed-label').textContent = t(state.typeMode === 'message' ? 'msgLabel' : 'typeLabel');
     $('#typed-send').textContent = t('typeSend');
     $('#consent-title').textContent = t('consentTitle');
     $('#consent-body').textContent = t('consentBody'); $('#consent-body').setAttribute('lang', state.lang);
@@ -81,7 +81,7 @@
   function setStatus(text) { const s = $('#status'); s.hidden = !text; s.textContent = text || ''; $('#stage').setAttribute('aria-busy', String(state.busy)); updateGuide(); }
   function setHeard(text) {
     const q = $('#heard'); q.hidden = !text; q.textContent = '';
-    if (text) q.append(h('span', { class: 'heard-label', text: t('heard') }), document.createTextNode(text));
+    if (text) q.append(h('span', { class: 'heard-label', text: t(state.fromMessage ? 'heardMsg' : 'heard') }), document.createTextNode(text));
     updateGuide();
   }
   function setMic(on) {
@@ -339,11 +339,13 @@
 
   async function handleTranscript(text, source, extra) {
     const mySession = ++state.session;
-    text = text.trim().slice(0, 1000);
+    text = text.trim().slice(0, 2000);
+    const isMessage = source === 'message' || source === 'share';
+    state.fromMessage = isMessage || (source === 'answer' && state.fromMessage);
     const entry = Object.assign({ time: new Date(), source, transcript: text, lang: state.lang, flags: [], alert: null }, extra || {});
     state.log.unshift(entry); renderLog();
     // Very short speech is usually noise, but a single alarming word such as "OTP" is still worth acting on.
-    if (wordCount(text) < 3 && source !== 'test' && !(extra && extra.answer) && R.analyze(text).flags.length === 0) { noSpeech(entry); return; }
+    if (wordCount(text) < 3 && source !== 'test' && !isMessage && !(extra && extra.answer) && R.analyze(text).flags.length === 0) { noSpeech(entry); return; }
     state.retries = 0; state.alertedRetry = false;
     clearStage(); setHeard(text);
     const t0 = performance.now();
@@ -448,6 +450,7 @@
     }
   }
   function showTypeBox(msg) {
+    setTypeMode('typed');
     const tb = $('#typebox'); tb.hidden = false;
     if (msg) setStatus(msg);
   }
@@ -666,7 +669,10 @@
   // ---------- consent ----------
   function showConsent() { $('#consent').hidden = false; $('#app').inert = true; $('#consent-ok').focus(); }
   function bindConsent() {
-    $('#consent-ok').addEventListener('click', () => { $('#consent').hidden = true; $('#app').inert = false; store.set('consent', 1); $('#mic').focus(); });
+    $('#consent-ok').addEventListener('click', () => {
+      $('#consent').hidden = true; $('#app').inert = false; store.set('consent', 1); $('#mic').focus();
+      if (state.pendingShare) { const s = state.pendingShare; state.pendingShare = ''; handleTranscript(s, 'share'); }
+    });
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       if (!$('#consent').hidden) { if (store.get('consent', 0)) { $('#consent').hidden = true; $('#app').inert = false; } }
@@ -680,10 +686,31 @@
     return state.config;
   }
 
+  // ---------- a message or link: pasted here, or shared from WhatsApp / Messages (Android share menu) ----------
+  function setTypeMode(mode) {
+    state.typeMode = mode;
+    $('#typed-label').textContent = t(mode === 'message' ? 'msgLabel' : 'typeLabel');
+    $('#typed-hint').hidden = mode !== 'message';
+  }
+  function openMessageBox() {
+    stopSpeaking(); clearStage(); setTypeMode('message');
+    $('#typebox').hidden = false; updateGuide(); $('#typed').focus();
+  }
+  // The service worker answers a share from the saved copy of the app, so the message never reaches the server's logs.
+  // The text is read once and wiped from the address bar straight away.
+  function takeShared() {
+    const q = new URLSearchParams(location.search);
+    const parts = ['title', 'text', 'url'].map((k) => (q.get(k) || '').trim()).filter(Boolean);
+    if (q.has('title') || q.has('text') || q.has('url')) history.replaceState(null, '', location.pathname + location.hash);
+    return parts.filter((p, i) => !parts.some((o, j) => j !== i && o.includes(p) && (o !== p || j < i))).join('\n').slice(0, 2000);
+  }
+
   // ---------- start ----------
   async function init() {
+    const shared = takeShared();
     $$('.seg-btn[data-lang]').forEach((b) => b.addEventListener('click', () => { stopSpeaking(); state.lang = b.dataset.lang; store.set('lang', state.lang); applyLang(); loadClips(); }));
-    $('#typebox').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#typed').value; if (v.trim()) { $('#typed').value = ''; handleTranscript(v, 'typed'); } });
+    $('#typebox').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#typed').value; if (v.trim()) { $('#typed').value = ''; handleTranscript(v, state.typeMode === 'message' ? 'message' : 'typed'); } });
+    $('#msg-open').addEventListener('click', openMessageBox);
     bindMic(); bindSettings(); bindConsent();
     // release the microphone if the page is hidden mid-recording, and show a notice when offline
     document.addEventListener('visibilitychange', () => { if (document.hidden && state.recording && state.rec) state.rec.stop(); });
@@ -692,7 +719,8 @@
     applyLang(); renderLog();
     await refreshConfig();
     loadClips();
-    if (!store.get('consent', 0)) showConsent();
+    if (!store.get('consent', 0)) { state.pendingShare = shared; showConsent(); }
+    else if (shared) handleTranscript(shared, 'share');
     // links from the landing page: #try opens the typing box with an example; #family opens the family settings
     if (location.hash === '#try') { $('#typebox').hidden = false; $('#typed').value = t('example'); updateGuide(); }
     else if (location.hash === '#family') { openSettings(); selectTab('family'); }
