@@ -119,7 +119,7 @@ What the tests show, honestly (details and sources in [`data/SOURCES.md`](data/S
 | public Hinglish dataset, dev half | third party (Apache-2.0) | 85 / 90 | 0 / 90 |
 | public Hinglish dataset, **blind** half (never used for tuning) | third party | **89 / 100** | **0 / 13** |
 
-The free AI check then reads every case the rules do not mark HIGH; `npm run eval:llm` measures rules + AI together with real calls. The v1 rules caught 4 of 20 off-script scams; v2 rules catch all of them. Treat these as phrase-coverage numbers until they are measured on real recordings.
+The free AI check then reads every case the rules do not mark HIGH. With it (`npm run eval:llm`, real Groq calls, 12 Dec): off-script 95/95 and 0/30; **blind half 97/100 and 0/13**, AI answer in 0.9 s typical (1.6 s at the 90th percentile). Of the 3 blind misses, 2 still got a "be careful" warning and 1 got the follow-up question. The v1 rules caught 4 of 20 off-script scams; v2 rules catch all of them. Treat these as phrase-coverage numbers until they are measured on real recordings.
 
 ---
 
