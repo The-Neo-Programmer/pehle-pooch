@@ -232,7 +232,7 @@
       renderLog(); return;
     }
     // Rules were not conclusive: ask the server (it adds the AI check, which can only raise the risk).
-    const r = state.config.features.llm ? await postJson('/api/check', { transcript: text, lang: state.lang, answer }, 6500) : { ok: false };
+    const r = state.config.features.llm ? await postJson('/api/check', { transcript: text, lang: state.lang, answer }, 7500) : { ok: false };
     if (mySession !== state.session) return;
     let risk = rules.risk, scamType = rules.scamType, summary = 'Possible match: ' + (R.SCAM_LABELS[rules.scamType] || '') + '.';
     if (r.ok && r.body) {

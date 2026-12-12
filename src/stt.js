@@ -21,8 +21,7 @@ function createStt(cfg, fetchFn = fetch) {
 
   const providers = {
     // Verified live with a real key (12 Dec): returns transcript and the detected language_code.
-    async sarvam(buf, mime) {
-      const c = cfg.sarvam;
+    async sarvam(buf, mime, lang, c = cfg.sarvam) {
       const res = await fetchFn(c.url, {
         method: 'POST',
         headers: { 'api-subscription-key': c.key },
@@ -33,8 +32,7 @@ function createStt(cfg, fetchFn = fetch) {
       const j = await res.json();
       return { text: String(j.transcript || '').trim(), language: j.language_code || null };
     },
-    async groq(buf, mime, lang) {
-      const c = cfg.groq;
+    async groq(buf, mime, lang, c = cfg.groq) {
       const res = await fetchFn(c.url, {
         method: 'POST',
         headers: { Authorization: `Bearer ${c.key}` },
@@ -46,6 +44,10 @@ function createStt(cfg, fetchFn = fetch) {
       return { text: String(j.text || '').trim(), language: null };
     },
   };
+
+  // second keys: same request, own key, own breaker
+  providers.sarvam2 = (buf, mime, lang) => providers.sarvam(buf, mime, lang, cfg.sarvam2);
+  providers.groq2 = (buf, mime, lang) => providers.groq(buf, mime, lang, cfg.groq2);
 
   const health = {}; // provider -> { fails, pausedUntil }
   const configured = () => cfg.order.filter((n) => providers[n] && cfg[n] && cfg[n].key);

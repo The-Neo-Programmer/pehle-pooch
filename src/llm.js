@@ -55,13 +55,15 @@ const KINDS = {
     text: (d) => (d.content || []).map((c) => c.text || '').join(''),
     usage: (d) => ({ inTok: d.usage?.input_tokens || 0, outTok: d.usage?.output_tokens || 0 }),
   },
-  groq: { // OpenAI-compatible chat completions, JSON mode, free tier
+  // OpenAI-compatible chat completions: Groq (JSON mode) and Google Gemini's OpenAI endpoint. Both free tiers.
+  openai: {
     request: (p, transcript, r, lang) => ({
-      url: 'https://api.groq.com/openai/v1/chat/completions',
+      url: p.url,
       headers: { authorization: `Bearer ${p.key}`, 'content-type': 'application/json' },
       body: {
-        model: p.model, temperature: 0, max_completion_tokens: 600, response_format: { type: 'json_object' },
-        ...(/gpt-oss/.test(p.model) ? { reasoning_effort: 'low' } : {}),
+        model: p.model, temperature: 0, max_completion_tokens: 600,
+        ...(p.jsonMode ? { response_format: { type: 'json_object' } } : {}),
+        ...(p.reasoningEffort ? { reasoning_effort: p.reasoningEffort } : {}),
         messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: userPrompt(transcript, r, lang) }],
       },
     }),
@@ -69,6 +71,7 @@ const KINDS = {
     usage: (d) => ({ inTok: d.usage?.prompt_tokens || 0, outTok: d.usage?.completion_tokens || 0 }),
   },
 };
+const labelOf = (p) => `${p.label || p.kind}:${p.model}`;
 
 function createLlm(cfg, fetchFn = fetch, now = Date.now) {
   const providers = (cfg.providers || []).filter((p) => p.key && KINDS[p.kind])
@@ -120,8 +123,8 @@ function createLlm(cfg, fetchFn = fetch, now = Date.now) {
       if (tried === 0) state.dayCalls++;
       tried++;
       const r = await callOne(p, transcript, rulesResult, lang, deadline);
-      if (r.ok) return { used: true, provider: `${p.kind}:${p.model}`, tried, ...r, ms: now() - t0 };
-      last = { ...r, provider: `${p.kind}:${p.model}` };
+      if (r.ok) return { used: true, provider: labelOf(p), tried, ...r, ms: now() - t0 };
+      last = { ...r, provider: labelOf(p) };
     }
     if (!tried) return { used: false, reason: last ? last.reason : 'cooldown' };
     return { used: true, tried, ...last, ms: now() - t0 };
@@ -129,7 +132,7 @@ function createLlm(cfg, fetchFn = fetch, now = Date.now) {
 
   return {
     check, enabled,
-    providers: () => providers.map((p) => `${p.kind}:${p.model}`),
+    providers: () => providers.map(labelOf),
     status: () => ({ spentUsd: state.spentUsd, calls: state.calls, dayCalls: state.dayCalls, dailyCap: cfg.dailyCap, budgetUsd: cfg.budgetUsd }),
   };
 }

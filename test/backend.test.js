@@ -348,3 +348,45 @@ test('check: Hindi in Devanagari is understood by the rules alone', async () => 
     assert.equal(j.scamType, 'otp_or_kyc');
   } finally { await s.close(); }
 });
+
+test('model chain: Groq key 1 -> Groq key 2 -> Gemini, then the rules alone', async () => {
+  const seen = [];
+  const up = async (url, opts) => {
+    const auth = opts.headers.authorization; const model = JSON.parse(opts.body).model;
+    seen.push(`${auth}|${model}`);
+    if (url.includes('generativelanguage.googleapis.com')) return groqOk(OK_BODY); // Gemini answers
+    return json({ error: 'rate' }, 429); // both Groq keys rate-limited
+  };
+  const s = await start({ GROQ_API_KEY: 'g1', GROQ_API_KEY_2: 'g2', GEMINI_API_KEY: 'gm' }, up);
+  try {
+    const cfg = await (await fetch(s.base + '/api/config')).json();
+    assert.deepEqual(cfg.features.llmProviders, ['groq:openai/gpt-oss-120b', 'groq:qwen/qwen3.8-27b',
+      'groq2:openai/gpt-oss-120b', 'groq2:qwen/qwen3.8-27b', 'gemini:gemini-flash-latest']);
+    assert.ok(!/"(g1|g2|gm)"/.test(JSON.stringify(cfg)), 'no keys in /api/config');
+    const j = await (await post(s.base, '/api/check', { transcript: 'Ami ekta call peyechi', lang: 'bn' })).json();
+    assert.equal(j.llm.ok, true);
+    assert.equal(j.llm.provider, 'gemini:gemini-flash-latest');
+    assert.deepEqual(seen, ['Bearer g1|openai/gpt-oss-120b', 'Bearer g1|qwen/qwen3.8-27b', 'Bearer g2|openai/gpt-oss-120b',
+      'Bearer g2|qwen/qwen3.8-27b', 'Bearer gm|gemini-flash-latest']);
+    // Gemini gets no JSON-mode flag by default (its OpenAI endpoint varies); the prompt still asks for JSON only
+    const gem = s.calls.find((c) => c.url.includes('googleapis')); assert.equal(JSON.parse(gem.opts.body).response_format, undefined);
+  } finally { await s.close(); }
+});
+
+test('speech: second Sarvam key is tried before Groq, and second Groq key before giving up', async () => {
+  const keys = [];
+  const up = async (url, opts) => {
+    const k = opts.headers['api-subscription-key'] || opts.headers.Authorization; keys.push(k);
+    if (k === 'Bearer gq2') return json({ text: 'ok words here' });
+    return json({ e: 1 }, 500);
+  };
+  const s = await start({ SARVAM_API_KEY: 'sv1', SARVAM_API_KEY_2: 'sv2', GROQ_API_KEY: 'gq1', GROQ_API_KEY_2: 'gq2', GROQ_LLM: '0' }, up);
+  try {
+    const r = await fetch(s.base + '/api/transcribe?lang=hi', { method: 'POST', headers: { 'content-type': 'audio/webm' }, body: Buffer.alloc(3000) });
+    assert.equal(r.status, 200);
+    const j = await r.json();
+    assert.equal(j.provider, 'groq2');
+    assert.deepEqual(keys, ['sv1', 'sv2', 'Bearer gq1', 'Bearer gq2']);
+    const groqCall = s.calls.find((c) => c.url.includes('groq')); assert.equal(groqCall.opts.body.get('language'), 'hi');
+  } finally { await s.close(); }
+});
