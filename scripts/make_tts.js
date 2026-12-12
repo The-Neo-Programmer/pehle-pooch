@@ -47,13 +47,14 @@ const OUT = path.join(ROOT, 'public', 'audio');
     for (const k of keys) {
       const text = T.spoken(k, lang);
       const rel = `${lang}/${k}.mp3`, file = path.join(OUT, rel);
-      const speaker = k.startsWith('CALLER_') ? CALLER_SPEAKER : SPEAKER;
-      const hash = crypto.createHash('sha1').update(`${MODEL}|${speaker}|${PACE}|${text}`).digest('hex').slice(0, 12);
+      const caller = k.startsWith('CALLER_');
+      const speaker = caller ? CALLER_SPEAKER : SPEAKER, pace = caller ? 1 : PACE; // the practice caller speaks at normal pace
+      const hash = crypto.createHash('sha1').update(`${MODEL}|${speaker}|${caller ? '' : pace}|${text}`).digest('hex').slice(0, 12);
       if (!force && fs.existsSync(file) && textHash[rel] === hash) continue; // same words, same voice: keep
       const res = await fetch(URL_, {
         method: 'POST',
         headers: { 'api-subscription-key': key, 'content-type': 'application/json' },
-        body: JSON.stringify({ text, language_code: CODE[lang], model: MODEL, speaker, pace: k.startsWith('CALLER_') ? 1 : PACE,
+        body: JSON.stringify({ text, language_code: CODE[lang], model: MODEL, speaker, pace,
           speech_sample_rate: 22050, output_audio_codec: 'mp3', enable_preprocessing: true }),
         signal: AbortSignal.timeout(30000),
       }).catch((e) => ({ ok: false, status: e.name }));

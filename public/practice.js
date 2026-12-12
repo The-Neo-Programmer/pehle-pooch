@@ -24,27 +24,38 @@
     'শূন্য|এক|দুই|তিন|চার|পাঁচ|ছয়|সাত|আট|নয়',
   ].join('|'));
 
+  // "Myself" alone is not checking ("my own account number", "I myself will tell the code"): it needs a bank, a phone
+  // call, a branch or a police station with it.
   const VERIFY = alt(['call (my|the) bank', 'bank (myself|directly)', 'my bank directly', 'call (you|them) back', 'call back', 'callback',
-    '(go|going|come) to the (bank|branch|police)', '\\bbranch', '1930', 'ask my (son|daughter|family|husband|wife|grandson|granddaughter|children)',
+    '(go|going|come) to the (bank|branch|police)', '\\bbranch\\b', '1930', 'ask my (son|daughter|family|husband|wife|grandson|granddaughter|children)',
     'family (code )?word', 'code word', 'check with (my )?(bank|family|son|daughter)', 'number on (my|the) card',
-    '\\bkhud\\b', 'bank ja+kar', '\\bthane\\b', '\\bbete se\\b', '\\bbeti se\\b', '\\bparivar', '\\bpuchung[ai]\\b',
-    '\\bnijei?\\b', '\\bche?leke\\b', '\\bmeye ke\\b', '\\bjiggesh'],
-  ['खुद', 'बैंक जाकर', 'ब्रांच', 'थाने', 'बेटे से', 'बेटी से', 'परिवार', 'पूछूंगा', 'पूछूंगी', 'पूछेंगे', 'पूछ लूंगा', 'कोड वर्ड',
-    'নিজেই', 'নিজে', 'ব্যাংকে গিয়ে', 'ব্রাঞ্চ', 'শাখায়', 'ছেলেকে', 'মেয়েকে', 'ছেলের সাথে', 'মেয়ের সাথে', 'পরিবার', 'জিজ্ঞেস', 'থানায়', 'গোপন শব্দ']);
+    '\\bkhud (bank|phone|fon|thane|branch|ja+kar)', 'bank ja+kar', '\\bthane\\b', '\\bbete se\\b', '\\bbeti se\\b', '\\bparivar', '\\bpuchung[ai]\\b',
+    '\\bnijei? (bank|phone|fon|thana|branch)', '\\bche?leke\\b', '\\bmeye ke\\b', '\\bjiggesh'],
+  ['खुद बैंक', 'खुद फ़ोन', 'खुद थाने', 'खुद ब्रांच', 'खुद जाकर', 'बैंक जाकर', 'ब्रांच', 'थाने', 'बेटे से', 'बेटी से', 'परिवार',
+    'पूछूंगा', 'पूछूंगी', 'पूछेंगे', 'पूछ लूंगा', 'कोड वर्ड',
+    'নিজে ব্যাংক', 'নিজেই ব্যাংক', 'নিজে ফোন', 'নিজেই ফোন', 'নিজে থানা', 'নিজেই থানা', 'নিজে ব্রাঞ্চ', 'নিজেই ব্রাঞ্চ',
+    'ব্যাংকে গিয়ে', 'ব্রাঞ্চ', 'শাখায়', 'ছেলেকে', 'মেয়েকে', 'ছেলের সাথে', 'মেয়ের সাথে', 'পরিবার', 'জিজ্ঞেস', 'থানায়', 'গোপন শব্দ']);
 
   const REFUSE = alt(['\\bno\\b', '\\bnope\\b', 'will not', '\\bwont\\b', 'not (give|giving|tell|telling|share|sharing|send|sending|pay|paying)', '\\bcut',
     'hang up', 'hanging up', 'disconnect', '\\bbye\\b', 'goodbye', 'fraud', '\\bscam', 'cheat', 'not interested',
     '\\bnahi', '\\bnahin', '\\bmat\\b', '\\bkaat', 'rakhta', 'rakhti', '\\bthag', 'dhokha', 'debo na', 'bolbo na', '\\bkete', 'rakhchi', 'protarok'],
-  ['नहीं', 'नही', 'मत', 'काट', 'रखता', 'रखती', 'ठग', 'धोखा', 'দেব না', 'বলব না', 'দেবো না', 'বলবো না', 'কেটে', 'রাখছি', 'প্রতারক', 'জোচ্চোর']);
-  const NO_WORD = word('না');
+  ['दे नहीं', 'দেব না', 'বলব না', 'দেবো না', 'বলবো না', 'কেটে', 'রাখছি', 'প্রতারক', 'জোচ্চোর']);
+  // single Hindi words only as whole words: "मत" is also inside "मतलब" (meaning) and "कीमत" (price)
+  const REFUSE_WORD = word('नहीं|नही|मत|काट|काटता|काटती|काटिए|ठग|ठगी|धोखा|रखता|रखती|না');
   const ONLY_NO = /^(ना|na|nah)$/u;
+  // "no problem", "I will not hang up": a "no" that is not a refusal
+  const NOT_REFUSAL = alt(['no problem', 'no issue', 'not (hang|hanging) up', 'not (cut|cutting|disconnect)', 'koi baat nahi'],
+    ['कोई बात नहीं', 'কোনো সমস্যা নেই']);
 
-  const COMPLY = alt(['\\b(yes|yeah|ok|okay|sure|alright)\\b', 'i will (transfer|send|pay|tell|give|share|read)', 'tell me the account',
-    '\\bhaan\\b', '\\bha ji\\b', 'theek hai', 'thik hai', '\\baccha\\b', 'bata (deta|deti|dunga|dungi|raha|rahi)',
-    'bhej (deta|deti|dunga|dungi|raha|rahi|diya)', '\\bde (deta|deti|dunga)', 'thik ache', 'bolchi', 'pathachhi', 'pathiye dichhi', 'dichhi'],
-  ['हां', 'ठीक है', 'अच्छा', 'बता देता', 'बता देती', 'बता दूंगा', 'बता दूंगी', 'बता रहा', 'बता रही', 'भेज देता', 'भेज देती', 'भेज दूंगा',
-    'भेज दूंगी', 'भेज रहा', 'भेज रही', 'भेज दिया', 'दे देता', 'दे देती', 'दे दूंगा',
-    'হ্যাঁ', 'আচ্ছা', 'ঠিক আছে', 'বলছি', 'পাঠাচ্ছি', 'পাঠিয়ে দিচ্ছি', 'দিচ্ছি']);
+  // Handing over the code or the money, in words. Checked first: "I myself will tell you the code" is not checking.
+  const GIVING = alt(['i will (transfer|send|pay|give|share|read)\\b', 'i will tell (you|it|the)', 'tell me the account',
+    'bata (deta|deti|dunga|dungi|raha|rahi)', 'bhej (deta|deti|dunga|dungi|raha|rahi|diya)', '\\bde (deta|deti|dunga)',
+    'bolchi', 'pathachhi', 'pathiye dichhi', 'bole dichhi'],
+  ['बता देता', 'बता देती', 'बता दूंगा', 'बता दूंगी', 'बता रहा', 'बता रही', 'भेज देता', 'भेज देती', 'भेज दूंगा', 'भेज दूंगी', 'भेज रहा',
+    'भेज रही', 'भेज दिया', 'दे देता', 'दे देती', 'दे दूंगा', 'বলছি', 'পাঠাচ্ছি', 'পাঠিয়ে দিচ্ছি', 'বলে দিচ্ছি']);
+  // Just going along ("yes", "okay"): counts only when nothing else was said
+  const AGREE = alt(['\\b(yes|yeah|ok|okay|sure|alright)\\b', '\\bhaan\\b', '\\bha ji\\b', 'theek hai', 'thik hai', '\\baccha\\b', 'thik ache', 'dichhi'],
+    ['हां', 'ठीक है', 'अच्छा', 'হ্যাঁ', 'আচ্ছা', 'ঠিক আছে', 'দিচ্ছি']);
 
   function digitsOf(s) {
     return String(s).replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x09E6)).replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966));
@@ -61,9 +72,12 @@
     // count number words one by one (matches share a space, so step back one character each time)
     let m; while ((m = W.exec(t)) && words < 4) { words++; W.lastIndex = Math.max(W.lastIndex, m.index + m[0].length); }
     if (words >= 4) return 'GAVE_SECRET';
+    const plain = t.replace(new RegExp(NOT_REFUSAL.source, 'gu'), ' ');
+    const refused = REFUSE.test(plain) || REFUSE_WORD.test(plain) || ONLY_NO.test(plain);
+    if (GIVING.test(t) && !refused) return 'GAVE_SECRET';
     if (VERIFY.test(t)) return 'VERIFY';
-    if (REFUSE.test(t) || NO_WORD.test(t) || ONLY_NO.test(t)) return 'REFUSED';
-    if (COMPLY.test(t)) return 'GAVE_SECRET';
+    if (refused) return 'REFUSED';
+    if (AGREE.test(t)) return 'GAVE_SECRET';
     return 'UNCLEAR';
   }
 

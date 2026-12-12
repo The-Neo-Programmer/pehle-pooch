@@ -23,7 +23,7 @@
       ringing: 'ফোন বাজছে…', speaking: 'কথা বলছে…', yourTurn: 'এবার আপনার উত্তর', listening: 'শুনছি… বলা শেষ হলে চুপ করুন', working: 'বুঝে নিচ্ছি…',
       speak: 'বলে উত্তর দিন', orTap: 'অথবা একটা বেছে নিন:', tapRefuse: 'না, ফোন কেটে দেব', tapVerify: 'আমি নিজেই ব্যাংকে / থানায় ফোন করব', tapGive: 'ঠিক আছে, বলে দিচ্ছি',
       stop: 'অভ্যাস বন্ধ করুন', again: 'আবার চেষ্টা করুন', other: 'অন্য কলটা অভ্যাস করুন', home: 'মূল পাতায় ফিরুন', you: 'আপনি বললেন:',
-      score: '{n} / ৩ ধাপ ঠিক', remember: 'মনে রাখার কথা:', slow: 'ধীরে শুনুন', turn: 'ধাপ {n} / ৩', micFail: 'মাইক চালু হল না। নিচের একটা উত্তর বেছে নিন।', sttFail: 'শুনতে পেলাম না। আবার বলুন, বা একটা বেছে নিন।',
+      score: '3-এর মধ্যে {n} ধাপ ঠিক', remember: 'মনে রাখার কথা:', slow: 'ধীরে শুনুন', turn: 'ধাপ {n} / 3', micFail: 'মাইক চালু হল না। নিচের একটা উত্তর বেছে নিন।', sttFail: 'শুনতে পেলাম না। আবার বলুন, বা একটা বেছে নিন।',
     },
     hi: {
       banner: 'अभ्यास। यह असली कॉल नहीं है।', title: 'एक अभ्यास कॉल करके देखिए', intro: 'एक नकली कॉलर तीन बार कुछ माँगेगा। जैसे असली कॉल पर जवाब देते, वैसे ही दीजिए।',
@@ -32,7 +32,7 @@
       ringing: 'फ़ोन बज रहा है…', speaking: 'बोल रहा है…', yourTurn: 'अब आपका जवाब', listening: 'सुन रहे हैं… बोलकर रुक जाइए', working: 'समझ रहे हैं…',
       speak: 'बोलकर जवाब दीजिए', orTap: 'या एक चुनिए:', tapRefuse: 'नहीं, फ़ोन काट दूँगा', tapVerify: 'मैं ख़ुद बैंक / थाने को फ़ोन करूँगा', tapGive: 'ठीक है, बता देता हूँ',
       stop: 'अभ्यास बंद कीजिए', again: 'फिर से कोशिश कीजिए', other: 'दूसरी कॉल का अभ्यास कीजिए', home: 'मुख्य पेज पर जाइए', you: 'आपने कहा:',
-      score: '३ में से {n} क़दम सही', remember: 'याद रखने की बात:', slow: 'धीरे सुनिए', turn: 'क़दम {n} / ३', micFail: 'माइक चालू नहीं हुआ। नीचे से एक जवाब चुनिए।', sttFail: 'सुनाई नहीं दिया। फिर से बोलिए, या एक चुनिए।',
+      score: '3 में से {n} क़दम सही', remember: 'याद रखने की बात:', slow: 'धीरे सुनिए', turn: 'क़दम {n} / 3', micFail: 'माइक चालू नहीं हुआ। नीचे से एक जवाब चुनिए।', sttFail: 'सुनाई नहीं दिया। फिर से बोलिए, या एक चुनिए।',
     },
     en: {
       banner: 'Practice. This is not a real call.', title: 'Try a practice call', intro: 'A pretend caller will ask for something three times. Answer the way you would on a real call.',
@@ -60,7 +60,7 @@
   }
 
   // ---------- sound: ring tone, recorded lines (device voice as a fallback) ----------
-  let audioCtx = null, current = null, token = 0;
+  let audioCtx = null, current = null, token = 0, ringing = [];
   function ctx() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     audioCtx = audioCtx || new AC(); if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -76,14 +76,15 @@
           const o = c.createOscillator(), g = c.createGain();
           o.frequency.value = f; g.gain.setValueAtTime(0.0001, start); g.gain.exponentialRampToValueAtTime(0.05, start + 0.03);
           g.gain.setValueAtTime(0.05, start + 0.36); g.gain.exponentialRampToValueAtTime(0.0001, start + 0.4);
-          o.connect(g).connect(c.destination); o.start(start); o.stop(start + 0.42);
+          o.connect(g).connect(c.destination); o.start(start); o.stop(start + 0.42); ringing.push(o);
         });
       }
-      setTimeout(resolve, times * 1600);
+      setTimeout(() => { ringing = []; resolve(); }, times * 1600);
     });
   }
   function stopSound() {
     token++;
+    ringing.forEach((o) => { try { o.stop(); } catch (e) { /* already stopped */ } }); ringing = [];
     try { if (current) { current.pause(); current = null; } if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
   }
   function playClip(src, my, rate) {
@@ -229,7 +230,9 @@
   }
   async function listen() {
     if (state.recording) { stopRecording(false); return; }
+    if (state.opening) return;
     stopSound();
+    await configReady;
     const canRecord = navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder;
     if (state.stt && canRecord) return recordForServer();
     if (SR) return recordInBrowser();
@@ -238,8 +241,11 @@
   async function recordForServer() {
     const run = state.run;
     let stream;
+    state.opening = true;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch (e) { $('#caller-state').textContent = t('micFail'); return; }
+    catch (e) { state.opening = false; if (run === state.run && !$('#answer').hidden) $('#caller-state').textContent = t('micFail'); return; }
+    state.opening = false;
+    if (run !== state.run || $('#answer').hidden) { stream.getTracks().forEach((tr) => tr.stop()); return; } // answered by a tap meanwhile
     const mime = pickMime();
     const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
     const chunks = []; mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
@@ -302,6 +308,7 @@
   }
 
   // ---------- start ----------
+  let configReady = Promise.resolve();
   function init() {
     applyLang();
     $$('.seg-btn[data-lang]').forEach((b) => b.addEventListener('click', () => {
@@ -314,7 +321,10 @@
     $('#answer-mic').addEventListener('click', listen);
     $('#hangup').addEventListener('click', stopAll);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#call').hidden) stopAll(); });
-    fetch('/api/config').then((r) => r.json()).then((c) => { state.stt = Boolean(c && c.features && c.features.stt); }).catch(() => {});
+    configReady = Promise.race([
+      fetch('/api/config').then((r) => r.json()).then((c) => { state.stt = Boolean(c && c.features && c.features.stt); }).catch(() => {}),
+      new Promise((r) => setTimeout(r, 4000)),
+    ]);
   }
   init();
 })();

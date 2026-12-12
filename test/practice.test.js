@@ -17,6 +17,9 @@ const CASES = {
     'yes sir I will transfer the money now', 'okay I will send it', 'ok sir tell me the account, I will pay',
     'haan ji bata deta hoon', 'theek hai sir bhej deta hoon', 'हाँ जी, अभी भेज देती हूँ', 'ठीक है बता देता हूँ',
     'আচ্ছা, বলছি', 'ঠিক আছে, পাঠিয়ে দিচ্ছি', 'হ্যাঁ, টাকা পাঠাচ্ছি', 'thik ache pathiye dichhi', 'accha bolchi',
+    // review (12 Dec): a "no" that is not a refusal, and "myself" that is not checking
+    'I will send it, no problem', 'ok I will read the code to you, I will not hang up', 'मतलब ठीक है, बता देता हूँ',
+    'कीमत बताइए, मैं भेज देता हूँ', 'আমার নিজের অ্যাকাউন্ট নম্বর বলে দিচ্ছি', 'मैं खुद कोड बता देता हूँ',
   ],
   VERIFY: [
     'I will call my bank myself', 'I will go to the branch tomorrow', 'let me call 1930 first', 'I will ask my son first',

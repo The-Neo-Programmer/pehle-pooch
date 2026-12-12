@@ -396,7 +396,7 @@
     }
     const final = Object.assign({ alert: note }, extras(risk, scamType));
     if (risk !== rules.risk) spoken = speakSeq(sequence(risk, final));
-    else if (final.why || final.codeWord) spoken = spoken.then((ok) => ok && speakSeq(sequence(risk, final).slice(1)));
+    else if (final.why || final.codeWord || final.back) spoken = spoken.then((ok) => ok && speakSeq(sequence(risk, final).slice(1)));
     renderVerdict(risk, final);
     renderLog();
     // ASK, after a spoken question: ask it aloud, then listen for a one-word answer. The buttons stay as a fallback.
