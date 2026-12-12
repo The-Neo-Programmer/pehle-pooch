@@ -48,7 +48,7 @@
     if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace('{' + k + '}', v);
     return s;
   };
-  const reply = (key, lang) => T.fill((T[key] || T.WHY[key])[lang], { family: familyWord(lang) });
+  const reply = (key, lang) => T.fill((T[key] || T.WHY[key] || T.BACK[key])[lang], { family: familyWord(lang) });
 
   // ---------- chrome: language, labels ----------
   function applyLang() {
@@ -115,6 +115,15 @@
     // the reason, said after the verdict: "Police never arrest anyone on a video call."
     if (opts.why && T.WHY[opts.why]) v.append(h('p', { class: 'why', lang: state.lang, text: T.WHY[opts.why][state.lang] }));
     if (opts.codeWord) v.append(h('p', { class: 'why codeword', lang: state.lang, text: t('codeWordLine') }));
+    // v3.7 "Say this back": one calm sentence to say to the caller, then hang up. Only after a call, never for a message.
+    if (opts.back && T.BACK[opts.back]) {
+      v.append(h('div', { class: 'sayback' }, [
+        h('p', { class: 'sayback-label', lang: state.lang, text: T.BACK.BACK_INTRO[state.lang] }),
+        h('p', { class: 'sayback-line', lang: state.lang, text: T.BACK[opts.back][state.lang] }),
+        state.lang !== 'en' ? h('p', { class: 'caption', lang: 'en', text: T.BACK[opts.back].en }) : null,
+        h('button', { type: 'button', class: 'btn btn-quiet sayback-slow', onclick: () => speakSeq([opts.back], true, 0.8) }, [icon('i-speaker'), t('backSlow')]),
+      ].filter(Boolean)));
+    }
     if (key === 'HIGH' || key === 'UNSURE') v.append(h('p', { class: 'reassure', text: t('reassure') }));
     if (key === 'RECOVERY') v.append(h('ol', { class: 'rec-steps' }, ['recStep1', 'recStep2', 'recStep3'].map((k) => h('li', { text: t(k) }))));
     if (opts.checking) v.append(h('p', { class: 'checking', text: t('checking') }));
@@ -189,15 +198,16 @@
   // What to say for a card: the verdict, then the reason, then the code-word reminder.
   function sequence(key, opts) {
     opts = opts || {};
-    return [key, opts.why || null, opts.codeWord ? 'CODE_WORD' : null].filter(Boolean);
+    return [key, opts.why || null, opts.codeWord ? 'CODE_WORD' : null, opts.back ? 'BACK_INTRO' : null, opts.back || null].filter(Boolean);
   }
   function stopSpeaking() {
     speakToken++;
     try { if (currentAudio) { currentAudio.pause(); currentAudio = null; } if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
   }
-  function playClip(src, token) {
+  function playClip(src, token, rate) {
     return new Promise((resolve) => {
       const a = new Audio(src); currentAudio = a;
+      if (rate) { a.playbackRate = rate; a.preservesPitch = true; } // slower, same voice
       let done = false; const finish = (ok) => { if (done) return; done = true; clearTimeout(cap); resolve(ok); };
       const cap = setTimeout(() => finish(true), 20000); // never wait forever on a stuck clip
       a.addEventListener('ended', () => finish(true));
@@ -206,20 +216,20 @@
       if (token !== speakToken) finish(true);
     });
   }
-  function sayWithDevice(text, lang) {
+  function sayWithDevice(text, lang, rate) {
     return new Promise((resolve) => {
       if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return resolve(false);
       const voice = speechSynthesis.getVoices().find((v) => v.lang && v.lang.toLowerCase().startsWith(lang));
       if (!voice && lang !== 'en') return resolve(false);
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = voice ? voice.lang : 'en-IN'; if (voice) u.voice = voice; u.rate = 0.85;
+      u.lang = voice ? voice.lang : 'en-IN'; if (voice) u.voice = voice; u.rate = rate ? Math.min(0.85, rate) : 0.85;
       const cap = setTimeout(() => resolve(true), 20000);
       u.onend = () => { clearTimeout(cap); resolve(true); }; u.onerror = () => { clearTimeout(cap); resolve(false); };
       speechSynthesis.speak(u);
     });
   }
   // Speaks the lines in order. Resolves true when all were said (or shown), false if a newer speech replaced it.
-  async function speakSeq(keys, force) {
+  async function speakSeq(keys, force, rate) {
     stopSpeaking();
     const token = speakToken, lang = state.lang;
     let buzzed = false;
@@ -227,8 +237,8 @@
       if (token !== speakToken) return false;
       const clip = lang + '/' + key + '.mp3';
       let ok = false;
-      if (state.clips.has(clip)) ok = await playClip('/audio/' + clip, token);
-      if (!ok && token === speakToken) ok = await sayWithDevice(reply(key, lang), lang);
+      if (state.clips.has(clip)) ok = await playClip('/audio/' + clip, token, rate);
+      if (!ok && token === speakToken) ok = await sayWithDevice(reply(key, lang), lang, rate);
       if (!ok && !buzzed && !force) { // no voice at all: the large captions carry the message; buzz the phone once
         buzzed = true;
         try { if (navigator.vibrate) navigator.vibrate(key === 'HIGH' || key === 'RECOVERY' ? [250, 120, 250, 120, 250] : [200]); } catch (e) { /* ignore */ }
@@ -354,7 +364,8 @@
     entry.rulesMs = Math.round(performance.now() - t0); entry.rulesRisk = rules.risk; entry.flags = rules.flags; entry.final = rules.risk;
     state.last = { text, rules, scamType: rules.scamType };
     const extras = (risk, type) => (risk === 'HIGH' || risk === 'UNSURE'
-      ? { why: T.whyKey(type), codeWord: Boolean(state.prefs.codeWord) && T.RELATIVE_TYPES.includes(type) } : {});
+      ? { why: T.whyKey(type), codeWord: Boolean(state.prefs.codeWord) && T.RELATIVE_TYPES.includes(type),
+        back: state.fromMessage ? null : T.backKey(type) } : {});
     const first = Object.assign({ checking: rules.risk !== 'HIGH' && state.config.features.llm,
       alert: rules.risk === 'HIGH' && alertsOn() ? t('alertSending') : '' }, rules.risk === 'HIGH' ? extras('HIGH', rules.scamType) : {});
     renderVerdict(rules.risk, first);

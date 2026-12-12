@@ -31,6 +31,7 @@ if (!key || /^__.*__$/.test(key)) { console.log('Set SARVAM_API_KEY in .env firs
 const URL_ = process.env.SARVAM_TTS_URL || 'https://api.sarvam.ai/text-to-speech';
 const MODEL = process.env.SARVAM_TTS_MODEL || 'bulbul:v3';
 const SPEAKER = process.env.SARVAM_TTS_SPEAKER || 'ritu';
+const CALLER_SPEAKER = process.env.SARVAM_TTS_CALLER || 'rahul'; // practice-call "scammer" (CALLER_* lines): a clearly different voice
 const PACE = Number(process.env.SARVAM_TTS_PACE || 0.9); // a little slower than normal, for older listeners
 const CODE = { bn: 'bn-IN', hi: 'hi-IN', en: 'en-IN' };
 const OUT = path.join(ROOT, 'public', 'audio');
@@ -46,12 +47,13 @@ const OUT = path.join(ROOT, 'public', 'audio');
     for (const k of keys) {
       const text = T.spoken(k, lang);
       const rel = `${lang}/${k}.mp3`, file = path.join(OUT, rel);
-      const hash = crypto.createHash('sha1').update(`${MODEL}|${SPEAKER}|${PACE}|${text}`).digest('hex').slice(0, 12);
+      const speaker = k.startsWith('CALLER_') ? CALLER_SPEAKER : SPEAKER;
+      const hash = crypto.createHash('sha1').update(`${MODEL}|${speaker}|${PACE}|${text}`).digest('hex').slice(0, 12);
       if (!force && fs.existsSync(file) && textHash[rel] === hash) continue; // same words, same voice: keep
       const res = await fetch(URL_, {
         method: 'POST',
         headers: { 'api-subscription-key': key, 'content-type': 'application/json' },
-        body: JSON.stringify({ text, language_code: CODE[lang], model: MODEL, speaker: SPEAKER, pace: PACE,
+        body: JSON.stringify({ text, language_code: CODE[lang], model: MODEL, speaker, pace: k.startsWith('CALLER_') ? 1 : PACE,
           speech_sample_rate: 22050, output_audio_codec: 'mp3', enable_preprocessing: true }),
         signal: AbortSignal.timeout(30000),
       }).catch((e) => ({ ok: false, status: e.name }));
@@ -74,7 +76,7 @@ const OUT = path.join(ROOT, 'public', 'audio');
   // the manifest lists every clip on disk, so the app knows which lines it can play
   const files = [];
   for (const lang of T.LANGS) for (const k of T.CLIP_KEYS) if (fs.existsSync(path.join(OUT, lang, `${k}.mp3`))) files.push(`${lang}/${k}.mp3`);
-  fs.writeFileSync(index, JSON.stringify({ model: MODEL, speaker: SPEAKER, pace: PACE, files, text: textHash }, null, 1) + '\n');
+  fs.writeFileSync(index, JSON.stringify({ model: MODEL, speaker: SPEAKER, callerSpeaker: CALLER_SPEAKER, pace: PACE, files, text: textHash }, null, 1) + '\n');
   console.log(`\nRecorded ${made} clips (${chars} characters), ${failed} failed. ${files.length} clips listed in public/audio/manifest.json.`);
   if (failed) process.exitCode = 1;
 })().catch((e) => { console.error(e.message); process.exit(1); });

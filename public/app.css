@@ -95,6 +95,10 @@ button, input, textarea { font: inherit; color: inherit; }
 /* reason line, reassurance, recovery steps */
 .why { margin: 0; font-size: 1.1875rem; line-height: 1.45; font-weight: 700; padding-top: 10px; border-top: 2px solid var(--line); }
 .why.codeword { border-top: 0; padding-top: 0; }
+.sayback { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--r-s); background: var(--mor-pale); border-left: 6px solid var(--mor); }
+.sayback-label { margin: 0; font-size: 1rem; font-weight: 600; color: var(--ink-soft); }
+.sayback-line { margin: 0; font-size: 1.3125rem; line-height: 1.4; font-weight: 800; }
+.sayback-slow { justify-self: start; }
 .reassure { margin: 0; font-size: 1.0625rem; font-weight: 600; color: var(--ink-soft); }
 .rec-steps { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; font-size: 1.1875rem; font-weight: 700; line-height: 1.4; }
 
@@ -102,7 +106,8 @@ button, input, textarea { font: inherit; color: inherit; }
 .btn .ico { width: 24px; height: 24px; flex: none; }
 .btn-primary { background: var(--mor); color: var(--white); }
 .verdict.high .btn-primary { background: var(--sindoor); border-color: var(--sindoor); }
-.btn:active { transform: translateY(1px); }
+.btn { transition: transform var(--dur-press) var(--ease); }
+.btn:active { transform: scale(.97); }
 .btn[disabled] { opacity: .55; cursor: default; }
 .btn-urgent { border-color: var(--sindoor); color: var(--sindoor-deep); background: var(--white); margin-top: 6px; }
 .again-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -183,9 +188,17 @@ textarea:focus, input:focus { border-color: var(--mor); }
 .elder.has-verdict .miczone, .elder.has-verdict .guide, .elder.has-verdict .headline { display: none; }
 @media (max-height: 820px) and (min-width: 441px) { .mic { width: clamp(170px, 24vh, 220px); } }
 @media (min-width: 700px) { .app { padding-top: 12px; } .modal { place-items: center; } }
+/* panels that appear on a tap come in, instead of jumping in: settings, the type box, the consent sheet */
+.settings:not([hidden]), .typebox:not([hidden]) { animation: rise var(--dur-in) var(--ease); }
+.modal:not([hidden]) { animation: fade var(--dur-in) linear; }
+.modal:not([hidden]) .modal-card { animation: sheet var(--dur-sheet) var(--ease); }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .verdict, .mic[aria-pressed="true"] .ring-stitch { animation: none; }
-  .mic-disc, .ring-stitch { transition: none; }
+  .mic-disc, .ring-stitch, .btn { transition: none; }
+  .btn:active { transform: none; }
+  .settings:not([hidden]), .typebox:not([hidden]), .modal:not([hidden]) .modal-card { animation: fade 140ms linear; }
 }
 @media (forced-colors: active) { .verdict, .btn, .mic-disc, .seg-btn[aria-pressed="true"] { border: 3px solid CanvasText; } }
 /* icon cut-outs take the colour of whatever the icon sits on */

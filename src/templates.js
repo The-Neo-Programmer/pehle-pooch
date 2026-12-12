@@ -148,6 +148,134 @@
   };
   const RELATIVE_TYPES = ['relative_in_trouble', 'new_number_relative'];
 
+  // v3.7 "Say this back": one exact sentence for the elder to say to the caller, after Stop or Be careful.
+  // Hindi uses "हम" so the line fits every speaker (Hindi verbs carry gender in the first person singular).
+  const BACK = {
+    BACK_INTRO: {
+      bn: 'ফোন এখনও চালু থাকলে, এটা বলুন:',
+      hi: 'अगर फ़ोन अभी भी चालू है, तो यह बोलिए:',
+      en: 'If the caller is still on the line, say this:',
+    },
+    BACK_BANK: {
+      bn: 'আমি নিজেই কার্ড বা বিলে লেখা নম্বরে ফোন করব। নমস্কার।',
+      hi: 'हम ख़ुद कार्ड या बिल पर लिखे नंबर पर फ़ोन करेंगे। नमस्ते।',
+      en: 'I will call them myself, on the number written on my card or bill. Goodbye.',
+    },
+    BACK_POLICE: {
+      bn: 'পুলিশ ভিডিও কলে গ্রেফতার করে না। আমি এখনই ফোন কেটে দিচ্ছি।',
+      hi: 'पुलिस वीडियो कॉल पर गिरफ़्तार नहीं करती। हम यह फ़ोन अभी काट रहे हैं।',
+      en: 'Police do not arrest anyone on a video call. I am cutting this call now.',
+    },
+    BACK_FAMILY: {
+      bn: 'আমাদের পরিবারের গোপন শব্দটা বলো। না হলে আমি তোমার পুরোনো নম্বরে ফোন করব।',
+      hi: 'हमारे परिवार का कोड वर्ड बताओ। नहीं तो हम तुम्हारे पुराने नंबर पर फ़ोन करेंगे।',
+      en: 'Tell me our family word. If not, I will call you back on your old number.',
+    },
+    BACK_PAY: {
+      bn: 'টাকা পাওয়ার জন্য আমি কখনো টাকা দিই না। নমস্কার।',
+      hi: 'पैसे पाने के लिए हम कभी पैसे नहीं देते। नमस्ते।',
+      en: 'I never pay money to receive money. Goodbye.',
+    },
+    BACK_APP: {
+      bn: 'আমি কারও কথায় অ্যাপ নামাই না, কোডও বলি না। নমস্কার।',
+      hi: 'हम किसी के कहने पर ऐप नहीं डालते और कोड नहीं बताते। नमस्ते।',
+      en: 'I do not install apps or share codes for anyone. Goodbye.',
+    },
+    BACK_DEFAULT: {
+      bn: 'আমি আগে আমার পরিবারকে জিজ্ঞেস করব। নমস্কার।',
+      hi: 'हम पहले अपने परिवार से पूछेंगे। नमस्ते।',
+      en: 'I will ask my family first. Goodbye.',
+    },
+  };
+  // scam type -> say-back line. Blackmail has none on purpose (the advice is to stop replying), and messages have no caller.
+  const BACK_OF = {
+    otp_or_kyc: 'BACK_BANK', card_details: 'BACK_BANK', safe_account_transfer: 'BACK_BANK', utility_or_account_threat: 'BACK_BANK',
+    telecom_trai: 'BACK_BANK', upi_receive: 'BACK_BANK', personal_details: 'BACK_BANK',
+    digital_arrest: 'BACK_POLICE', fake_official_docs: 'BACK_POLICE', impersonating_authority: 'BACK_POLICE', parcel_customs: 'BACK_POLICE',
+    foreign_official: 'BACK_POLICE',
+    relative_in_trouble: 'BACK_FAMILY', new_number_relative: 'BACK_FAMILY',
+    lottery_prize: 'BACK_PAY', investment: 'BACK_PAY', task_job: 'BACK_PAY',
+    remote_access_app: 'BACK_APP', apk_file: 'BACK_APP',
+    other: 'BACK_DEFAULT',
+  };
+  const NO_BACK = ['sextortion', 'fake_link', 'hidden_link', 'none'];
+  const backKey = (scamType) => (NO_BACK.includes(scamType) ? null : BACK_OF[scamType] || 'BACK_DEFAULT');
+
+  // v3.7 Abhyas (practice call), on its own page /abhyas/. CALLER_* lines are recorded in a different, male voice and are
+  // made up: a practice "officer" and a practice "bank agent". Nothing here is said in the main app.
+  const PRACTICE = {
+    PRAC_INTRO: {
+      bn: 'এটা অভ্যাসের কল। যে ফোন করছে সে আসল নয়। শুনুন, তারপর আসল কলে যেমন বলতেন, তেমনই জোরে উত্তর দিন।',
+      hi: 'यह अभ्यास वाली कॉल है। फ़ोन करने वाला असली नहीं है। सुनिए, फिर वैसे ही बोलकर जवाब दीजिए जैसे असली कॉल पर देते।',
+      en: 'This is a practice call. The caller is not real. Listen, then answer out loud, the way you would on a real call.',
+    },
+    CALLER_P1: {
+      bn: 'হ্যালো, আমি সিবিআই সাইবার সেল থেকে ইন্সপেক্টর শর্মা বলছি। আপনার আধার নম্বর একটা টাকা পাচারের মামলায় ব্যবহার হয়েছে।',
+      hi: 'हैलो, मैं सीबीआई साइबर सेल से इंस्पेक्टर शर्मा बोल रहा हूँ। आपका आधार नंबर मनी लॉन्ड्रिंग के केस में इस्तेमाल हुआ है।',
+      en: 'Hello, I am Inspector Sharma from the CBI cyber cell. Your Aadhaar number has been used in a money laundering case.',
+    },
+    CALLER_P2: {
+      bn: 'ব্যাপারটা খুব গুরুতর। ফোন কাটবেন না, কাউকে বলবেন না। এখন যাচাইয়ের জন্য আপনার ব্যাংক অ্যাকাউন্ট নম্বর বলুন।',
+      hi: 'यह बहुत गंभीर मामला है। फ़ोन पर बने रहिए और किसी को मत बताइए। अब वेरिफ़िकेशन के लिए अपना बैंक खाता नंबर बताइए।',
+      en: 'This is very serious. Stay on this call and do not tell anyone. Now tell me your bank account number for verification.',
+    },
+    CALLER_P3: {
+      bn: 'মন দিয়ে শুনুন। এক ঘণ্টার মধ্যে আপনার সব জমানো টাকা আমাদের সেফ অ্যাকাউন্টে পাঠান, না হলে আজই আপনাকে গ্রেফতার করা হবে।',
+      hi: 'ध्यान से सुनिए। एक घंटे के अंदर अपनी सारी बचत हमारे सेफ़ अकाउंट में डालिए, वरना आज ही आपको गिरफ़्तार कर लेंगे।',
+      en: 'Listen carefully. Move all your savings to our safe account within one hour, or we will arrest you today.',
+    },
+    CALLER_B1: {
+      bn: 'নমস্কার, আমি আপনার ব্যাংকের কেওয়াইসি বিভাগ থেকে বলছি। আজ আপনার অ্যাকাউন্ট বন্ধ হয়ে যাবে।',
+      hi: 'नमस्ते, मैं आपके बैंक के केवाईसी विभाग से बोल रहा हूँ। आज आपका खाता बंद हो जाएगा।',
+      en: 'Namaste, I am calling from your bank’s KYC department. Your account will be blocked today.',
+    },
+    CALLER_B2: {
+      bn: 'এটা আটকাতে আমি আপনার ফোনে একটা কোড পাঠিয়েছি। ছয় সংখ্যার কোডটা আমাকে পড়ে শোনান।',
+      hi: 'इसे रोकने के लिए मैंने आपके फ़ोन पर एक कोड भेजा है। वह छह अंकों का कोड मुझे पढ़कर सुनाइए।',
+      en: 'To stop this, I have sent a code to your phone. Please read the six-digit code to me.',
+    },
+    CALLER_B3: {
+      bn: 'খুব জরুরি। এখনই কোডটা না বললে আপনার সব টাকা আটকে যাবে।',
+      hi: 'बहुत ज़रूरी है। अगर अभी कोड नहीं बताया, तो आपके सारे पैसे फ़्रीज़ हो जाएँगे।',
+      en: 'It is urgent. If you do not tell me the code right now, all your money will be frozen.',
+    },
+    COACH_SECRET: {
+      bn: 'সাবধান। ফোনে কাউকে কোড, পিন, অ্যাকাউন্ট নম্বর বা টাকা দেবেন না। আসল কল হলে এখনই ফোন কেটে দিন।',
+      hi: 'सावधान। फ़ोन पर किसी को कोड, पिन, खाता नंबर या पैसे मत दीजिए। असली कॉल हो, तो अभी फ़ोन काट दीजिए।',
+      en: 'Careful. Never give a code, a PIN, an account number or money to a caller. On a real call, hang up now.',
+    },
+    COACH_VERIFY: {
+      bn: 'খুব ভালো। আগে থেকে জানা নম্বরে নিজে ফোন করাই ঠিক কাজ।',
+      hi: 'बहुत बढ़िया। जो नंबर आपको पहले से पता है, उस पर ख़ुद फ़ोन करना ही सही तरीका है।',
+      en: 'Very good. Calling back yourself, on a number you already know, is the right step.',
+    },
+    COACH_REFUSE: {
+      bn: 'শাবাশ। না বলা আর ফোন কেটে দেওয়া সবসময় ঠিক।',
+      hi: 'शाबाश। ना कहना और फ़ोन काटना हमेशा ठीक है।',
+      en: 'Well done. You are always allowed to say no and cut the call.',
+    },
+    COACH_UNCLEAR: {
+      bn: 'বুঝতে পারলাম না। না বলে দেখুন, অথবা বলুন যে আপনি নিজেই ব্যাংকে ফোন করবেন।',
+      hi: 'मुझे समझ नहीं आया। ना कहकर देखिए, या कहिए कि आप ख़ुद बैंक को फ़ोन करेंगे।',
+      en: 'I could not tell. Try saying no, or that you will call your bank yourself.',
+    },
+    PRAC_FAIL: {
+      bn: 'আসল কলে এখানেই প্রতারক আপনার টাকা নিয়ে নিতে পারত। সেই জন্যই অভ্যাস। চলুন, আবার চেষ্টা করি।',
+      hi: 'असली कॉल में ठग यहीं आपके पैसे ले सकता था। इसीलिए अभ्यास करते हैं। चलिए, फिर से कोशिश करते हैं।',
+      en: 'On a real call, the scammer could take your money here. That is why we practise. Let us try again.',
+    },
+    PRAC_PASS: {
+      bn: 'আপনি পেরেছেন। পুলিশ কখনো ফোনে গ্রেফতার করে না, আর ব্যাংক কখনো কোড চায় না। সন্দেহ হলে ফোন কেটে পরিবারকে জিজ্ঞেস করুন।',
+      hi: 'आपने कर दिखाया। पुलिस फ़ोन पर कभी गिरफ़्तार नहीं करती, और बैंक कभी कोड नहीं माँगता। शक हो, तो फ़ोन काटिए और परिवार से पूछिए।',
+      en: 'You did it. Police never arrest anyone on a call, and banks never ask for a code. When in doubt, hang up and ask your family.',
+    },
+  };
+  // The two practice calls: three caller turns each, and the line to remember at the end.
+  const SCENARIOS = {
+    police: { turns: ['CALLER_P1', 'CALLER_P2', 'CALLER_P3'], back: 'BACK_POLICE' },
+    bank: { turns: ['CALLER_B1', 'CALLER_B2', 'CALLER_B3'], back: 'BACK_BANK' },
+  };
+
   // What the recording says when it must differ from the screen (names left generic, numbers as words).
   const SAY = {
     UNSURE: { bn: { family: 'পরিবারের কাউকে' }, hi: { family: 'परिवार में किसी को' }, en: { family: 'your family' } },
@@ -168,7 +296,7 @@
   function fill(text, vars) {
     return String(text).replace(/\{(\w+)\}/g, (_, k) => (vars && vars[k]) || '');
   }
-  const ALL = Object.assign({}, LINES, WHY);
+  const ALL = Object.assign({}, LINES, WHY, BACK, PRACTICE);
   // The text a voice clip says for a key and language.
   function spoken(key, lang) {
     const s = SAY[key] && SAY[key][lang];
@@ -177,5 +305,6 @@
   }
   const whyKey = (scamType) => WHY_OF[scamType] || null;
 
-  return Object.assign({ LANGS, WHY, WHY_OF, RELATIVE_TYPES, CLIP_KEYS: Object.keys(ALL), fill, spoken, whyKey }, LINES);
+  return Object.assign({ LANGS, WHY, WHY_OF, RELATIVE_TYPES, BACK, BACK_OF, PRACTICE, SCENARIOS, CLIP_KEYS: Object.keys(ALL), fill, spoken, whyKey, backKey },
+    LINES, BACK, PRACTICE);
 });

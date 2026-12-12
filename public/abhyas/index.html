@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Abhyas · Pehle Pooch practice call</title>
+  <meta name="description" content="A practice scam call, so the real one feels familiar. Nobody real calls, nothing is recorded or sent to family.">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="preload" href="/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/brand.css">
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/abhyas/abhyas.css">
+</head>
+<body>
+  <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="mark" viewBox="0 0 100 100"><path fill="currentColor" d="M30 12H70A20 20 0 0 1 90 32V54A20 20 0 0 1 70 74H43L17 93L25 74A20 20 0 0 1 10 54V32A20 20 0 0 1 30 12Z"/><path class="mark-bars" d="M36 26H48L46.5 60H37.5ZM52 26H64L62.5 60H53.5Z"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 48 48"><rect x="17" y="5" width="14" height="26" rx="7" fill="currentColor"/><path d="M10 23a14 14 0 0 0 28 0M24 37v7M17 44h14" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5 9 3l1.6 4-1.8 1.3a11 11 0 0 0 6 6L16 12.5l4 1.6-.5 2.4a2.6 2.6 0 0 1-2.6 2.1A14 14 0 0 1 4.5 6.1 2.6 2.6 0 0 1 6.6 3.5z" fill="currentColor"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  </svg>
+
+  <div class="app abhyas" id="app">
+    <header class="top">
+      <a class="brand brand-link" href="/"><svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg><span class="brand-name">Pehle Pooch</span></a>
+      <div class="top-actions">
+        <div class="seg" role="group" aria-label="Language / ভাষা / भाषा">
+          <button type="button" class="seg-btn" data-lang="bn" lang="bn" aria-pressed="true">বাংলা</button>
+          <button type="button" class="seg-btn" data-lang="hi" lang="hi" aria-pressed="false">हिंदी</button>
+          <button type="button" class="seg-btn" data-lang="en" lang="en" aria-pressed="false">English</button>
+        </div>
+      </div>
+    </header>
+
+    <p class="practice-banner" id="banner" data-t="banner"></p>
+
+    <main class="elder" id="main">
+      <!-- 1. pick a practice call -->
+      <section id="pick" class="pick">
+        <h1 class="headline" data-t="title"></h1>
+        <p class="caption" data-t="intro"></p>
+        <div class="scenarios">
+          <button type="button" class="scenario" data-scenario="police">
+            <span class="scenario-name" data-t="police"></span>
+            <span class="scenario-sub" data-t="policeSub"></span>
+          </button>
+          <button type="button" class="scenario" data-scenario="bank">
+            <span class="scenario-name" data-t="bank"></span>
+            <span class="scenario-sub" data-t="bankSub"></span>
+          </button>
+        </div>
+        <p class="privacy" data-t="privacy"></p>
+      </section>
+
+      <!-- 2. the call -->
+      <section id="call" class="call" hidden>
+        <div class="caller" aria-live="polite">
+          <div class="caller-avatar" aria-hidden="true"><svg class="ico"><use href="#i-phone"/></svg></div>
+          <div>
+            <p class="caller-name" id="caller-name"></p>
+            <p class="caller-state" id="caller-state"></p>
+          </div>
+          <p class="turns" id="turns" aria-label=""></p>
+        </div>
+        <p class="said" id="said" lang="bn"></p>
+        <p class="heard" id="heard" hidden></p>
+        <div class="coach" id="coach" hidden aria-live="polite"></div>
+        <div class="answer" id="answer" hidden>
+          <button type="button" class="btn btn-primary answer-mic" id="answer-mic"><svg class="ico"><use href="#i-mic"/></svg><span id="answer-mic-label"></span></button>
+          <p class="caption or" data-t="orTap"></p>
+          <div class="answer-taps">
+            <button type="button" class="btn" data-answer="REFUSED" data-t="tapRefuse"></button>
+            <button type="button" class="btn" data-answer="VERIFY" data-t="tapVerify"></button>
+            <button type="button" class="btn" data-answer="GAVE_SECRET" data-t="tapGive"></button>
+          </div>
+        </div>
+        <div class="actions" id="end-actions" hidden></div>
+        <button type="button" class="btn btn-quiet hangup" id="hangup"><svg class="ico"><use href="#i-back"/></svg><span data-t="stop"></span></button>
+      </section>
+    </main>
+  </div>
+
+  <script src="/rules.js"></script>
+  <script src="/templates.js"></script>
+  <script src="/practice.js"></script>
+  <script src="/abhyas/abhyas.js"></script>
+</body>
+</html>
