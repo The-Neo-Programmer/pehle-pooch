@@ -73,7 +73,7 @@ Built-in protection:
 - The AI check: 3 seconds per model, 6 seconds for the whole chain, a daily check cap, and a circuit breaker per model and key that pauses a failing one for 60 seconds. A paid model (optional, off by default) also has a spend cap that reserves the cost of requests in flight.
 - The same breaker for each speech provider, with an 8-second timeout.
 - Alert de-duplication (45 seconds) and a global cap of 20 alerts per hour.
-- Strict Content-Security-Policy, path-traversal protection, no third-party scripts, fonts or trackers.
+- Strict Content-Security-Policy, path-traversal protection, nothing loaded from other sites (scripts, fonts, trackers).
 
 ## The app (browser)
 
@@ -82,6 +82,13 @@ Built-in protection:
 - Works offline for the rules and the fixed replies; says clearly that the family cannot be told when offline.
 - Text-size setting, optional beep and vibration, screen stays awake while listening, reduced-motion respected.
 - An installable web app (manifest and service worker). The service worker fetches fresh files first and falls back to the cache.
+
+## Look and brand
+
+- `public/brand.css` holds the shared tokens used by the landing page and the app: haldi `#F5B800` (brand field and "be careful"), mor `#09343A` (all text and "one question"), sindoor `#C9341C` (Stop only, never for recording or decoration). Body text meets 7:1 on white and on haldi.
+- Type: Anek by Ek Type (SIL OFL 1.1, `public/fonts/OFL.txt`), self-hosted as WOFF2 and split by script with `unicode-range`: a variable Latin file, and 500/700 Devanagari and Bengali files (about 50-95 KB each, loaded only when that script appears). System Noto fonts are the fallback.
+- Logo: `public/icons/mark.svg` (two colours) and `mark-mono.svg` (one colour), a speech bubble holding a double danda ॥. App icons and favicons are PNGs drawn from the same shape.
+- The landing page's "Try a made-up call" box loads `rules.js` and `templates.js` and runs the same check as the app in the browser; if the rules are not sure it asks `/api/check`, which can only raise the level. Its "Hear it" button plays the same recorded clips.
 
 ## Privacy
 

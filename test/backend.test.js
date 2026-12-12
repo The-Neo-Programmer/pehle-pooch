@@ -445,7 +445,7 @@ test('family pairing is off without a bot token; the landing page is at / and th
   try {
     assert.equal((await (await fetch(s.base + '/api/config')).json()).features.pairing, false);
     assert.equal((await post(s.base, '/api/pair/start', {})).status, 501);
-    assert.match(await (await fetch(s.base + '/')).text(), /Before an elder pays a stranger/);
+    assert.match(await (await fetch(s.base + '/')).text(), /Scammers rush you/);
     for (const p of ['/app', '/app/']) assert.match(await (await fetch(s.base + p)).text(), /id="mic"/, p);
   } finally { await s.close(); }
 });

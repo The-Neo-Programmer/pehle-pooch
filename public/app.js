@@ -107,7 +107,7 @@
     state.current = { key, opts };
     v.className = 'verdict ' + (RISK_CLASS[key] || 'retry') + (fresh ? '' : ' settled');
     v.textContent = '';
-    const iconId = key === 'HIGH' || key === 'RECOVERY' ? 'i-stop' : 'i-care';
+    const iconId = key === 'HIGH' || key === 'RECOVERY' ? 'i-stop' : key === 'UNSURE' ? 'i-warn' : 'i-care';
     const headKey = { HIGH: 'headHIGH', UNSURE: 'headUNSURE', ASK: 'headASK', RETRY: 'headRETRY', NONE_OF_THESE: 'headRETRY', RECOVERY: 'headRECOVERY' }[key];
     v.append(h('div', { class: 'verdict-head' }, [icon(iconId, 'verdict-ico'), h('h2', { text: t(headKey) })]));
     v.append(h('p', { class: 'reply', text: reply(key, state.lang), lang: state.lang }));
@@ -121,7 +121,7 @@
     const actions = h('div', { class: 'actions' });
     if (key === 'ASK') {
       [['ansMoney', 'money'], ['ansOtp', 'otp'], ['ansApp', 'app']].forEach(([k, ans]) =>
-        actions.append(h('button', { type: 'button', class: 'btn', text: t(k), onclick: () => answerAsk(ans) })));
+        actions.append(h('button', { type: 'button', class: 'btn btn-primary', text: t(k), onclick: () => answerAsk(ans) })));
       actions.append(h('button', { type: 'button', class: 'btn', text: t('ansNone'), onclick: noneOfThese }));
     }
     if (key === 'RECOVERY') {
@@ -133,13 +133,17 @@
     if (key === 'HIGH' || key === 'UNSURE') {
       const fam = person('familyPhone');
       if (fam) actions.append(h('a', { class: 'btn btn-primary', href: 'tel:' + fam.replace(/[^+\d]/g, '') }, [icon('i-phone'), t('callFamily', { family: familyWord(state.lang) })]));
-      actions.append(h('a', { class: 'btn', href: 'tel:1930' }, [icon('i-phone'), t('call1930')]));
+      actions.append(h('a', { class: fam ? 'btn' : 'btn btn-primary', href: 'tel:1930' }, [icon('i-phone'), t('call1930')]));
       actions.append(h('p', { class: 'note', text: t('note1930') }));
-      actions.append(h('button', { type: 'button', class: 'btn btn-urgent', onclick: openRecovery }, t('alreadyPaid')));
     }
     if (opts.alert) actions.append(h('p', { class: 'note', text: opts.alert }));
-    actions.append(h('button', { type: 'button', class: 'btn', onclick: () => speakSeq(sequence(key, opts), true) }, [icon('i-speaker'), t('hearAgain')]));
-    actions.append(h('button', { type: 'button', class: 'btn', onclick: () => { clearStage(); startRecording(); } }, [icon('i-mic'), t('sayAgain')]));
+    // the two "again" buttons are smaller and side by side; the main action stays the biggest thing
+    actions.append(h('div', { class: 'again-row' }, [
+      h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => speakSeq(sequence(key, opts), true) }, [icon('i-speaker'), t('hearAgain')]),
+      h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => { clearStage(); startRecording(); } }, [icon('i-mic'), t('sayAgain')]),
+    ]));
+    // "I already paid" goes last, away from the main action, so it is not tapped by mistake
+    if (key === 'HIGH' || key === 'UNSURE') actions.append(h('button', { type: 'button', class: 'btn btn-urgent', onclick: openRecovery }, t('alreadyPaid')));
     v.append(actions);
     v.hidden = false;
     updateGuide();
@@ -291,7 +295,7 @@
     btn.disabled = !state.config.features.pairing || state.family.length >= 3 || Boolean(state.pair);
     if (!state.pair) $('#pair-status').textContent = !state.config.features.pairing ? t('pairOff') : state.family.length >= 3 ? t('pairFull') : '';
     $('#pair-box').hidden = !state.pair && !$('#pair-status').textContent;
-    $('#pair-qr').hidden = !state.pair; $('#pair-open').hidden = !state.pair; $('#pair-share').hidden = !state.pair || !navigator.share; $('#pair-cancel').hidden = !state.pair;
+    $('#pair-qr').toggleAttribute('hidden', !state.pair); $('#pair-open').hidden = !state.pair; $('#pair-share').hidden = !state.pair || !navigator.share; $('#pair-cancel').hidden = !state.pair;  // the QR is an SVG: it has no .hidden property, so set the attribute
   }
   function stopPairing(msg) {
     if (state.pair) clearTimeout(state.pair.timer);
@@ -308,7 +312,7 @@
     const qr = PP_QR.encode(pair.link), m = 4, n = qr.size + m * 2;
     const svg = $('#pair-qr'); svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + n + ' ' + n);
     const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); bg.setAttribute('width', n); bg.setAttribute('height', n); bg.setAttribute('fill', '#fff');
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', PP_QR.toPath(qr, m)); path.setAttribute('fill', '#121733');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', PP_QR.toPath(qr, m)); path.setAttribute('fill', '#09343A');
     svg.append(bg, path);
     $('#pair-open').setAttribute('href', pair.link);
     renderFamily();
@@ -660,12 +664,12 @@
   }
 
   // ---------- consent ----------
-  function showConsent() { $('#consent').hidden = false; $('#consent-ok').focus(); }
+  function showConsent() { $('#consent').hidden = false; $('#app').inert = true; $('#consent-ok').focus(); }
   function bindConsent() {
-    $('#consent-ok').addEventListener('click', () => { $('#consent').hidden = true; store.set('consent', 1); $('#mic').focus(); });
+    $('#consent-ok').addEventListener('click', () => { $('#consent').hidden = true; $('#app').inert = false; store.set('consent', 1); $('#mic').focus(); });
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      if (!$('#consent').hidden) { if (store.get('consent', 0)) $('#consent').hidden = true; }
+      if (!$('#consent').hidden) { if (store.get('consent', 0)) { $('#consent').hidden = true; $('#app').inert = false; } }
       else if (!$('#settings').hidden) closeSettings();
     });
   }
