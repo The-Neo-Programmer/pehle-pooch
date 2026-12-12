@@ -187,6 +187,7 @@ const ADVICE = [re('(never|dont|do not|not)( to)? (share|tell|give) (my |your |t
 // A real bank SMS carries the code itself: "Your OTP is 482913. Do not share it with anyone." Only then does
 // "do not share it" count as advice (a caller saying "tell me the OTP, don't share it" is still a demand).
 const SMS_CODE = /(otp|code|ओटीपी|ওটিপি)\D{0,30}\d{4,8}/i;
+const ASKING = re('\\b(asked|asking|asks|wants?|wanted|demand\\w*)\\b|tell me|give me|read (it |the )?out|bata(o|iye|na)\\b|बताओ|बताइए|बताने|maang|मांग|bolo\\b|बोलो|chaich|চাইছ|চাইল|দিতে বল|বলতে বল|dite bol|bolte bol');
 const SMS_ADVICE = [re('(never|dont|do not|not) (share|tell|give) (it|this)'), re('(किसी को|किसी के साथ) (शेयर )?(न|ना|मत) (करें|करे|बताएं)'),
   re('কাউকে (জানাবেন|দেবেন|বলবেন|শেয়ার করবেন) না')];
 const NEWS = re('\\bnews\\b|\\btv\\b|khabar|खबर|সংবাদ|খবর|heard about|read about|\\bstory\\b|article|awareness');
@@ -218,7 +219,7 @@ const OFFICIAL = {
   axis: ['axisbank.com'], pnb: ['pnbindia.in'], kotak: ['kotak.com'], canara: ['canarabank.com'],
   indane: ['indane.co.in', 'indianoil.in', 'iocl.com'], bharatgas: ['ebharatgas.com', 'bharatpetroleum.in'], hpgas: ['myhpgas.in', 'hindustanpetroleum.com'],
   wbsedcl: ['wbsedcl.in'], cesc: ['cesc.co.in'], bses: ['bsesdelhi.com'], tatapower: ['tatapower.com', 'tatapower-ddl.com'], mahadiscom: ['mahadiscom.in'],
-  paytm: ['paytm.com', 'paytm.in'], phonepe: ['phonepe.com'], amazon: ['amazon.in', 'amazon.com', 'amzn.to', 'amzn.in'], flipkart: ['flipkart.com', 'fkrt.it'],
+  paytm: ['paytm.com', 'paytm.in'], phonepe: ['phonepe.com'], amazon: ['amazon.in', 'amazon.com', 'amzn.to', 'amzn.in', 'amazon.co.uk', 'amazon.ae', 'amazon.ca', 'amazon.com.au', 'amazon.de', 'amazon.sg'], flipkart: ['flipkart.com', 'fkrt.it'],
 };
 const OFFICIAL_HOSTS = [].concat(...Object.values(OFFICIAL));
 // Short brand names only count as a whole part of the address, and only when the message is about money or an account.
@@ -227,14 +228,19 @@ const MONEY_CONTEXT = re('bank|account|\\bkyc\\b|card|reward|points|upi|refund|p
 const SHORTENERS = ['bit.ly', 'tinyurl.com', 'cutt.ly', 'is.gd', 't.ly', 'rb.gy', 'shorturl.at', 'tiny.cc', 'ow.ly', 'rebrand.ly', 's.id', 'v.gd',
   'goo.gl', 'surl.li', 'bitly.ws', 'u.to', 'shorturl.asia', 'tny.im', 'qr.ae', 'clck.ru', 'urlz.fr', 'bl.ink', 'short.gy'];
 // Links people share every day: not flagged as hidden or odd.
-const EVERYDAY = ['youtu.be', 'youtube.com', 'wa.me', 'whatsapp.com', 'photos.app.goo.gl', 'maps.app.goo.gl', 'forms.gle', 'google.com', 'facebook.com', 'instagram.com'];
+const EVERYDAY = ['youtu.be', 'youtube.com', 'wa.me', 'whatsapp.com', 'photos.app.goo.gl', 'maps.app.goo.gl', 'forms.gle', 'google.com', 'facebook.com', 'instagram.com',
+  'amazonaws.com', 'cloudfront.net', 'googleapis.com', 'googleusercontent.com', 'sharepoint.com', '1drv.ms', 'dropbox.com'];
 const CHEAP_TLD = /\.(icu|top|xyz|buzz|click|cyou|sbs|rest|cfd|lol|bond|tk|ml|ga|cf|gq|pw|vip|online|site|live|shop|store|work|link|win|loan|support|cam|monster|quest|beauty|hair|skin|today)$/;
 const KNOWN_TLD = /\.(com|in|net|org|co|info|biz|gov|nic|edu|io|me|ly|gy|gd|at|to|be|id|ws|ru|fr|im|ae|cc|app|ink|asia|sbi|bank|us|uk)$/;
-const GOV_TOPIC = re('challan|चालान|চালান|traffic fine|police|पुलिस|পুলিশ|aadhaa?r|आधार|আধার|\\bpan\\b|income tax|आयकर|refund|रिफंड|pension|पेंशन|পেনশন|' +
-  'electricity|बिजली|বিদ্যুৎ|bijli|light bill|\\blpg\\b|\\bgas\\b|गैस|সিলিন্ডার|cylinder|subsidy|सब्सिडी|kisan|किसान|\\bration\\b|राशन|\\bepf|court|कोर्ट|government|सरकार|সরকার|' +
-  'india post|parivahan|\\brto\\b|fastag|life certificate|jeevan|जीवन प्रमाण');
-const OFFICIAL_CLAIM = re('police|पुलिस|পুলিশ|\\bcbi\\b|सीबीआई|সিবিআই|bank|बैंक|ব্যাংক|\\btrai\\b|ट्राई|ট্রাই|telecom|customs?|कस्टम|কাস্টমস|courier|कूरियर|কুরিয়ার|' +
-  'parcel|पार्सल|\\brbi\\b|officer|अधिकारी|अफसर|অফিসার|government|सरकार|সরকার|\\bkyc\\b|\\bsim\\b|सिम|সিম|income tax|aadhaa?r|आधार|আধার|court|कोर्ट|\\bed\\b|narcotics');
+// Government business only: electricity, gas and most bill payments are private companies with their own sites.
+const SHORT_END = /\.(to|me|at|be|id|im|in|co|ly|gy|gd|ws|cc|ae|us|uk|io|fr|ru)$/;
+const GOV_TOPIC = re('challan|चालान|চালান|traffic fine|police|पुलिस|পুলিশ|aadhaa?r|आधार|আধার|\\bpan\\b|income tax|आयकर|tax refund|pension|पेंशन|পেনশন|' +
+  'subsidy|सब्सिडी|pm kisan|pmkisan|पीएम किसान|किसान सम्मान|\\bration card|राशन कार्ड|\\bepf|court|कोर्ट|government|सरकार|সরকার|' +
+  'india post|parivahan|\\brto\\b|fastag|life certificate|jeevan pramaa?n|jeevanpramaan|जीवन प्रमाण');
+const CLAIMS_TO_BE = re('(from|of) (the |my |your )?(bank|police|cbi|trai|customs|courier|fedex|dhl|rbi|income tax|telecom|cyber ?cell|government|kyc)\\b|' +
+  '(says|said|saying|claims?|claiming) (he|she|they|it|that he|that she) (is|are|was|were) (from |an? )?(the |my |your )?(bank|police|cbi|trai|customs|courier|officer|government|rbi)|' +
+  '(bank|police|trai|customs|courier|सरकार|बैंक|पुलिस|ट्राई|ব্যাংক|পুলিশ|ট্রাই).{0,15}(se|से|থেকে|theke) (hai|हूं|हूँ|हैं|बोल|bol|বলছি|বলছে|bolchi|bolchhe)|' +
+  'officer|अधिकारी|अफसर|অফিসার');
 const INTL_WORDS = re('international (call|number)|foreign number|videshi number|विदेशी नंबर|बाहर (का|के) नंबर|বিদেশি নম্বর|বিদেশের নম্বর|isd (call|number)');
 
 function asciiDigits(s) {
@@ -268,6 +274,9 @@ function findHosts(raw) {
     const host = m[2].replace(/^www\./, '');
     const ip = /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
     if (!ip && /^\d|\.\d+$/.test(host)) continue;                          // 9.30, 5.20 pm
+    const bare = !ip && !m[1] && !tok.startsWith('www.') && !CHEAP_TLD.test(host) && !host.startsWith('xn--') && !/[/?#]/.test(tok);
+    const labels = host.split('.');
+    if (bare && labels.length === 2 && (labels[0].length < 3 || (labels[0].length < 5 && SHORT_END.test(host)))) continue; // the.in, kaam.to
     if (ip || m[1] || tok.startsWith('www.') || KNOWN_TLD.test(host) || CHEAP_TLD.test(host) || host.startsWith('xn--')) hosts.push(host);
   }
   return hosts;
@@ -291,20 +300,19 @@ function scanLinks(raw, t, hit) {
   const add = (f) => { if (!out.includes(f)) out.push(f); };
   for (const host of findHosts(raw)) {
     if (isOfficialHost(host)) continue;
-    const everyday = EVERYDAY.some((d) => under(host, d));
+    if (EVERYDAY.some((d) => under(host, d))) continue;
     const b = brandOf(host);
     if (b && (!b.short || MONEY_CONTEXT.test(t))) add('LOOKALIKE_LINK');
-    if (everyday) continue;
     if (SHORTENERS.some((d) => under(host, d))) add('SHORT_LINK');
-    else if (!everyday && (host.includes('xn--') || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || CHEAP_TLD.test(host))) add('ODD_LINK');
-    if (!everyday && GOV_TOPIC.test(t)) add('GOV_CLAIM_LINK');
+    else if (host.includes('xn--') || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || CHEAP_TLD.test(host)) add('ODD_LINK');
+    if (GOV_TOPIC.test(t)) add('GOV_CLAIM_LINK');
   }
   // A caller from abroad who says they are police, a bank, TRAI, customs...: real ones never call from a foreign number.
   const digits = asciiDigits(fold(raw));
   // "+92 300…", "plus 880 number", "+84 से": a country code followed by a phone number or the word "number"
   const cc = [...digits.matchAll(/(?:\+\s*|\bplus\s*|प्लस\s*|প্লাস\s*)(\d{1,3})(?=[\s-]*\d[\d\s-]{5,}|\s*(?:number|no\b|wal[ae]|नंबर|से|নম্বর|থেকে))/g)].map((m) => m[1]);
   const foreign = cc.some((c) => !c.startsWith('91')) || INTL_WORDS.test(t);
-  if (foreign && (OFFICIAL_CLAIM.test(t) || hit.includes('AUTHORITY') || hit.includes('TELECOM_TRAI'))) add('FOREIGN_OFFICIAL');
+  if (foreign && (CLAIMS_TO_BE.test(t) || ['AUTHORITY', 'TELECOM_TRAI', 'ACCUSATION', 'DIGITAL_ARREST'].some((f) => hit.includes(f)))) add('FOREIGN_OFFICIAL');
   return out;
 }
 
@@ -317,7 +325,7 @@ function analyze(text) {
   hit = hit.concat(scanLinks(text, t, hit));
   const notes = [];
   // "never share your OTP" is advice, not a demand
-  if (hit.includes('ASKS_OTP') && (ADVICE.some((r) => r.test(t)) || (SMS_CODE.test(asciiDigits(text)) && SMS_ADVICE.some((r) => r.test(t))))) { hit = hit.filter((n) => n !== 'ASKS_OTP'); notes.push('advice'); }
+  if (hit.includes('ASKS_OTP') && (ADVICE.some((r) => r.test(t)) || (SMS_CODE.test(asciiDigits(text)) && !ASKING.test(t) && SMS_ADVICE.some((r) => r.test(t))))) { hit = hit.filter((n) => n !== 'ASKS_OTP'); notes.push('advice'); }
   let score = hit.reduce((s, n) => s + WEIGHT[n], 0);
   const strong = hit.some((n) => WEIGHT[n] === 3);
   const medium = hit.some((n) => WEIGHT[n] === 2);
@@ -352,7 +360,8 @@ const SCAM_LABELS = {
   fake_official_docs: 'fake FIR, warrant or court notice',
   impersonating_authority: 'caller claiming to be an official',
   personal_details: 'request for personal details',
-  fake_link: 'link to a fake or hidden website',
+  fake_link: 'link to a fake copy of an official website',
+  hidden_link: 'short or strange link that hides where it goes',
   foreign_official: 'foreign number claiming to be an official',
   other: 'possible scam',
   none: 'nothing clear yet',
@@ -372,7 +381,7 @@ function guessScamType(flags) {
   if (has('CARD_DETAILS')) return 'card_details';
   if (has('DRUGS_PARCEL') || (has('PARCEL') && has('AUTHORITY'))) return 'parcel_customs';
   if (has('TELECOM_TRAI')) return 'telecom_trai';
-  if (has('LOOKALIKE_LINK') || has('GOV_CLAIM_LINK') || has('SHORT_LINK') || has('ODD_LINK')) return 'fake_link';
+  if (has('LOOKALIKE_LINK') || has('GOV_CLAIM_LINK')) return 'fake_link';
   if (has('ASKS_OTP') || has('KYC_LINK') || has('OTP_KYC')) return 'otp_or_kyc';
   if (has('UTILITY_THREAT')) return 'utility_or_account_threat';
   if (has('NEW_NUMBER_RELATIVE')) return 'new_number_relative';
@@ -381,6 +390,7 @@ function guessScamType(flags) {
   if (has('FAKE_OFFICIAL_DOCS')) return 'fake_official_docs';
   if (has('AUTHORITY')) return 'impersonating_authority';
   if (has('PERSONAL_INFO')) return 'personal_details';
+  if (has('SHORT_LINK') || has('ODD_LINK')) return 'hidden_link';
   return flags.length ? 'other' : 'none';
 }
 

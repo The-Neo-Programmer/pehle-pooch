@@ -230,3 +230,16 @@ test('links: hostile input stays fast', () => {
     assert.ok(Number(process.hrtime.bigint() - t0) / 1e6 < 250, 'too slow');
   }
 });
+
+test('rules: v3.6 review regressions - family abroad, private bills, names and cloud files stay below HIGH; OTP demands stay HIGH', () => {
+  for (const s of ['Dear customer, your electricity bill of Rs 2,340 is due on 20 Dec. Pay at https://www.adanielectricity.com',
+    'My son in Dubai called from +971 50 1234567, he said he sent a parcel for me',
+    'My daughter called from +1 415 555 0134 and asked me to check my bank balance',
+    'Here is the PDF https://mybucket.s3.amazonaws.com/report.pdf for your bank account',
+    'Jeevan bhai ne payment link bheja hai rzp.io/l/abc',
+    'Police wale aaye the.in logon ne kuch nahi kaha'])
+    assert.notEqual(R.analyze(s).risk, 'HIGH', s);
+  assert.equal(R.analyze('The man asked for the OTP 482913 and said do not share it with anyone').risk, 'HIGH');
+  // a lone short link gets the softer "hides where it goes" reason, never "this is not the real website"
+  assert.equal(R.analyze('Check the metro timings https://bit.ly/kolmetro').scamType, 'hidden_link');
+});

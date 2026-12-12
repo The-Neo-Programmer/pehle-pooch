@@ -120,7 +120,7 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
       const r = rules.analyze(transcript, answer);
       const rulesMs = now() - t0;
       const skip = r.risk === 'HIGH' && !config.llm.runOnHigh;
-      const l = skip ? { used: false, reason: 'rules_already_high' } : await llm.check(transcript, r, lang);
+      const l = skip ? { used: false, reason: 'rules_already_high' } : await llm.check(transcript.slice(0, 900), r, lang);
       const f = combine(r, l);
       const summary = l && l.ok && l.summary ? l.summary
         : f.scamType === 'none' ? 'No clear scam sign yet.' : `Possible match: ${rules.SCAM_LABELS[f.scamType] || rules.SCAM_LABELS.other}.`;

@@ -122,6 +122,11 @@
       hi: 'यह लिंक असली वेबसाइट का नहीं है। इसे मत खोलिए, वहाँ पैसे मत भरिए और कुछ मत लिखिए। सरकारी वेबसाइट के आख़िर में .gov.in होता है।',
       en: 'This link is not the real website. Do not open it, pay or type anything there. Government websites end in .gov.in',
     },
+    WHY_HIDDEN_LINK: {
+      bn: 'ছোট বা অদ্ভুত লিংক আসল ঠিকানা লুকিয়ে রাখে। মেসেজের লিংক দিয়ে টাকা দেবেন না বা কিছু লিখবেন না।',
+      hi: 'छोटे या अजीब लिंक असली पता छिपाते हैं। मैसेज में आए लिंक से पैसे मत भरिए और कुछ मत लिखिए।',
+      en: 'Short or strange links hide where they really go. Do not pay or type anything through a link in a message.',
+    },
     WHY_FOREIGN: {
       bn: 'এই কলটা ভারতের বাইরের নম্বর থেকে। পুলিশ, সিবিআই, ব্যাংক বা ট্রাই কখনো বিদেশি নম্বর থেকে ফোন করে না।',
       hi: 'यह कॉल भारत के बाहर के नंबर से है। पुलिस, सीबीआई, बैंक या ट्राई कभी विदेशी नंबर से फ़ोन नहीं करते।',
@@ -139,7 +144,7 @@
     relative_in_trouble: 'WHY_RELATIVE', new_number_relative: 'WHY_RELATIVE',
     lottery_prize: 'WHY_PRIZE', parcel_customs: 'WHY_PARCEL', investment: 'WHY_INVEST', task_job: 'WHY_JOB',
     sextortion: 'WHY_BLACKMAIL', upi_receive: 'WHY_UPI', personal_details: 'WHY_DETAILS',
-    fake_link: 'WHY_LINK', foreign_official: 'WHY_FOREIGN',
+    fake_link: 'WHY_LINK', hidden_link: 'WHY_HIDDEN_LINK', foreign_official: 'WHY_FOREIGN',
   };
   const RELATIVE_TYPES = ['relative_in_trouble', 'new_number_relative'];
 

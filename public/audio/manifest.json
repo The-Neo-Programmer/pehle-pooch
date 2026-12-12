@@ -24,6 +24,7 @@
   "bn/WHY_UPI.mp3",
   "bn/WHY_DETAILS.mp3",
   "bn/WHY_LINK.mp3",
+  "bn/WHY_HIDDEN_LINK.mp3",
   "bn/WHY_FOREIGN.mp3",
   "hi/HIGH.mp3",
   "hi/UNSURE.mp3",
@@ -46,6 +47,7 @@
   "hi/WHY_UPI.mp3",
   "hi/WHY_DETAILS.mp3",
   "hi/WHY_LINK.mp3",
+  "hi/WHY_HIDDEN_LINK.mp3",
   "hi/WHY_FOREIGN.mp3",
   "en/HIGH.mp3",
   "en/UNSURE.mp3",
@@ -68,6 +70,7 @@
   "en/WHY_UPI.mp3",
   "en/WHY_DETAILS.mp3",
   "en/WHY_LINK.mp3",
+  "en/WHY_HIDDEN_LINK.mp3",
   "en/WHY_FOREIGN.mp3"
  ],
  "text": {
@@ -136,6 +139,9 @@
   "hi/WHY_LINK.mp3": "e39b18ac685c",
   "hi/WHY_FOREIGN.mp3": "ff5e785c5ea8",
   "en/WHY_LINK.mp3": "a1e592a20ad1",
-  "en/WHY_FOREIGN.mp3": "a60c170b1748"
+  "en/WHY_FOREIGN.mp3": "a60c170b1748",
+  "bn/WHY_HIDDEN_LINK.mp3": "a61265596e69",
+  "hi/WHY_HIDDEN_LINK.mp3": "c1d98ebf2ad1",
+  "en/WHY_HIDDEN_LINK.mp3": "d796444e4b42"
  }
 }
