@@ -177,3 +177,12 @@ textarea:focus, input:focus { border-color: var(--indigo-2); }
 .btn-urgent { border-color: var(--stop); color: var(--stop); background: var(--paper); border-style: dashed; }
 .verdict.high .btn-urgent { background: #fff; }
 @media (max-height: 820px) and (min-width: 441px) { .mic { width: clamp(170px, 24vh, 220px); } }
+
+/* v2 stage 3: family pairing */
+.family-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.family-list:empty { display: none; }
+.family-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--paper); border: 2px solid var(--line); border-radius: 14px; padding: 8px 8px 8px 14px; font-weight: 800; }
+.btn-small { min-height: 44px; padding: 6px 14px; font-size: 1rem; }
+.pair-box { display: grid; gap: 10px; justify-items: center; background: var(--paper); border: 3px dashed var(--stitch); border-radius: var(--radius); padding: 16px; }
+.pair-qr { width: min(240px, 70vw); height: auto; aspect-ratio: 1; }
+.pair-box .row { width: 100%; }

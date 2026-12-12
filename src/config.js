@@ -89,7 +89,8 @@ function loadConfig(processEnv = process.env, envFile = '.env') {
       timeoutMs: num(env, 'STT_TIMEOUT_MS', 8000),
       breakerAfter: num(env, 'BREAKER_AFTER', 3), breakerSeconds: num(env, 'BREAKER_SECONDS', 60),
     },
-    telegram: { token: pick(env, 'TELEGRAM_BOT_TOKEN'), chatId: pick(env, 'TELEGRAM_CHAT_ID'), perHour: num(env, 'ALERT_PER_HOUR', 20) },
+    telegram: { token: pick(env, 'TELEGRAM_BOT_TOKEN'), chatId: pick(env, 'TELEGRAM_CHAT_ID'), perHour: num(env, 'ALERT_PER_HOUR', 20),
+      botUsername: pick(env, 'TELEGRAM_BOT_USERNAME') || 'PehlePoochBot', pairSecret: pick(env, 'PAIR_SECRET') },
     people: {
       elderName: pick(env, 'ELDER_NAME'), elderPhone: pick(env, 'ELDER_PHONE'),
       familyName: pick(env, 'FAMILY_NAME'), familyPhone: pick(env, 'FAMILY_PHONE'),
@@ -98,6 +99,7 @@ function loadConfig(processEnv = process.env, envFile = '.env') {
       checkPerMin: num(env, 'RATE_CHECK_PER_MIN', 30),
       transcribePerMin: num(env, 'RATE_TRANSCRIBE_PER_MIN', 12),
       alertPerMin: num(env, 'RATE_ALERT_PER_MIN', 6),
+      pairPerMin: num(env, 'RATE_PAIR_PER_MIN', 40),
       maxAudioBytes: num(env, 'MAX_AUDIO_BYTES', 4 * 1024 * 1024),
     },
   };

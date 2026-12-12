@@ -57,12 +57,13 @@ Groq has a free tier with request limits (no card needed). Speech to text only u
 
 ### 2d. Telegram: family alerts
 
-You need a bot (the sender) and a chat id (who receives).
+You need a bot (the sender). The easy way to choose who receives is **pairing by QR code** (step 5); a fixed chat id (steps 2 to 4) is optional and is used only when a phone has nobody paired.
 
 1. In Telegram, search for **@BotFather** and send `/newbot`. Choose a name and a username ending in `bot`. BotFather replies with a **token** that looks like `123456789:AA...`. That is `TELEGRAM_BOT_TOKEN`.
 2. Open your new bot and press **Start**, then send it any message such as "hi". (A bot cannot message you until you have written to it first.)
 3. In a browser, open `https://api.telegram.org/bot<YOUR_TOKEN>/getUpdates`, replacing `<YOUR_TOKEN>` with the token. Find `"chat":{"id":` followed by a number. That number is `TELEGRAM_CHAT_ID`.
 4. For a whole family, create a Telegram group, add the bot, send a message in the group, and run the same `getUpdates` link. A group's id starts with a minus sign. Keep the minus sign.
+5. **Pairing by QR code (recommended).** Set `TELEGRAM_BOT_USERNAME` to the bot's username without the `@`. On the elder's phone open **Family and settings → Connect family on Telegram**. A QR code appears. The family member scans it with their own phone (or taps **Send the link**), and presses **Start** in Telegram. Within a few seconds the elder's phone says "Rina is connected". Up to three people. The server stores nothing: the elder's phone keeps a signed token per person, and alerts carry it. Do not open the `getUpdates` link in a browser while someone is pairing, and do not set a webhook on this bot: either one can hide the Start message from the app.
 
 ## 3. Put the keys in `.env`
 

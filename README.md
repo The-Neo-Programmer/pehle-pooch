@@ -28,7 +28,7 @@ cd pehle-pooch
 node server.js
 ```
 
-Then open **http://localhost:8787** in Chrome. The microphone works on `localhost`; on any other address it needs `https://`.
+Then open **http://localhost:8787/app/** in Chrome (the address without `/app/` is the landing page). The microphone works on `localhost`; on any other address it needs `https://`.
 
 With no keys at all, the app still does the important part: the keyword rules run, the browser's own speech recognition listens (Chrome), and the fixed replies appear as large captions. Each key you add switches on one more feature (see "Settings" below). The start-up message in the terminal tells you which features are on.
 
@@ -37,7 +37,7 @@ With no keys at all, the app still does the important part: the keyword rules ru
 1. Press the big round button and say: *"A man says he is from the police and my Aadhaar is linked to a crime, I must move money to a safe account."* You get a red **Stop.** card with a Call 1930 button.
 2. Switch the language (top right, **বাংলা** / **English**) and press **Hear again** to hear the reply read aloud.
 3. Open the gear icon, then **Try it**. There are 18 fictional example sentences in Bengali, Romanised Bengali, English and mixed speech. One tap runs each through the same check. Nothing needs a microphone.
-4. Open **Family** in the same screen to see where the family contact's name and number go, and to change the text size.
+4. Open **Family** in the same screen to connect family members on Telegram by QR code (needs a bot token), see where names and numbers go, and change the text size.
 5. Open **Log** to see each check, how it was decided, and how long it took.
 
 If the microphone is blocked or there is no speech recognition in your browser, a large typing box appears and the same checks run on what you type.
@@ -59,7 +59,9 @@ Every setting is optional. Copy `.env.example` to `.env`, fill in what you have,
 | `SARVAM_API_KEY` | Server-side speech to text for Bengali, Hindi, English and mixed speech. | dashboard.sarvam.ai (free credit at sign-up) | Next provider |
 | `STT_ORDER` | Order to try speech providers. Default `sarvam,groq`. | n/a | Default |
 | `SARVAM_STT_MODEL`, `SARVAM_STT_MODE` | Sarvam model (`saaras:v4`) and mode (`transcribe`, or `codemix` for mixed speech). | n/a | Defaults |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Real family alerts on Telegram. | @BotFather in Telegram; see `docs/SETUP.md` | No alerts; the screen says so |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Real family alerts on Telegram, and **pairing by QR code** from the Family tab (up to 3 people per phone). | @BotFather in Telegram; see `docs/SETUP.md` | No alerts; the screen says so |
+| `TELEGRAM_CHAT_ID` | Optional fixed chat that gets alerts from phones with nobody paired. | `getUpdates`; see `docs/SETUP.md` | Only paired family get alerts |
+| `PAIR_SECRET` | Optional secret that signs pairing tokens. Blank: derived from the bot token. | Any long random text | Derived |
 | `ELDER_NAME`, `ELDER_PHONE`, `FAMILY_NAME`, `FAMILY_PHONE` | Names and numbers in alerts and on the Call buttons. Can also be typed in the Family tab. | Yours. Use made-up numbers for demos. | Generic wording, no Call button |
 | `PORT`, `HOST`, `TRUST_PROXY` | Where the server listens. Set `TRUST_PROXY=1` only behind a proxy you control. | n/a | `8787`, `0.0.0.0`, `0` |
 | `ALERT_PER_HOUR`, `DAILY_CHECK_CAP`, `BREAKER_AFTER`, `BREAKER_SECONDS`, `STT_TIMEOUT_MS` | Limits and safety breakers. | n/a | Safe defaults |
@@ -163,9 +165,9 @@ Any host that runs Node or Docker works. The `Dockerfile` runs as a non-root use
 ```
 server.js            starts the server and prints which features are on
 src/                 rules, templates, AI check, speech, alerts, config, limits, routes
-public/              the app (HTML, CSS, JS, icons, service worker, manifest)
+public/              landing page (index.html, landing.css/js), the app in public/app/ (served at /app/), CSS, JS, QR maker, icons, service worker, manifest
 data/                test sets: builder-written (dev, held-out, off-script) and a public Hinglish dataset (see data/SOURCES.md)
-test/                51 automated tests
+test/                54 automated tests
 public/audio/        60 voice clips (20 lines x bn/hi/en, Sarvam Bulbul, recorded once) + manifest.json
 scripts/             browser QA, stress test, make_tts (records the clips), build-shared (copies src/rules.js and templates.js to public/)
 eval.js, eval-llm.js  rules-only and rules + AI evaluation
@@ -183,10 +185,13 @@ Dockerfile, docker-compose.yml, .env.example
 | [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Something does not work |
 | [`docs/DEMO-VIDEO.md`](docs/DEMO-VIDEO.md) | You are recording the walkthrough video |
 | [`docs/SUBMISSION-CHECKLIST.md`](docs/SUBMISSION-CHECKLIST.md) | You are submitting to the hackathon |
+| [`docs/FINALE.md`](docs/FINALE.md) | You are running the live finale demo |
 
 ---
 
 ## Changelog
+
+**2.0.0-beta.3 (v2 stage 3)** Landing page at `/`; the app moves to `/app/` (installed apps from before are sent there). Family pairing by QR code: the family member scans, presses Start in Telegram, and is connected, with no database (signed tokens kept on the elder's phone). Alerts go to up to three paired family members, say why it looks like a scam, and end with "Call Dida now". The Family tab lists who is connected and the last 20 alerts sent from this phone. QR codes are drawn in the page (no outside service). Vercel region set to Mumbai (`bom1`).
 
 **2.0.0-beta.2 (v2 stage 2)** The app talks back in Bengali, Hindi and English from 60 pre-recorded voice clips (no speech service at run time), then gives a reason per scam type. Full Hindi screens, including settings. The one question is asked aloud and answered by voice. "I already paid / shared the OTP" recovery steps with an urgent family alert. Optional family code word. Microphone moved above the fold; the how-to steps fold away after first use; "You did the right thing by asking".
 

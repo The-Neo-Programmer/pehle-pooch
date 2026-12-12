@@ -397,3 +397,65 @@ test('config: an order written before second keys existed still uses them', () =
   assert.deepEqual(c.stt.order, ['sarvam', 'sarvam2', 'groq', 'groq2']);
   assert.deepEqual(c.llm.providers.map((p) => p.label), ['groq', 'groq', 'groq2', 'groq2']);
 });
+
+test('family pairing: QR code -> /start in Telegram -> signed token -> alerts reach that chat only with a genuine token', async () => {
+  let nonce = null;
+  const sent = [];
+  const s = await start({ TELEGRAM_BOT_TOKEN: 'T', RATE_ALERT_PER_MIN: '1000' }, async (url, opts) => {
+    if (url.includes('/getUpdates')) {
+      return json({ ok: true, result: nonce ? [
+        { update_id: 1, message: { chat: { id: 111, first_name: 'Someone' }, text: '/start wrongcode123' } },
+        { update_id: 2, message: { chat: { id: 777, first_name: 'Rina' }, text: `/start ${nonce}` } },
+      ] : [] });
+    }
+    if (url.includes('/sendMessage')) { sent.push(JSON.parse(opts.body)); return json({ ok: true }); }
+    throw new Error('unexpected ' + url);
+  });
+  try {
+    const cfg = await (await fetch(s.base + '/api/config')).json();
+    assert.equal(cfg.features.pairing, true);
+    assert.equal(cfg.features.alerts, false, 'no server-wide chat set');
+    const st = await (await post(s.base, '/api/pair/start', {})).json();
+    assert.match(st.link, /^https:\/\/t\.me\/PehlePoochBot\?start=[A-Za-z0-9_-]{16}$/);
+    // nobody has pressed Start yet
+    assert.equal((await (await post(s.base, '/api/pair/check', { nonce: st.nonce })).json()).paired, false);
+    nonce = st.nonce;
+    const ok = await (await post(s.base, '/api/pair/check', { nonce: st.nonce, elderName: 'Dida' })).json();
+    assert.equal(ok.paired, true); assert.equal(ok.name, 'Rina'); assert.ok(ok.token);
+    assert.equal(sent.at(-1).chat_id, 777); assert.match(sent.at(-1).text, /connected to Dida/);
+    // an alert with the token goes to Rina's chat, and says why and whom to call
+    const a = await (await post(s.base, '/api/alert', { risk: 'HIGH', scamType: 'digital_arrest', summary: 'x', elderName: 'Dida', elderPhone: '+91 90000 00000', family: [ok.token] })).json();
+    assert.equal(a.sent, true);
+    assert.equal(sent.at(-1).chat_id, '777');
+    assert.match(sent.at(-1).text, /Why: Police and CBI never arrest/);
+    assert.match(sent.at(-1).text, /Call Dida now: \+91 90000 00000/);
+    // a tampered token (someone else's chat id) is ignored
+    const [body, mac] = ok.token.split('.');
+    const forged = Buffer.from(JSON.stringify({ v: 1, c: 999, n: 'X', t: 1 })).toString('base64url') + '.' + mac;
+    const b = await (await post(s.base, '/api/alert', { risk: 'HIGH', scamType: 'other', summary: 'y', family: [forged, body] })).json();
+    assert.equal(b.sent, false); assert.equal(b.reason, 'not_configured');
+    assert.ok(!sent.some((m) => m.chat_id === 999 || m.chat_id === '999'));
+    // bad nonces are refused before Telegram is asked
+    assert.equal((await (await post(s.base, '/api/pair/check', { nonce: '../x' })).json()).reason, 'bad_nonce');
+  } finally { await s.close(); }
+});
+
+test('family pairing is off without a bot token; the landing page is at / and the app at /app/', async () => {
+  const s = await start({});
+  try {
+    assert.equal((await (await fetch(s.base + '/api/config')).json()).features.pairing, false);
+    assert.equal((await post(s.base, '/api/pair/start', {})).status, 501);
+    assert.match(await (await fetch(s.base + '/')).text(), /Before an elder pays a stranger/);
+    for (const p of ['/app', '/app/']) assert.match(await (await fetch(s.base + p)).text(), /id="mic"/, p);
+  } finally { await s.close(); }
+});
+
+test('QR maker: output has the right size and finder patterns, and refuses text that is too long', () => {
+  const Q = require('../public/qr.js');
+  const q = Q.encode('https://t.me/PehlePoochBot?start=Ab3dE_f9-xYz12');
+  assert.equal(q.size, q.version * 4 + 17);
+  for (const [x, y] of [[0, 0], [q.size - 7, 0], [0, q.size - 7]]) { // 7x7 finder: dark ring, light ring, dark centre
+    assert.equal(q.modules[y][x], true); assert.equal(q.modules[y + 1][x + 1], false); assert.equal(q.modules[y + 3][x + 3], true);
+  }
+  assert.throws(() => Q.encode('x'.repeat(300)));
+});
