@@ -1,7 +1,9 @@
 'use strict';
 // Keeps the app shell available offline. Calls to /api are never cached.
-const CACHE = 'pp-shell-v1.2';
-const SHELL = ['/', '/app.css', '/app.js', '/i18n.js', '/rules.js', '/templates.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
+const CACHE = 'pp-shell-v2.0';
+const SHELL = ['/', '/app.css', '/app.js', '/i18n.js', '/rules.js', '/templates.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png', '/audio/manifest.json'];
+// Voice clips (/audio/<lang>/<KEY>.mp3) are stored as they are fetched; the app fetches the main verdicts for the
+// chosen language at start, so warnings are still spoken offline.
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

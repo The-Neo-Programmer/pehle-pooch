@@ -81,9 +81,9 @@ Step-by-step instructions for getting each key are in [`docs/SETUP.md`](docs/SET
 | Step | What happens | Where |
 | --- | --- | --- |
 | Hear | Speech becomes text: Sarvam, then Groq Whisper, then the browser's own recognition, then a typing box. | `src/stt.js`, `public/app.js` |
-| Check, fast | Keyword rules in Bengali script, Romanised Bengali and English give HIGH, UNSURE or ASK in milliseconds, in the browser. | `src/rules.js` |
-| Understand | A small AI model looks at cases the rules are unsure about. It can raise a warning, never lower one. | `src/llm.js` |
-| Confirm | The reply is a fixed template in the elder's language, with English captions. The model never writes what the elder hears. | `src/templates.js` |
+| Check, fast | Keyword rules in Bengali, Hindi, Romanised Bengali, Hinglish and English give HIGH, UNSURE or ASK in milliseconds, in the browser. | `src/rules.js` |
+| Understand | A free AI model (Groq, then Gemini) looks at cases the rules are unsure about. It can raise a warning, never lower one. | `src/llm.js` |
+| Confirm | A fixed reply in the elder's language (Bengali, Hindi or English), then one short reason ("Police never arrest anyone on a video call"). Spoken from voice clips recorded once, so it works on phones with no Bengali or Hindi voice and needs no speech service at run time. The model never writes what the elder hears. | `src/templates.js`, `public/audio/` |
 | Act | Telegram message to the family: who, how sure, what it looks like. No transcript, no audio. | `src/alert.js` |
 | Show | Elder screen, Family tab, Try-it cases, and a Log tab. | `public/` |
 
@@ -91,7 +91,9 @@ Every level means something specific:
 
 - **HIGH** ("Stop."): the words match a known scam pattern. Hang up, do not send money. The family is alerted.
 - **UNSURE** ("Be careful."): something is off. Do not send money or share an OTP; call family first.
-- **ASK**: nothing clear yet. The app asks one question: is the caller asking for money, an OTP or an app install?
+- **ASK**: nothing clear yet. The app asks one question aloud (is the caller asking for money, an OTP or an app install?) and listens for a one-word answer; buttons stay as a fallback.
+- **Already paid?** Every warning has an "I already paid / shared the OTP" button: 1930 first, then the bank, then cybercrime.gov.in, and an urgent message to the family.
+- **Family code word** (optional, Family tab): on a "relative in trouble" call the app tells the elder to ask for it. The word itself is never stored.
 
 There is no "safe" level on purpose. More detail is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -100,7 +102,7 @@ There is no "safe" level on purpose. More detail is in [`docs/ARCHITECTURE.md`](
 ## Tests
 
 ```bash
-npm test                                         # 49 tests: rules (5 languages), AI chain, spend cap, breakers, speech, alerts, limits, headers
+npm test                                         # 51 tests: rules (5 languages), AI chain, spend cap, breakers, speech, alerts, limits, headers
 npm run eval        # rules against all test sets: our 2 original sets, 132 off-script lines in 5 languages,
                     # and 293 Hinglish lines from a public dataset we did not write (one set never used for tuning)
 npm run eval:llm    # rules + the free AI check, with real Groq calls (paced for the free tier)
@@ -141,11 +143,12 @@ The free AI check then reads every case the rules do not mark HIGH. With it (`np
 
 - The keyword rules were written and tested on sentences written by the builder. Real speech and real scammers will differ.
 - Every outside service (Sarvam, Groq, Anthropic, Telegram) is faked in the automated tests. Sarvam speech to text and the Groq AI check were also run live with real keys on 12 Dec 2026. `bakeoff/bakeoff.py` measures speech accuracy on recorded clips.
-- The Bengali wording in `public/i18n.js` and `src/templates.js` should be read aloud by a native speaker, and the family should adjust anything that does not sound natural.
+- The Bengali and Hindi wording in `public/i18n.js` and `src/templates.js`, and the recorded clips in `public/audio/`, should be checked by native speakers. After changing a line, run `node scripts/make_tts.js` to re-record only the changed clips (Sarvam credits, about ₹3 per 1,000 characters).
 - One Telegram chat receives all alerts. Several families would need accounts, a database and per-family settings.
 - The app listens only when asked. It does not listen to phone calls, which would raise consent and data-protection questions (India's DPDP Act among them) that need legal advice.
 - It is a prototype, not a certified safety product. Every warning includes the 1930 cybercrime helpline button, and the family is told, so a human stays in the loop.
-- Languages today: Bengali, Hindi and English, including Romanised and mixed speech. The screen and spoken replies are Bengali and English until v2 stage 2.
+- Languages today: Bengali, Hindi and English, including Romanised and mixed speech, on screen and spoken.
+- The service worker does not register in some embedded browsers; it is verified on Chrome for Android in stage 3.
 
 ---
 
@@ -162,8 +165,9 @@ server.js            starts the server and prints which features are on
 src/                 rules, templates, AI check, speech, alerts, config, limits, routes
 public/              the app (HTML, CSS, JS, icons, service worker, manifest)
 data/                test sets: builder-written (dev, held-out, off-script) and a public Hinglish dataset (see data/SOURCES.md)
-test/                49 automated tests
-scripts/             browser QA, stress test, optional TTS pre-render, build-shared (copies src/rules.js and templates.js to public/)
+test/                51 automated tests
+public/audio/        60 voice clips (20 lines x bn/hi/en, Sarvam Bulbul, recorded once) + manifest.json
+scripts/             browser QA, stress test, make_tts (records the clips), build-shared (copies src/rules.js and templates.js to public/)
 eval.js, eval-llm.js  rules-only and rules + AI evaluation
 bakeoff/             compares Sarvam and Groq on recorded clips
 docs/                setup, architecture, troubleshooting, demo video, submission checklist
@@ -183,6 +187,8 @@ Dockerfile, docker-compose.yml, .env.example
 ---
 
 ## Changelog
+
+**2.0.0-beta.2 (v2 stage 2)** The app talks back in Bengali, Hindi and English from 60 pre-recorded voice clips (no speech service at run time), then gives a reason per scam type. Full Hindi screens, including settings. The one question is asked aloud and answered by voice. "I already paid / shared the OTP" recovery steps with an urgent family alert. Optional family code word. Microphone moved above the fold; the how-to steps fold away after first use; "You did the right thing by asking".
 
 **2.0.0-beta.1 (v2 stage 1)** Detection engine v2: Hindi (Devanagari) and Hinglish everywhere; new scam families (investment and stock tips, task/job deposits, video blackmail, QR/PIN "to receive", card/CVV/PIN, APK files, new-number relative, TRAI/SIM, fake FIR/warrant, crime accusations, KYC links, advance fees, personal-details requests); advice and news guards. Free AI check: Groq `gpt-oss-120b` then `qwen3.8-27b` (Anthropic optional). The "one question" answer is now a field (`answer: money|otp|app|none`) and no longer edits the transcript; any of money, OTP or app raises to HIGH. Hindi accepted by `/api/check` and `/api/transcribe` (Sarvam's detected language is returned). `npm run build:shared` keeps `public/` copies identical to `src/`, enforced by a test. New off-script and third-party test sets.
 

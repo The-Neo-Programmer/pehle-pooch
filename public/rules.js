@@ -137,7 +137,9 @@ const FLAGS = {
             'pota|poti|beta|beti|bhatija|bhanja|पोता|पोती|बेटा|बेटी|नाती|भतीजा|भांजा|भाई|' +
             'father|mother|papa|mummy|husband|wife|pati|patni|पिता|पापा|माँ|मां|मम्मी|पति|पत्नी|বাবা|স্বামী|স্ত্রী|baba',
             'bipod|bipode|accident|hospital|jail|arrest|trouble|\\bbail\\b|operation|বিপদ|দুর্ঘটনা|হাসপাতাল|হাজত|জেল|অ্যাক্সিডেন্ট|' +
-            'जेल|अस्पताल|हॉस्पिटल|होस्पिटल|एक्सीडेंट|गिरफ्तार|पकड़ा|पकडा|मुसीबत|giraftar|pakda|musibat'] }] },
+            'जेल|अस्पताल|हॉस्पिटल|होस्पिटल|एक्सीडेंट|गिरफ्तार|पकड़ा|पकडा|मुसीबत|giraftar|pakda|musibat|' +
+            // held by the police (police alone is not trouble: "my son is a police officer")
+            'pakad|पकड़|থানা|থানায়|থানাতে|thana|थाने|थाना|हवालात|custody|police station|পুলিশ.{0,20}(আটক|ধরে)|police.{0,20}(atk|dhore|caught|took|picked|detain)'] }] },
   NEW_NUMBER_RELATIVE: { w: 2, any: [
     'new number', 'number (has )?changed', 'changed (his|her|my) number', 'naya number', 'नया नंबर', 'नए नंबर', 'নতুন নম্বর', 'notun number',
     'phone (is |was )?lost', 'lost (his|her|my) phone', 'phone kho', 'फोन खो', 'ফোন হারিয়ে'] },
@@ -279,5 +281,20 @@ function analyzeText(text, answer) {
   return a;
 }
 
-return { analyze: analyzeText, norm, maxRisk, RISK_ORDER, SCAM_LABELS, FLAGS_LIST: Object.keys(FLAGS), ANSWERS: Object.keys(ANSWER_FLAG).concat('none') };
+// A spoken answer to the ASK question, in bn/hi/en. Returns money | otp | app | none, or null when unclear
+// (a bare "yes" is unclear: the buttons stay on screen). A demand word wins over "no" ("no, he wants money").
+const ANSWER_WORDS = {
+  otp: re('otp|o t p|ওটিপি|ওটিপ|ओटीपी|\\bcode\\b|কোড|कोड|\\bpin\\b|পিন|पिन|password|पासवर्ड'),
+  app: re('\\bapp\\b|apps|application|অ্যাপ|এপ|ऐप|एप|install|ইনস্টল|इंस्टॉल|इनस्टॉल|download|ডাউনলোড|डाउनलोड|anydesk|teamviewer|apk|link|লিংক|লিঙ্ক|लिंक'),
+  money: re('money|taka|টাকা|paisa|paise|पैसा|पैसे|rupee|rupay|रुपये|रुपए|টাকা|transfer|ট্রান্সফার|ट्रांसफर|send|পাঠা|भेज|upi|payment|पेमेंट|পেমেন্ট|fee|ফি|फीस'),
+  none: re('^(no|nope|nothing|none|na|nah|না|নাহ|নাই|নেই|কিছু না|কিছুই না|nahi|nahin|नहीं|नही|ना|कुछ नहीं|kuch nahi|kichu na|kichhu na)(?=$|[\\s,.!?।])|none of these|kuch nahi|কিছুই না|कुछ भी नहीं|nothing like that'),
+};
+function parseAnswer(text) {
+  const t = norm(String(text || ''));
+  if (!t) return null;
+  for (const k of ['otp', 'app', 'money']) if (ANSWER_WORDS[k].test(t)) return k;
+  return ANSWER_WORDS.none.test(t) ? 'none' : null;
+}
+
+return { analyze: analyzeText, parseAnswer, norm, maxRisk, RISK_ORDER, SCAM_LABELS, FLAGS_LIST: Object.keys(FLAGS), ANSWERS: Object.keys(ANSWER_FLAG).concat('none') };
 });

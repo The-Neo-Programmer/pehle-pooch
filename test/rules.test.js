@@ -37,11 +37,22 @@ test('rules: maxRisk orders ASK < UNSURE < HIGH', () => {
   assert.equal(R.maxRisk('ASK', 'ASK'), 'ASK');
 });
 
-test('templates: every reply exists in Bengali and English and none says "safe"', () => {
+test('templates: every line exists in Bengali, Hindi and English, none says "safe", spoken text has no name slot', () => {
   const T = require('../src/templates');
-  for (const k of ['HIGH', 'UNSURE', 'ASK', 'RETRY', 'NONE_OF_THESE']) {
-    assert.ok(T[k].bn.length > 5 && T[k].en.length > 5, k);
-    assert.ok(!/\bsafe\b|\bno risk\b/i.test(T[k].en), `${k} en`);
+  for (const k of T.CLIP_KEYS) {
+    const line = T[k] || T.WHY[k];
+    for (const l of T.LANGS) {
+      assert.ok(line[l] && line[l].length > 5, `${k} ${l}`);
+      assert.ok(!/\{/.test(T.spoken(k, l)), `${k} ${l} spoken text still has a {slot}`);
+    }
+    assert.ok(!/\bsafe\b(?! account)|\bno risk\b/i.test(line.en.replace(/"safe account"/g, '')), `${k} en says safe`);
+    assert.ok(!/सुरक्षित है|নিরাপদ/.test(line.hi + line.bn), `${k} says safe in hi/bn`);
+  }
+  // every scam type the rules can name, except "other"/"none", has a reason line
+  const R = require('../src/rules');
+  for (const type of Object.keys(R.SCAM_LABELS)) {
+    if (type === 'other' || type === 'none') assert.equal(T.whyKey(type), null);
+    else assert.ok(T.WHY[T.whyKey(type)], `no reason line for ${type}`);
   }
   assert.equal(T.fill('Call {family} first', { family: 'Rina' }), 'Call Rina first');
   assert.equal(T.fill('Call {family} first', {}), 'Call  first');
@@ -152,4 +163,20 @@ test('rules: review regressions (12 Dec) - ordinary news stays below HIGH, real 
   assert.equal(R.analyze('We sat in the courtyard and talked').risk, 'ASK');
   assert.equal(R.analyze('He wants my card PIN right now').risk, 'HIGH');
   assert.equal(R.analyze('एक आदमी मेरे घर का पता पूछ रहा है').risk === 'ASK', false);
+});
+
+test('voice clips: the manifest lists one recording per line and language, and every file exists', () => {
+  const fs = require('fs'); const path = require('path');
+  const T = require('../src/templates');
+  const m = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'audio', 'manifest.json'), 'utf8'));
+  assert.equal(m.files.length, T.CLIP_KEYS.length * T.LANGS.length);
+  for (const f of m.files) assert.ok(fs.statSync(path.join(__dirname, '..', 'public', 'audio', f)).size > 2000, f);
+});
+
+test('rules: a spoken answer to the one question is understood in bn, hi and en', () => {
+  const cases = [['টাকা চাইছে', 'money'], ['haan paise maang raha hai', 'money'], ['ओटीपी माँग रहा है', 'otp'], ['He wants the code', 'otp'],
+    ['app install korte bolchhe', 'app'], ['एनीडेस्क डाउनलोड करने को कह रहा है', 'app'], ['AnyDesk download karne bol raha', 'app'],
+    ['no', 'none'], ['না, কিছু না', 'none'], ['नहीं', 'none'], ['nahi, woh paise maang raha hai', 'money'],
+    ['yes', null], ['haan', null], ['', null], ['notice', null]];
+  for (const [text, want] of cases) assert.equal(R.parseAnswer(text), want, text);
 });
