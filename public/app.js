@@ -25,15 +25,16 @@
     const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#' + id); s.append(u); return s; };
 
   const state = {
-    lang: ['bn', 'en'].includes(store.get('lang', 'bn')) ? store.get('lang', 'bn') : 'bn',
+    lang: ['bn', 'hi', 'en'].includes(store.get('lang', 'bn')) ? store.get('lang', 'bn') : 'bn',
     config: { features: {}, people: {}, budget: {}, audio: [] },
     settings: Object.assign({ elderName: '', elderPhone: '', familyName: '', familyPhone: '' }, store.get('settings', {})),
-    prefs: Object.assign({ textScale: 1, sound: true }, store.get('prefs', {})),
+    prefs: Object.assign({ textScale: 1, sound: true, codeWord: false }, store.get('prefs', {})),
     recording: false, busy: false, retries: 0, alertedRetry: false,
-    log: [], last: null, current: null, session: 0,
+    log: [], last: null, current: null, session: 0, followUp: null, clips: new Set(),
   };
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const RISK_CLASS = { HIGH: 'high', UNSURE: 'unsure', ASK: 'ask', RETRY: 'retry', NONE_OF_THESE: 'retry' };
+  const RISK_CLASS = { HIGH: 'high', UNSURE: 'unsure', ASK: 'ask', RETRY: 'retry', NONE_OF_THESE: 'retry', RECOVERY: 'high' };
+  const SR_LANG = { bn: 'bn-IN', hi: 'hi-IN', en: 'en-IN' };
 
   function person(key) { return (state.settings[key] || state.config.people[key] || '').trim(); }
   function familyWord(lang) {
@@ -46,7 +47,7 @@
     if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace('{' + k + '}', v);
     return s;
   };
-  const reply = (key, lang) => T.fill(T[key][lang], { family: familyWord(lang) });
+  const reply = (key, lang) => T.fill((T[key] || T.WHY[key])[lang], { family: familyWord(lang) });
 
   // ---------- chrome: language, labels ----------
   function applyLang() {
@@ -62,14 +63,19 @@
     $('#typed-label').textContent = t('typeLabel');
     $('#typed-send').textContent = t('typeSend');
     $('#consent-title').textContent = t('consentTitle');
-    $('#consent-body').textContent = I.bn.consentBody;
-    $('#consent-en').textContent = I.en.consentBody;
-    $('#consent-ok').textContent = I.bn.consentOk + ' / ' + I.en.consentOk;
+    $('#consent-body').textContent = t('consentBody'); $('#consent-body').setAttribute('lang', state.lang);
+    $('#consent-en').textContent = state.lang === 'en' ? '' : I.en.consentBody; $('#consent-en').hidden = state.lang === 'en';
+    $('#consent-ok').textContent = state.lang === 'en' ? I.en.consentOk : t('consentOk') + ' / ' + I.en.consentOk;
+    // settings and every other static string
+    $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    $$('[data-i18n-ph]').forEach((el) => el.setAttribute('placeholder', t(el.dataset.i18nPh)));
+    $$('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
+    if (!$('#settings').hidden) { renderChips(); renderLog(); }
     if (state.current) renderVerdict(state.current.key, state.current.opts);
   }
   function updateGuide() {
     const idle = !state.recording && !state.busy && $('#status').hidden && $('#heard').hidden && $('#verdict').hidden && $('#typebox').hidden;
-    $('#guide').hidden = !idle;
+    $('#guide').hidden = !idle || Boolean(store.get('used', 0)); // the how-to steps fold away after the first real use
   }
   function setStatus(text) { const s = $('#status'); s.hidden = !text; s.textContent = text || ''; $('#stage').setAttribute('aria-busy', String(state.busy)); updateGuide(); }
   function setHeard(text) {
@@ -100,31 +106,44 @@
     state.current = { key, opts };
     v.className = 'verdict ' + (RISK_CLASS[key] || 'retry') + (fresh ? '' : ' settled');
     v.textContent = '';
-    const iconId = key === 'HIGH' ? 'i-stop' : 'i-care';
-    const headKey = { HIGH: 'headHIGH', UNSURE: 'headUNSURE', ASK: 'headASK', RETRY: 'headRETRY', NONE_OF_THESE: 'headRETRY' }[key];
+    const iconId = key === 'HIGH' || key === 'RECOVERY' ? 'i-stop' : 'i-care';
+    const headKey = { HIGH: 'headHIGH', UNSURE: 'headUNSURE', ASK: 'headASK', RETRY: 'headRETRY', NONE_OF_THESE: 'headRETRY', RECOVERY: 'headRECOVERY' }[key];
     v.append(h('div', { class: 'verdict-head' }, [icon(iconId, 'verdict-ico'), h('h2', { text: t(headKey) })]));
     v.append(h('p', { class: 'reply', text: reply(key, state.lang), lang: state.lang }));
-    if (state.lang === 'bn') v.append(h('p', { class: 'caption', lang: 'en', text: reply(key, 'en') }));
+    if (state.lang !== 'en') v.append(h('p', { class: 'caption', lang: 'en', text: reply(key, 'en') }));
+    // the reason, said after the verdict: "Police never arrest anyone on a video call."
+    if (opts.why && T.WHY[opts.why]) v.append(h('p', { class: 'why', lang: state.lang, text: T.WHY[opts.why][state.lang] }));
+    if (opts.codeWord) v.append(h('p', { class: 'why codeword', lang: state.lang, text: t('codeWordLine') }));
+    if (key === 'HIGH' || key === 'UNSURE') v.append(h('p', { class: 'reassure', text: t('reassure') }));
+    if (key === 'RECOVERY') v.append(h('ol', { class: 'rec-steps' }, ['recStep1', 'recStep2', 'recStep3'].map((k) => h('li', { text: t(k) }))));
     if (opts.checking) v.append(h('p', { class: 'checking', text: t('checking') }));
     const actions = h('div', { class: 'actions' });
     if (key === 'ASK') {
       [['ansMoney', 'money'], ['ansOtp', 'otp'], ['ansApp', 'app']].forEach(([k, ans]) =>
         actions.append(h('button', { type: 'button', class: 'btn', text: t(k), onclick: () => answerAsk(ans) })));
-      actions.append(h('button', { type: 'button', class: 'btn', text: t('ansNone'), onclick: () => { renderVerdict('NONE_OF_THESE'); speak('NONE_OF_THESE'); } }));
+      actions.append(h('button', { type: 'button', class: 'btn', text: t('ansNone'), onclick: noneOfThese }));
+    }
+    if (key === 'RECOVERY') {
+      actions.append(h('a', { class: 'btn btn-primary', href: 'tel:1930' }, [icon('i-phone'), t('call1930')]));
+      const fam = person('familyPhone');
+      if (fam) actions.append(h('a', { class: 'btn', href: 'tel:' + fam.replace(/[^+\d]/g, '') }, [icon('i-phone'), t('callFamily', { family: familyWord(state.lang) })]));
+      actions.append(h('a', { class: 'btn', href: 'https://cybercrime.gov.in/', target: '_blank', rel: 'noopener noreferrer' }, t('recReport')));
     }
     if (key === 'HIGH' || key === 'UNSURE') {
       const fam = person('familyPhone');
       if (fam) actions.append(h('a', { class: 'btn btn-primary', href: 'tel:' + fam.replace(/[^+\d]/g, '') }, [icon('i-phone'), t('callFamily', { family: familyWord(state.lang) })]));
       actions.append(h('a', { class: 'btn', href: 'tel:1930' }, [icon('i-phone'), t('call1930')]));
       actions.append(h('p', { class: 'note', text: t('note1930') }));
+      actions.append(h('button', { type: 'button', class: 'btn btn-urgent', onclick: openRecovery }, t('alreadyPaid')));
     }
     if (opts.alert) actions.append(h('p', { class: 'note', text: opts.alert }));
-    actions.append(h('button', { type: 'button', class: 'btn', onclick: () => speak(key, true) }, [icon('i-speaker'), t('hearAgain')]));
+    actions.append(h('button', { type: 'button', class: 'btn', onclick: () => speakSeq(sequence(key, opts), true) }, [icon('i-speaker'), t('hearAgain')]));
     actions.append(h('button', { type: 'button', class: 'btn', onclick: () => { clearStage(); startRecording(); } }, [icon('i-mic'), t('sayAgain')]));
     v.append(actions);
     v.hidden = false;
     updateGuide();
     $('#elder').classList.add('has-verdict'); // the mic hides while a verdict is up; "Say again" brings it back
+    if (key !== 'RETRY') store.set('used', 1);
     v.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   function patchVerdictNote(text) {
@@ -158,30 +177,66 @@
   }
 
   // ---------- speaking the verdict ----------
-  let currentAudio = null;
-  function speak(key, force) {
-    try { if (currentAudio) currentAudio.pause(); if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
-    // Recorded voice files (public/audio/HIGH-bn.mp3 or .wav) win when present. The "unsure" line names the
-    // family contact, so a recording is used for it only when no name is set.
-    const files = state.config.audio || [];
-    const recorded = ['.mp3', '.wav'].map((e) => key + '-' + state.lang + e).find((f) => files.includes(f));
-    if (recorded && !(key === 'UNSURE' && person('familyName'))) {
-      currentAudio = new Audio('/audio/' + recorded);
-      currentAudio.play().catch(() => {});
-      return;
-    }
-    if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
-      const want = state.lang === 'bn' ? 'bn' : 'en';
-      const voice = speechSynthesis.getVoices().find((v) => v.lang && v.lang.toLowerCase().startsWith(want));
-      if (voice || state.lang === 'en') {
-        const u = new SpeechSynthesisUtterance(reply(key, state.lang));
-        u.lang = voice ? voice.lang : 'en-IN'; if (voice) u.voice = voice; u.rate = 0.85;
-        speechSynthesis.speak(u);
-        return;
+  // Every fixed line was recorded once (scripts/make_tts.js) as public/audio/<lang>/<KEY>.mp3, so the app speaks
+  // Bengali and Hindi even on phones with no such voice, with no speech service call at run time.
+  // Order of fallbacks for each line: recording -> the device's own voice -> large captions + a buzz.
+  let currentAudio = null, speakToken = 0;
+  // What to say for a card: the verdict, then the reason, then the code-word reminder.
+  function sequence(key, opts) {
+    opts = opts || {};
+    return [key, opts.why || null, opts.codeWord ? 'CODE_WORD' : null].filter(Boolean);
+  }
+  function stopSpeaking() {
+    speakToken++;
+    try { if (currentAudio) { currentAudio.pause(); currentAudio = null; } if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+  }
+  function playClip(src, token) {
+    return new Promise((resolve) => {
+      const a = new Audio(src); currentAudio = a;
+      let done = false; const finish = (ok) => { if (done) return; done = true; clearTimeout(cap); resolve(ok); };
+      const cap = setTimeout(() => finish(true), 20000); // never wait forever on a stuck clip
+      a.addEventListener('ended', () => finish(true));
+      a.addEventListener('error', () => finish(false));
+      a.play().catch(() => finish(false));
+      if (token !== speakToken) finish(true);
+    });
+  }
+  function sayWithDevice(text, lang) {
+    return new Promise((resolve) => {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return resolve(false);
+      const voice = speechSynthesis.getVoices().find((v) => v.lang && v.lang.toLowerCase().startsWith(lang));
+      if (!voice && lang !== 'en') return resolve(false);
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = voice ? voice.lang : 'en-IN'; if (voice) u.voice = voice; u.rate = 0.85;
+      const cap = setTimeout(() => resolve(true), 20000);
+      u.onend = () => { clearTimeout(cap); resolve(true); }; u.onerror = () => { clearTimeout(cap); resolve(false); };
+      speechSynthesis.speak(u);
+    });
+  }
+  // Speaks the lines in order. Resolves true when all were said (or shown), false if a newer speech replaced it.
+  async function speakSeq(keys, force) {
+    stopSpeaking();
+    const token = speakToken, lang = state.lang;
+    let buzzed = false;
+    for (const key of keys) {
+      if (token !== speakToken) return false;
+      const clip = lang + '/' + key + '.mp3';
+      let ok = false;
+      if (state.clips.has(clip)) ok = await playClip('/audio/' + clip, token);
+      if (!ok && token === speakToken) ok = await sayWithDevice(reply(key, lang), lang);
+      if (!ok && !buzzed && !force) { // no voice at all: the large captions carry the message; buzz the phone once
+        buzzed = true;
+        try { if (navigator.vibrate) navigator.vibrate(key === 'HIGH' || key === 'RECOVERY' ? [250, 120, 250, 120, 250] : [200]); } catch (e) { /* ignore */ }
       }
     }
-    // No Bengali voice on this device: the large captions carry the message; also buzz the phone.
-    try { if (navigator.vibrate && !force) navigator.vibrate(key === 'HIGH' ? [250, 120, 250, 120, 250] : [200]); } catch (e) { /* ignore */ }
+    return token === speakToken;
+  }
+  const speak = (key, force) => speakSeq([key], force);
+  async function loadClips() {
+    const r = await api('/audio/manifest.json', null, 5000);
+    if (r.ok && r.body && Array.isArray(r.body.files)) state.clips = new Set(r.body.files);
+    // keep the main verdicts for this language ready for offline use (the service worker stores what is fetched)
+    ['HIGH', 'UNSURE', 'ASK', 'RETRY'].forEach((k) => { const f = state.lang + '/' + k + '.mp3'; if (state.clips.has(f)) fetch('/audio/' + f).catch(() => {}); });
   }
 
   // ---------- api ----------
@@ -220,10 +275,14 @@
     const answer = (extra && extra.answer) || null; // the elder's answer to the one question; never added to the transcript
     const rules = R.analyze(text, answer);
     entry.rulesMs = Math.round(performance.now() - t0); entry.rulesRisk = rules.risk; entry.flags = rules.flags; entry.final = rules.risk;
-    state.last = { text, rules };
-    renderVerdict(rules.risk, { checking: rules.risk !== 'HIGH' && state.config.features.llm,
-      alert: rules.risk === 'HIGH' && state.config.features.alerts ? t('alertSending') : '' });
-    speak(rules.risk);
+    state.last = { text, rules, scamType: rules.scamType };
+    const extras = (risk, type) => (risk === 'HIGH' || risk === 'UNSURE'
+      ? { why: T.whyKey(type), codeWord: Boolean(state.prefs.codeWord) && T.RELATIVE_TYPES.includes(type) } : {});
+    const first = Object.assign({ checking: rules.risk !== 'HIGH' && state.config.features.llm,
+      alert: rules.risk === 'HIGH' && state.config.features.alerts ? t('alertSending') : '' }, rules.risk === 'HIGH' ? extras('HIGH', rules.scamType) : {});
+    renderVerdict(rules.risk, first);
+    // While the server takes a second look, say only the verdict; the reason follows once the type is final.
+    let spoken = speakSeq(rules.risk === 'HIGH' ? sequence('HIGH', first) : [rules.risk]);
 
     if (rules.risk === 'HIGH') {
       renderLog();
@@ -239,7 +298,7 @@
       entry.llm = r.body.llm; entry.llmRisk = r.body.llmRisk; entry.scamType = r.body.scamType; entry.spentUsd = r.body.spentUsd;
       risk = R.maxRisk(rules.risk, r.body.risk); scamType = r.body.scamType; summary = r.body.summary;
     }
-    entry.final = risk;
+    entry.final = risk; state.last.scamType = scamType;
     let note = '';
     // Alert the family on HIGH, or on UNSURE when there is more than a single weak sign (a lone money word, say).
     if (risk === 'HIGH' || (risk === 'UNSURE' && (rules.score >= 2 || entry.llmRisk === 'UNSURE' || entry.llmRisk === 'HIGH'))) {
@@ -247,12 +306,57 @@
       if (mySession !== state.session) return;
       note = a.sent ? t('alertSent') : a.reason === 'off' ? '' : t('alertFailed');
     }
-    if (risk !== rules.risk) speak(risk);
-    renderVerdict(risk, { alert: note });
+    const final = Object.assign({ alert: note }, extras(risk, scamType));
+    if (risk !== rules.risk) spoken = speakSeq(sequence(risk, final));
+    else if (final.why || final.codeWord) spoken = spoken.then((ok) => ok && speakSeq(sequence(risk, final).slice(1)));
+    renderVerdict(risk, final);
     renderLog();
+    // ASK, after a spoken question: ask it aloud, then listen for a one-word answer. The buttons stay as a fallback.
+    if (risk === 'ASK' && source === 'voice' && !answer) {
+      const said = await spoken;
+      if (said && mySession === state.session && state.current && state.current.key === 'ASK') listenForAnswer();
+    }
   }
 
-  function answerAsk(answer) { if (state.last) handleTranscript(state.last.text, 'answer', { answer }); }
+  function answerAsk(answer) {
+    if (state.followUp) { state.followUp = null; if (state.rec) state.rec.stop(); }
+    if (state.last) handleTranscript(state.last.text, 'answer', { answer });
+  }
+  function noneOfThese() {
+    if (state.followUp) { state.followUp = null; if (state.rec) state.rec.stop(); }
+    renderVerdict('NONE_OF_THESE'); speak('NONE_OF_THESE');
+  }
+
+  // ---------- voice follow-up for the one question ----------
+  async function listenForAnswer() {
+    if (state.busy || state.recording) return;
+    const fu = { at: Date.now() }; state.followUp = fu;
+    const ok = await startRecording({ followUp: true });
+    if (!ok && state.followUp === fu) state.followUp = null;
+  }
+  // text: what was heard (or '' for nothing). Unclear answers leave the question and its buttons on screen.
+  function followUpHeard(fu, text, entryExtra) {
+    if (state.followUp !== fu) return; // the elder tapped a button meanwhile
+    state.followUp = null; setStatus('');
+    const ans = R.parseAnswer(text);
+    state.log.unshift(Object.assign({ time: new Date(), source: 'answer (voice)', transcript: text, lang: state.lang, flags: [], final: ans ? ans.toUpperCase() : 'UNCLEAR', alert: null }, entryExtra || {}));
+    renderLog();
+    if (ans === 'none') noneOfThese();
+    else if (ans) answerAsk(ans);
+    else if (state.current) renderVerdict(state.current.key, state.current.opts);
+  }
+
+  // ---------- "I already paid / shared the OTP" ----------
+  async function openRecovery() {
+    if (state.followUp) { state.followUp = null; if (state.rec) state.rec.stop(); }
+    const entry = { time: new Date(), source: 'recovery', transcript: '', lang: state.lang, flags: [], final: 'RECOVERY', alert: null };
+    state.log.unshift(entry);
+    renderVerdict('RECOVERY', { alert: state.config.features.alerts ? t('alertSending') : '' });
+    speak('RECOVERY');
+    const a = await sendAlert(entry, 'HIGH', (state.last && state.last.scamType) || 'other', I.en.recAlert);
+    if (state.current && state.current.key === 'RECOVERY') patchVerdictNote(a.sent ? t('alertSent') : a.reason === 'off' ? '' : t('alertFailed'));
+    renderLog();
+  }
 
   async function noSpeech(entry) {
     state.retries += 1;
@@ -280,19 +384,24 @@
     return window.MediaRecorder ? list.find((m) => MediaRecorder.isTypeSupported(m)) || '' : '';
   }
 
-  async function startRecording() {
+  // opts.followUp: a short answer to the one question; the question stays on screen and nothing is retried or alerted.
+  async function startRecording(opts) {
+    opts = opts || {};
     if (state.busy || state.recording) return false;
-    clearStage();
+    if (!opts.followUp) { stopSpeaking(); clearStage(); }
     const canRecord = navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder;
-    if (state.config.features.stt && canRecord) return recordForServer();
-    if (SR) return recordInBrowser();
-    showTypeBox(t('noMic')); return false;
+    if (state.config.features.stt && canRecord) return recordForServer(opts);
+    if (SR) return recordInBrowser(opts);
+    if (!opts.followUp) showTypeBox(t('noMic'));
+    return false;
   }
 
-  async function recordForServer() {
+  async function recordForServer(opts) {
+    const fu = opts.followUp ? state.followUp : null;
+    const limits = fu ? { silence: 1500, never: 6000, max: 9000 } : { silence: 2300, never: 9000, max: 29000 };
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch (e) { showTypeBox(t(e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') ? 'micNotFound' : 'micDenied')); return false; }
+    catch (e) { if (!fu) showTypeBox(t(e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') ? 'micNotFound' : 'micDenied')); return false; }
     const mime = pickMime();
     const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
     mr.onerror = () => { try { mr.state !== 'inactive' && mr.stop(); } catch (e) { /* ignore */ } };
@@ -312,9 +421,9 @@
         $('#mic').style.setProperty('--level', String(Math.min(1, rms * 6).toFixed(2)));
         const now = performance.now();
         if (rms > 0.03) { loudFrames++; if (loudFrames > 4) { spoke = true; lastVoice = now; } } else loudFrames = 0;
-        if (spoke && now - lastVoice > 2300) return rec.stop();       // finished talking
-        if (!spoke && now - started > 9000) return rec.stop();          // never started
-        if (now - started > 29000) return rec.stop();                  // service limit is 30 s
+        if (spoke && now - lastVoice > limits.silence) return rec.stop(); // finished talking
+        if (!spoke && now - started > limits.never) return rec.stop();    // never started
+        if (now - started > limits.max) return rec.stop();                // service limit is 30 s
         raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
@@ -323,15 +432,17 @@
       cancelAnimationFrame(raf); stream.getTracks().forEach((tr) => tr.stop()); if (ctx) ctx.close().catch(() => {});
       setMic(false); state.rec = null;
       const blob = new Blob(chunks, { type: mr.mimeType || mime || 'audio/webm' });
-      if (!spoke && blob.size < 6000) { noSpeech(null); return; }
+      if (fu && state.followUp !== fu) return; // answered by a tap meanwhile
+      if (!spoke && blob.size < 6000) { if (fu) followUpHeard(fu, ''); else noSpeech(null); return; }
       state.busy = true; $('#mic').disabled = true; $('#mic-label').textContent = t('working'); setStatus(t('working'));
       const t0 = performance.now();
       const r = await api('/api/transcribe?lang=' + state.lang, { method: 'POST', headers: { 'Content-Type': blob.type || 'audio/webm' }, body: blob }, 25000);
       state.busy = false; $('#mic').disabled = false; $('#mic-label').textContent = t('micIdle'); setStatus('');
+      if (fu) { followUpHeard(fu, (r.ok && r.body && r.body.transcript) || '', { provider: r.body && r.body.provider, sttMs: Math.round(performance.now() - t0) }); return; }
       if (r.ok && r.body && r.body.transcript) handleTranscript(r.body.transcript, 'voice', { provider: r.body.provider, sttMs: Math.round(performance.now() - t0) });
       else { state.retries += 1; renderVerdict('RETRY', {}); setStatus(t('sttFailed')); showTypeBox(null); if (state.retries >= 2) noSpeechAlertOnly(); }
     };
-    mr.start(); setMic(true); setStatus(t('listening'));
+    mr.start(); setMic(true); setStatus(t(fu ? 'listenAnswer' : 'listening'));
     return true;
   }
   async function noSpeechAlertOnly() {
@@ -340,23 +451,25 @@
     await sendAlert(e, 'UNSURE', 'other', 'The app could not hear what was said after two tries. Please call to check.');
   }
 
-  function recordInBrowser() {
-    const rec = new SR(); rec.lang = state.lang === 'bn' ? 'bn-IN' : 'en-IN'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  function recordInBrowser(opts) {
+    const fu = opts && opts.followUp ? state.followUp : null;
+    const rec = new SR(); rec.lang = SR_LANG[state.lang] || 'bn-IN'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
     let finalText = '', interim = '';
     rec.onresult = (e) => {
       finalText = ''; interim = '';
       for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (finalText += e.results[i][0].transcript + ' ') : (interim += e.results[i][0].transcript));
-      setStatus((finalText + interim).trim() || t('listening'));
+      setStatus((finalText + interim).trim() || t(fu ? 'listenAnswer' : 'listening'));
     };
-    rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { showTypeBox(t('micDenied')); } };
+    rec.onerror = (e) => { if (!fu && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) { showTypeBox(t('micDenied')); } };
     rec.onend = () => {
       setMic(false); state.rec = null; setStatus('');
       const text = (finalText || interim).trim();
+      if (fu) { followUpHeard(fu, text, { provider: 'browser' }); return; }
       if (text) handleTranscript(text, 'voice', { provider: 'browser' }); else if ($('#typebox').hidden) noSpeech(null);
     };
     state.rec = { stop() { try { rec.stop(); } catch (e) { /* already stopped */ } } };
-    try { rec.start(); } catch (e) { showTypeBox(t('noMic')); return false; }
-    setMic(true); setStatus(t('listening')); return true;
+    try { rec.start(); } catch (e) { if (!fu) showTypeBox(t('noMic')); return false; }
+    setMic(true); setStatus(t(fu ? 'listenAnswer' : 'listening')); return true;
   }
 
   function bindMic() {
@@ -381,7 +494,7 @@
   // ---------- settings, test cases, log ----------
   function openSettings() {
     if (state.recording && state.rec) state.rec.stop();
-    $('#elder').hidden = true; $('#settings').hidden = false; renderChips(); refreshConfig().then(renderChips); window.scrollTo(0, 0);
+    stopSpeaking(); $('#elder').hidden = true; $('#settings').hidden = false; renderChips(); renderLog(); refreshConfig().then(renderChips); window.scrollTo(0, 0);
     const title = $('#settings-title'); title.tabIndex = -1; title.focus({ preventScroll: true });
   }
   function closeSettings() { $('#settings').hidden = true; $('#elder').hidden = false; window.scrollTo(0, 0); $('#open-settings').focus({ preventScroll: true }); }
@@ -394,22 +507,23 @@
   function renderChips() {
     const f = state.config.features, ul = $('#chips'); ul.textContent = '';
     const b = state.config.budget || {};
-    const chip = (on, text) => ul.append(h('li', { class: 'chip ' + (on ? 'on' : 'off'), text }));
-    chip(f.stt, f.stt ? 'Speech: ' + f.sttProviders.join(', ') : 'Speech on the server (browser speech is used instead)');
-    chip(f.llm, 'AI check' + (f.llm ? ' (spent $' + (b.spentUsd || 0).toFixed(4) + ' of $' + (b.budgetUsd || 0).toFixed(2) + ')' : ''));
-    chip(f.alerts, 'Family alerts by Telegram');
-    chip(Boolean(SR), 'Browser speech recognition');
-    $('#version').textContent = 'Pehle Pooch v' + (state.config.version || '1.2');
+    const chip = (on, text) => ul.append(h('li', { class: 'chip ' + (on ? 'on' : 'off'), text: t(on ? 'chipOn' : 'chipOff') + ': ' + text }));
+    chip(f.stt, t('chipSpeech') + (f.stt ? ' (' + f.sttProviders.join(', ') + ')' : ''));
+    chip(f.llm, t('chipAi') + (f.llm && (f.llmProviders || []).length ? ' (' + f.llmProviders.map((p) => p.split(':')[0]).filter((x, i, a) => a.indexOf(x) === i).join(' → ') + ')' : '') +
+      (f.llm && b.spentUsd ? ' $' + b.spentUsd.toFixed(4) : ''));
+    chip(f.alerts, t('chipAlerts'));
+    chip(Boolean(SR), t('chipBrowserSr'));
+    $('#version').textContent = state.config.version ? 'Pehle Pooch v' + state.config.version : 'Pehle Pooch';
   }
   async function loadCases() {
     const r = await api('/testcases.json'); const ul = $('#cases'); ul.textContent = '';
-    if (!r.ok || !Array.isArray(r.body)) { ul.append(h('li', { class: 'empty', text: 'Test sentences could not be loaded.' })); return; }
+    if (!r.ok || !Array.isArray(r.body)) { ul.append(h('li', { class: 'empty', text: t('casesFailed') })); return; }
     r.body.forEach((c) => ul.append(h('li', {}, h('button', { type: 'button', class: 'case', onclick: () => { closeSettings(); handleTranscript(c.text, 'test'); } },
       [h('b', { text: c.id + ' (' + c.label + ')' }), h('span', { text: c.text })]))));
   }
   function renderLog() {
     const ol = $('#log'); ol.textContent = '';
-    if (!state.log.length) { ol.append(h('li', { class: 'empty', text: 'Nothing yet. Try a sentence from the "Try it" tab.' })); return; }
+    if (!state.log.length) { ol.append(h('li', { class: 'empty', text: t('logEmpty') })); return; }
     state.log.forEach((e) => {
       const k = e.final || e.rulesRisk || 'RETRY';
       const bits = [e.source + (e.provider ? ' via ' + e.provider : ''), e.sttMs != null ? 'speech ' + e.sttMs + ' ms' : null, e.rulesMs != null ? 'rules ' + e.rulesMs + ' ms' : null,
@@ -436,10 +550,10 @@
       el.addEventListener('input', () => { state.settings[k] = el.value.trim(); store.set('settings', state.settings); });
     });
     $('#test-alert').addEventListener('click', async () => {
-      const out = $('#alert-result'); out.textContent = 'Sending…';
-      if (!state.config.features.alerts) { out.textContent = 'Family alerts are not set up on the server yet. Add the Telegram settings and restart.'; return; }
+      const out = $('#alert-result'); out.textContent = t('sending');
+      if (!state.config.features.alerts) { out.textContent = t('testAlertsOff'); return; }
       const r = await postJson('/api/alert', { risk: 'UNSURE', scamType: 'other', summary: 'This is a test alert from Pehle Pooch.', elderName: person('elderName'), elderPhone: person('elderPhone') }, 10000);
-      out.textContent = r.ok && r.body && r.body.sent ? 'Sent. Check the family chat.' : r.body && r.body.reason === 'duplicate' ? 'Already sent a moment ago.' : 'Could not send. Check the Telegram token and chat id.';
+      out.textContent = t(r.ok && r.body && r.body.sent ? 'testSent' : r.body && r.body.reason === 'duplicate' ? 'testDuplicate' : 'testFailed');
     });
     $('#show-consent').addEventListener('click', () => showConsent());
     // text size and sound
@@ -447,9 +561,11 @@
       document.documentElement.style.setProperty('--text-scale', String(state.prefs.textScale));
       $$('#size-seg .seg-btn').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.scale) === Number(state.prefs.textScale))));
       $('#sound-pref').checked = Boolean(state.prefs.sound);
+      $('#codeword-pref').checked = Boolean(state.prefs.codeWord);
     };
     $$('#size-seg .seg-btn').forEach((b) => b.addEventListener('click', () => { state.prefs.textScale = Number(b.dataset.scale); store.set('prefs', state.prefs); applyPrefs(); }));
     $('#sound-pref').addEventListener('change', (e) => { state.prefs.sound = e.target.checked; store.set('prefs', state.prefs); });
+    $('#codeword-pref').addEventListener('change', (e) => { state.prefs.codeWord = e.target.checked; store.set('prefs', state.prefs); });
     applyPrefs();
     // install to home screen
     let deferred = null;
@@ -483,7 +599,7 @@
 
   // ---------- start ----------
   async function init() {
-    $$('.seg-btn[data-lang]').forEach((b) => b.addEventListener('click', () => { state.lang = b.dataset.lang; store.set('lang', state.lang); applyLang(); }));
+    $$('.seg-btn[data-lang]').forEach((b) => b.addEventListener('click', () => { stopSpeaking(); state.lang = b.dataset.lang; store.set('lang', state.lang); applyLang(); loadClips(); }));
     $('#typebox').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#typed').value; if (v.trim()) { $('#typed').value = ''; handleTranscript(v, 'typed'); } });
     bindMic(); bindSettings(); bindConsent();
     // release the microphone if the page is hidden mid-recording, and show a notice when offline
@@ -492,6 +608,7 @@
     window.addEventListener('online', net); window.addEventListener('offline', net); $('#offline').hidden = navigator.onLine;
     applyLang(); renderLog();
     await refreshConfig();
+    loadClips();
     if (!store.get('consent', 0)) showConsent();
     loadCases();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

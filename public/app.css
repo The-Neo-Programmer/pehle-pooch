@@ -84,7 +84,7 @@ textarea, input { width: 100%; padding: 12px 14px; border: 2px solid var(--line)
 textarea:focus, input:focus { border-color: var(--indigo-2); }
 
 /* the one memorable element: a hand-stitched ring that turns while the app listens */
-.miczone { margin-top: auto; display: grid; justify-items: center; gap: 6px; padding: 10px 0 4px; }
+.miczone { display: grid; justify-items: center; gap: 6px; padding: 4px 0 2px; }
 .mic { --level: 0; position: relative; width: clamp(190px, 56vw, 250px); aspect-ratio: 1; border: 0; background: transparent; padding: 0; cursor: pointer; display: grid; place-items: center; color: #fff; touch-action: manipulation; }
 .mic-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ring-stitch { fill: none; stroke: var(--indigo-2); stroke-width: 3.2; stroke-linecap: round; stroke-dasharray: 7 6.2; transform-origin: 50% 50%; }
@@ -114,7 +114,6 @@ textarea:focus, input:focus { border-color: var(--indigo-2); }
 .result { margin: 0; font-weight: 700; min-height: 1.5em; }
 .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { padding: 8px 12px; border-radius: 999px; border: 2px solid var(--line); background: var(--paper); font-size: 1rem; font-weight: 700; }
-.chip.on::before { content: "On: "; } .chip.off::before { content: "Off: "; }
 .chip.off { color: var(--muted); border-style: dashed; }
 .cases { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .case { width: 100%; text-align: left; border: 2px solid var(--line); border-radius: 14px; background: var(--paper); padding: 12px 14px; cursor: pointer; display: grid; gap: 4px; }
@@ -169,3 +168,12 @@ textarea:focus, input:focus { border-color: var(--indigo-2); }
 @media (prefers-reduced-motion: reduce) {
   .verdict, .mic:not([aria-pressed="true"]):not([disabled]) .ring-stitch, .mic[aria-pressed="true"] .ring-stitch { animation: none; }
 }
+
+/* v2: reason line, reassurance, recovery steps */
+.why { margin: 0; font-size: 1.1875rem; line-height: 1.45; font-weight: 700; padding-top: 10px; border-top: 2px dashed currentColor; }
+.why.codeword { border-top: 0; padding-top: 0; }
+.reassure { margin: 0; font-size: 1.0625rem; font-weight: 600; opacity: .9; }
+.rec-steps { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; font-size: 1.1875rem; font-weight: 700; line-height: 1.4; }
+.btn-urgent { border-color: var(--stop); color: var(--stop); background: var(--paper); border-style: dashed; }
+.verdict.high .btn-urgent { background: #fff; }
+@media (max-height: 820px) and (min-width: 441px) { .mic { width: clamp(170px, 24vh, 220px); } }

@@ -13,7 +13,7 @@ A scared person on a phone call cannot read a settings page, so the whole produc
 | 1 | **Hear** | Records up to 29 seconds. Stops by itself about 2.3 seconds after speech ends. Sends the audio to a speech service. | `public/app.js`, `src/stt.js` |
 | 2 | **Check, fast** | Keyword rules run in the browser in milliseconds, so a warning can show before any network call returns. | `src/rules.js` |
 | 3 | **Understand** | If the rules are not already certain, a free AI model reads the words and may raise the risk. It can never lower it. Tried in order: Groq key 1 → Groq key 2 → Google Gemini → rules alone. | `src/llm.js` |
-| 4 | **Confirm** | The elder sees and hears a fixed, human-reviewed reply in Bengali or English. The model never writes this text. | `src/templates.js` |
+| 4 | **Confirm** | The elder sees and hears a fixed, human-reviewed reply in Bengali, Hindi or English, then a short reason for the scam type and, for a "relative in trouble" call, a reminder to ask for the family code word. The model never writes this text. | `src/templates.js` |
 | 5 | **Act** | For serious cases, a Telegram message goes to the family: who, how sure, what it looks like, the time. It never includes what was said. | `src/alert.js` |
 | 6 | **Show** | Elder screen, a Family tab for names and settings, a Try-it tab, a Log tab. | `public/` |
 
@@ -29,6 +29,12 @@ A scared person on a phone call cannot read a settings page, so the whole produc
 **There is no "safe" level.** The model's answer "no sign of a scam" is mapped to ASK, with the rules' result unchanged.
 
 **The final risk is the higher of the rules and the model.**
+
+## How the app speaks
+
+Every fixed line (5 verdicts, 13 reasons, the code-word reminder and the recovery steps) was recorded once per language with Sarvam Bulbul by `scripts/make_tts.js` and committed as `public/audio/<lang>/<KEY>.mp3` (60 clips, about 2 MB, listed in `public/audio/manifest.json`). Spoken lines never contain a name, so one recording serves every family. For each line the app plays the clip; if that fails it uses the device's own voice; if there is none, the large text carries the message and the phone buzzes. There is no speech service call at run time, so voice output costs nothing and works offline once the clips are stored.
+
+After an ASK spoken by voice, the app asks its question aloud and opens the microphone for a short answer (money, OTP, app, or no, in three languages; `rules.parseAnswer`). An unclear answer leaves the buttons on screen; nothing is retried or alerted.
 
 ## The rules in detail
 
