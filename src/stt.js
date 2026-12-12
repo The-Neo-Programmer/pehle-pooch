@@ -7,6 +7,9 @@ const EXT = { 'audio/webm': 'webm', 'video/webm': 'webm', 'audio/mp4': 'm4a', 'a
 function baseMime(m) { return String(m || '').split(';')[0].trim().toLowerCase(); }
 const isAudioMime = (m) => Boolean(EXT[baseMime(m)]);
 
+// Sarvam reports e.g. 'hi-IN'; the app only needs bn, hi or en.
+const detectedLang = (code) => { const m = /^(bn|hi|en)\b/.exec(String(code || '')); return m ? m[1] : null; };
+
 function createStt(cfg, fetchFn = fetch) {
   function form(buf, mime, fields) {
     const fd = new FormData();
@@ -17,7 +20,7 @@ function createStt(cfg, fetchFn = fetch) {
   }
 
   const providers = {
-    // Endpoint, header, fields and model names checked against Sarvam's public API reference (29 Nov). Not yet run with a real key.
+    // Verified live with a real key (12 Dec): returns transcript and the detected language_code.
     async sarvam(buf, mime) {
       const c = cfg.sarvam;
       const res = await fetchFn(c.url, {
@@ -28,19 +31,19 @@ function createStt(cfg, fetchFn = fetch) {
       });
       if (!res.ok) throw new Error(`sarvam_http_${res.status}`);
       const j = await res.json();
-      return String(j.transcript || '').trim();
+      return { text: String(j.transcript || '').trim(), language: j.language_code || null };
     },
     async groq(buf, mime, lang) {
       const c = cfg.groq;
       const res = await fetchFn(c.url, {
         method: 'POST',
         headers: { Authorization: `Bearer ${c.key}` },
-        body: form(buf, mime, { model: c.model, language: lang === 'en' ? 'en' : 'bn', response_format: 'json', temperature: '0' }),
+        body: form(buf, mime, { model: c.model, language: ['en', 'hi', 'bn'].includes(lang) ? lang : 'bn', response_format: 'json', temperature: '0' }),
         signal: AbortSignal.timeout(cfg.timeoutMs),
       });
       if (!res.ok) throw new Error(`groq_http_${res.status}`);
       const j = await res.json();
-      return String(j.text || '').trim();
+      return { text: String(j.text || '').trim(), language: null };
     },
   };
 
@@ -57,8 +60,8 @@ function createStt(cfg, fetchFn = fetch) {
       const t0 = Date.now();
       const h = (health[name] ||= { fails: 0, pausedUntil: 0 });
       try {
-        const transcript = await providers[name](buf, mime, lang);
-        if (transcript) { h.fails = 0; return { ok: true, transcript, provider: name, ms: Date.now() - t0 }; }
+        const out = await providers[name](buf, mime, lang);
+        if (out.text) { h.fails = 0; return { ok: true, transcript: out.text, language: detectedLang(out.language), provider: name, ms: Date.now() - t0 }; }
         errors.push(`${name}:empty`);
       } catch (e) {
         h.fails++;

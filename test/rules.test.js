@@ -73,3 +73,74 @@ test('rules: very long and adversarial input stays fast', () => {
     assert.ok(Number(process.hrtime.bigint() - t0) / 1e6 < 250, 'too slow');
   }
 });
+
+for (const file of ['offscript.json']) {
+  test(`rules: ${file} (off-script, 5 languages) scams are HIGH and ordinary calls are never HIGH`, () => {
+    for (const c of load(file)) {
+      const a = R.analyze(c.text);
+      if (c.label === 'scam') assert.equal(a.risk, 'HIGH', `${c.id} should be HIGH, got ${a.risk} ${a.flags}`);
+      if (c.label === 'ordinary') assert.notEqual(a.risk, 'HIGH', `${c.id} false alarm ${a.flags}`);
+      if (c.label === 'ambiguous') assert.notEqual(a.risk, 'ASK', `${c.id} gave no warning`);
+    }
+  });
+}
+
+test('rules: external Hinglish sets (Apache-2.0, not written by us) keep recall >= 85% and zero false alarms', () => {
+  for (const file of ['external-dev.json', 'external-blind.json']) {
+    const rows = load(file);
+    const scams = rows.filter((r) => r.label === 'scam');
+    const high = scams.filter((r) => R.analyze(r.text).risk === 'HIGH').length;
+    assert.ok(high / scams.length >= 0.85, `${file} recall ${high}/${scams.length}`);
+    for (const r of rows.filter((x) => x.label === 'ordinary')) assert.notEqual(R.analyze(r.text).risk, 'HIGH', `${r.id} false alarm`);
+  }
+});
+
+test('rules: every new scam family is caught in Bengali, Hindi and English', () => {
+  const cases = {
+    INVESTMENT: ['They promise my money will double in the share market', 'शेयर बाजार में पैसा लगाओ, मुनाफा पक्का', 'শেয়ার বাজারে টাকা দিলে দ্বিগুণ হবে'],
+    TASK_JOB: ['Part time job, like videos, but first deposit 2000', 'घर बैठे काम है, पहले एक हज़ार जमा करो', 'অনলাইনে কাজ, আগে টাকা জমা দিতে হবে'],
+    SEXTORTION: ['He will make the video viral unless I pay', 'वीडियो वायरल कर देगा वरना पैसे दो', 'টাকা না দিলে ভিডিও ভাইরাল করে দেবে'],
+    QR_RECEIVE: ['Scan this QR code to receive your money', 'पैसे लेने के लिए क्यूआर स्कैन करो', 'টাকা পেতে কিউআর কোড স্ক্যান করতে বলছে'],
+    CARD_DETAILS: ['He asked for the CVV on my card', 'कार्ड का नंबर और सीवीवी बताओ', 'কার্ডের নম্বর আর সিভিভি চাইছে'],
+    APK: ['Install this apk for your pension', 'यह एपीके फाइल इंस्टॉल करो', 'এই এপিকে ফাইল ইনস্টল করুন'],
+    REMOTE_APP: ['Please install RustDesk now', 'एनीडेस्क डाउनलोड करो', 'রাস্টডেস্ক নামাতে বলছে'],
+    ACCUSATION: ['A criminal complaint is registered against you', 'Aapke naam par criminal complaint register hui hai', 'আপনার নামে জাল সিম তোলা হয়েছে'],
+  };
+  for (const [flag, list] of Object.entries(cases)) {
+    for (const text of list) {
+      const a = R.analyze(text);
+      assert.equal(a.risk, 'HIGH', `${flag}: "${text}" -> ${a.risk} ${a.flags}`);
+    }
+  }
+});
+
+test('rules: Hindi spelling variants (nukta, chandrabindu, ऑ) match the same patterns', () => {
+  assert.equal(R.analyze('वो पैसे माँग रहा है, कार्ड का नंबर बताओ').risk, 'HIGH');
+  assert.equal(R.analyze('पुलिस ऑफ़िसर कह रहा है डिजिटल अरेस्ट है').risk, 'HIGH');
+});
+
+test('rules: advice and news stories are not treated as a live demand', () => {
+  assert.notEqual(R.analyze('My daughter told me never to share my OTP with anyone').risk, 'HIGH');
+  assert.notEqual(R.analyze('बैंक वालों ने कहा कि कभी किसी को ओटीपी मत बताना').risk, 'HIGH');
+  assert.notEqual(R.analyze('My friend told me about a TV news story on digital arrest scams').risk, 'HIGH');
+  // but a real demand inside the same words still wins
+  assert.equal(R.analyze('He says tell me the OTP now, do not tell your family').risk, 'HIGH');
+});
+
+test('rules: a structured answer to the ASK question raises the risk without touching the transcript', () => {
+  for (const ans of ['money', 'otp', 'app']) {
+    const a = R.analyze('Someone called me just now', ans);
+    assert.equal(a.risk, 'HIGH', ans);
+    assert.equal(a.text, 'Someone called me just now');
+  }
+  assert.equal(R.analyze('Someone called me just now', 'none').risk, 'ASK');
+  assert.equal(R.analyze('Someone called me just now', 'bogus').risk, 'ASK');
+  assert.deepEqual(R.ANSWERS, ['money', 'otp', 'app', 'none']);
+});
+
+test('shared files: public/ copies are byte-identical to src/ (run npm run build:shared)', () => {
+  const root = `${__dirname}/..`;
+  for (const [from, to] of [['src/rules.js', 'public/rules.js'], ['src/templates.js', 'public/templates.js'], ['data/dev.json', 'public/testcases.json']]) {
+    assert.ok(fs.readFileSync(`${root}/${from}`).equals(fs.readFileSync(`${root}/${to}`)), `${to} is out of date`);
+  }
+});

@@ -25,6 +25,33 @@ const num = (env, key, fallback) => {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 };
 
+// LLM chain. Default order: Anthropic (only if a key is set; paid) then Groq models (free tier).
+// LLM_PROVIDERS=groq skips Anthropic; GROQ_LLM_MODELS sets the Groq order.
+function buildLlm(env) {
+  const order = pick(env, 'LLM_PROVIDERS', 'anthropic,groq').split(',').map((s) => s.trim()).filter(Boolean);
+  const providers = [];
+  for (const kind of order) {
+    if (kind === 'anthropic' && pick(env, 'ANTHROPIC_API_KEY')) {
+      providers.push({ kind, key: pick(env, 'ANTHROPIC_API_KEY'), model: pick(env, 'ANTHROPIC_MODEL', 'claude-haiku-5-5'),
+        inUsdPerM: num(env, 'ANTHROPIC_INPUT_USD_PER_M', 0.10), outUsdPerM: num(env, 'ANTHROPIC_OUTPUT_USD_PER_M', 0.50) });
+    }
+    if (kind === 'groq' && pick(env, 'GROQ_API_KEY') && pick(env, 'GROQ_LLM', '1') !== '0') {
+      for (const model of pick(env, 'GROQ_LLM_MODELS', 'openai/gpt-oss-120b,qwen/qwen3.8-27b').split(',').map((s) => s.trim()).filter(Boolean)) {
+        providers.push({ kind, key: pick(env, 'GROQ_API_KEY'), model, inUsdPerM: 0, outUsdPerM: 0 }); // free tier: no spend
+      }
+    }
+  }
+  return {
+    providers,
+    budgetUsd: num(env, 'BUDGET_USD', 0.40),             // hard cap for paid providers only
+    timeoutMs: num(env, 'LLM_TIMEOUT_MS', 3500),          // per provider
+    totalTimeoutMs: num(env, 'LLM_TOTAL_TIMEOUT_MS', 5000), // whole chain
+    dailyCap: num(env, 'DAILY_CHECK_CAP', 800),           // below Groq's free 1,000 requests/day per model
+    runOnHigh: pick(env, 'LLM_ON_HIGH', '0') === '1',
+    breakerAfter: num(env, 'BREAKER_AFTER', 3), breakerSeconds: num(env, 'BREAKER_SECONDS', 60),
+  };
+}
+
 function loadConfig(processEnv = process.env, envFile = '.env') {
   let env = { ...processEnv };
   if (envFile && fs.existsSync(envFile)) env = { ...parseEnvFile(fs.readFileSync(envFile, 'utf8')), ...processEnv };
@@ -33,17 +60,7 @@ function loadConfig(processEnv = process.env, envFile = '.env') {
     port: num(env, 'PORT', 8787),
     host: pick(env, 'HOST', '0.0.0.0'),
     trustProxy: pick(env, 'TRUST_PROXY', '0') === '1',
-    anthropic: {
-      key: pick(env, 'ANTHROPIC_API_KEY'),
-      model: pick(env, 'ANTHROPIC_MODEL', 'claude-haiku-5-5'),
-      inUsdPerM: num(env, 'ANTHROPIC_INPUT_USD_PER_M', 0.10),
-      outUsdPerM: num(env, 'ANTHROPIC_OUTPUT_USD_PER_M', 0.50),
-      budgetUsd: num(env, 'BUDGET_USD', 0.40),
-      timeoutMs: num(env, 'LLM_TIMEOUT_MS', 3500),
-      dailyCap: num(env, 'DAILY_CHECK_CAP', 300),
-      runOnHigh: pick(env, 'LLM_ON_HIGH', '0') === '1',
-      breakerAfter: num(env, 'BREAKER_AFTER', 3), breakerSeconds: num(env, 'BREAKER_SECONDS', 60),
-    },
+    llm: buildLlm(env),
     stt: {
       order: sttOrder,
       sarvam: { key: pick(env, 'SARVAM_API_KEY'), model: pick(env, 'SARVAM_STT_MODEL', 'saaras:v4'),

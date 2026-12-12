@@ -7,13 +7,15 @@
 services:
   pehle-pooch:
     build: .
-    image: pehle-pooch:1.2.0
+    image: pehle-pooch:2.0.0
     ports:
       - "${PORT:-8787}:8787"
     environment:
       PORT: "8787"
       HOST: "0.0.0.0"
       TRUST_PROXY: "${TRUST_PROXY:-0}"
+      GROQ_LLM_MODELS: "${GROQ_LLM_MODELS:-}"
+      LLM_PROVIDERS: "${LLM_PROVIDERS:-}"
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
       ANTHROPIC_MODEL: "${ANTHROPIC_MODEL:-claude-haiku-5-5}"
       BUDGET_USD: "${BUDGET_USD:-0.40}"

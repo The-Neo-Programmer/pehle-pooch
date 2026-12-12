@@ -50,11 +50,11 @@ Every setting is optional. Copy `.env.example` to `.env`, fill in what you have,
 
 | Setting | What it switches on | Where to get it | If left blank |
 | --- | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | A small AI model reads cases the rules are unsure about. It can only raise a warning, never lower one. | console.anthropic.com → API keys | Rules only |
-| `ANTHROPIC_MODEL` | Which AI model to use. Default `claude-haiku-5-5`. | n/a | Default |
-| `BUDGET_USD` | Hard stop on AI spending (default `0.40`). Counted from the usage Anthropic reports. | n/a | Default |
-| `SARVAM_API_KEY` | Server-side speech to text for Bengali, English and mixed speech. | dashboard.sarvam.ai (₹100 free credit at sign-up) | Next provider |
-| `GROQ_API_KEY` | Backup speech to text (Whisper). | console.groq.com → API keys (free tier) | Next provider |
+| `GROQ_API_KEY` | **Free.** The AI check (reads cases the rules are unsure about; it can only raise a warning, never lower one) **and** backup speech to text (Whisper). | console.groq.com → API keys (free tier) | Rules only; next speech provider |
+| `GROQ_LLM_MODELS` | AI models tried in order. Default `openai/gpt-oss-120b,qwen/qwen3.8-27b` (each has its own free 1,000 requests a day). | n/a | Default |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Optional, paid. If set, Claude is tried first and Groq becomes the fallback. Set `LLM_PROVIDERS=groq` to skip it. | console.anthropic.com | Not used |
+| `BUDGET_USD` | Hard stop on spending for paid providers only (default `0.40`). | n/a | Default |
+| `SARVAM_API_KEY` | Server-side speech to text for Bengali, Hindi, English and mixed speech. | dashboard.sarvam.ai (free credit at sign-up) | Next provider |
 | `STT_ORDER` | Order to try speech providers. Default `sarvam,groq`. | n/a | Default |
 | `SARVAM_STT_MODEL`, `SARVAM_STT_MODE` | Sarvam model (`saaras:v4`) and mode (`transcribe`, or `codemix` for mixed speech). | n/a | Defaults |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Real family alerts on Telegram. | @BotFather in Telegram; see `docs/SETUP.md` | No alerts; the screen says so |
@@ -98,8 +98,10 @@ There is no "safe" level on purpose. More detail is in [`docs/ARCHITECTURE.md`](
 ## Tests
 
 ```bash
-npm test                                         # 33 tests: rules, AI check, spend cap, breakers, speech, alerts, limits, headers
-node eval.js data/dev.json data/heldout.json     # scam rules against the two test sets
+npm test                                         # 45 tests: rules (5 languages), AI chain, spend cap, breakers, speech, alerts, limits, headers
+npm run eval        # rules against all test sets: our 2 original sets, 132 off-script lines in 5 languages,
+                    # and 293 Hinglish lines from a public dataset we did not write (one set never used for tuning)
+npm run eval:llm    # rules + the free AI check, with real Groq calls (paced for the free tier)
 node scripts/stress.js                           # fuzzing, regex timing, load, hostile requests, alert flood
 PORT=8801 node scripts/qa-server.js &            # the real app with fake services, no keys, no spend
 node scripts/qa.js /tmp/qa                       # 17 browser checks with a fake microphone (needs Playwright)
@@ -108,7 +110,16 @@ node scripts/qa-edge.js /tmp/qa-edge             # 29 edge-case browser checks (
 
 `npm test` needs nothing installed. The two browser runs need [Playwright](https://playwright.dev) with Chromium, which is a development tool and not needed to run the app.
 
-What the tests show, honestly: on the two written test sets (40 sentences in total, written by the builder) the rules miss 0 scams and raise 0 false alarms. The held-out set's **first, untuned run** missed 3 of 12 scams, which is why the rules were then improved (`results-heldout-first-run.txt`). Treat accuracy as "in our scripted test" until it is measured on real recordings.
+What the tests show, honestly (details and sources in [`data/SOURCES.md`](data/SOURCES.md)):
+
+| Test set | Written by | Scams marked HIGH (rules alone) | Ordinary lines wrongly marked HIGH |
+| --- | --- | --- | --- |
+| dev + held-out (v1) | builder | 25 / 25 | 0 / 11 |
+| off-script v2 (en, hi, Hinglish, bn, Romanised bn) | builder, before v2 rules | 95 / 95 | 0 / 30 |
+| public Hinglish dataset, dev half | third party (Apache-2.0) | 85 / 90 | 0 / 90 |
+| public Hinglish dataset, **blind** half (never used for tuning) | third party | **89 / 100** | **0 / 13** |
+
+The free AI check then reads every case the rules do not mark HIGH; `npm run eval:llm` measures rules + AI together with real calls. The v1 rules caught 4 of 20 off-script scams; v2 rules catch all of them. Treat these as phrase-coverage numbers until they are measured on real recordings.
 
 ---
 
@@ -127,12 +138,12 @@ What the tests show, honestly: on the two written test sets (40 sentences in tot
 ## Known limits, so nobody is surprised
 
 - The keyword rules were written and tested on sentences written by the builder. Real speech and real scammers will differ.
-- Every outside service (Sarvam, Groq, Anthropic, Telegram) is faked in the automated tests. The Sarvam request matches Sarvam's public API reference as of 29 Nov 2026, but this build has not yet been run against live services with real keys. `bakeoff/bakeoff.py` is the first real test of speech accuracy.
+- Every outside service (Sarvam, Groq, Anthropic, Telegram) is faked in the automated tests. Sarvam speech to text and the Groq AI check were also run live with real keys on 12 Dec 2026. `bakeoff/bakeoff.py` measures speech accuracy on recorded clips.
 - The Bengali wording in `public/i18n.js` and `src/templates.js` should be read aloud by a native speaker, and the family should adjust anything that does not sound natural.
 - One Telegram chat receives all alerts. Several families would need accounts, a database and per-family settings.
 - The app listens only when asked. It does not listen to phone calls, which would raise consent and data-protection questions (India's DPDP Act among them) that need legal advice.
 - It is a prototype, not a certified safety product. Every warning includes the 1930 cybercrime helpline button, and the family is told, so a human stays in the loop.
-- Languages today: Bengali and English, including mixed speech.
+- Languages today: Bengali, Hindi and English, including Romanised and mixed speech. The screen and spoken replies are Bengali and English until v2 stage 2.
 
 ---
 
@@ -148,9 +159,10 @@ Any host that runs Node or Docker works. The `Dockerfile` runs as a non-root use
 server.js            starts the server and prints which features are on
 src/                 rules, templates, AI check, speech, alerts, config, limits, routes
 public/              the app (HTML, CSS, JS, icons, service worker, manifest)
-data/                18 development and 22 held-out test sentences (all fictional)
-test/                33 automated tests
-scripts/             browser QA, stress test, optional TTS pre-render
+data/                test sets: builder-written (dev, held-out, off-script) and a public Hinglish dataset (see data/SOURCES.md)
+test/                45 automated tests
+scripts/             browser QA, stress test, optional TTS pre-render, build-shared (copies src/rules.js and templates.js to public/)
+eval.js, eval-llm.js  rules-only and rules + AI evaluation
 bakeoff/             compares Sarvam and Groq on recorded clips
 docs/                setup, architecture, troubleshooting, demo video, submission checklist
 Dockerfile, docker-compose.yml, .env.example
@@ -169,6 +181,8 @@ Dockerfile, docker-compose.yml, .env.example
 ---
 
 ## Changelog
+
+**2.0.0-beta.1 (v2 stage 1)** Detection engine v2: Hindi (Devanagari) and Hinglish everywhere; new scam families (investment and stock tips, task/job deposits, video blackmail, QR/PIN "to receive", card/CVV/PIN, APK files, new-number relative, TRAI/SIM, fake FIR/warrant, crime accusations, KYC links, advance fees, personal-details requests); advice and news guards. Free AI check: Groq `gpt-oss-120b` then `qwen3.8-27b` (Anthropic optional). The "one question" answer is now a field (`answer: money|otp|app|none`) and no longer edits the transcript; any of money, OTP or app raises to HIGH. Hindi accepted by `/api/check` and `/api/transcribe` (Sarvam's detected language is returned). `npm run build:shared` keeps `public/` copies identical to `src/`, enforced by a test. New off-script and third-party test sets.
 
 **1.2.0** Docker Compose support (`docker compose up --build` works from a fresh clone with no keys). Sarvam default model updated to `saaras:v4` with explicit language auto-detect. Full documentation set. MIT licence.
 

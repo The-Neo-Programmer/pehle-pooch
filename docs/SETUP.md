@@ -27,13 +27,14 @@ You should see the terminal print four lines saying the speech, AI and family-al
 
 None of the keys is required. Each one switches on one feature. Keep every key private: never paste one into a chat, a screenshot, a video or a public repository.
 
-### 2a. AI model (Anthropic): understands cases the rules are unsure about
+### 2a. AI model: understands cases the rules are unsure about (free, uses the Groq key from 2c)
 
-1. Go to **console.anthropic.com** and sign in.
-2. Open **API keys** and create a key. Copy it once; the console will not show it again.
-3. In **Billing** or **Limits**, set a monthly spend limit as a second safety net. The app also stops itself at `BUDGET_USD` (default $0.40).
+Nothing extra to do: the same free `GROQ_API_KEY` from step 2c also switches on the AI check. It tries
+`openai/gpt-oss-120b` first and `qwen/qwen3.8-27b` if the first is busy. Groq's free tier allows about 1,000
+requests a day and 8,000 tokens a minute per model; one check uses about 700 tokens. The app stops itself at
+`DAILY_CHECK_CAP` (default 800) and falls back to the rules alone, which still never say "safe".
 
-Cost: about $0.0003 per check with the default small model, so $0.40 covers well over a thousand checks.
+Optional, paid: set `ANTHROPIC_API_KEY` to try Claude first (spend capped by `BUDGET_USD`).
 
 ### 2b. Sarvam: speech to text for Bengali, English and mixed speech
 
@@ -42,12 +43,12 @@ Cost: about $0.0003 per check with the default small model, so $0.40 covers well
 
 Pay-as-you-go speech to text was listed at ₹0.49 per minute when this was written, so ₹100 is hundreds of minutes. Prices change; check the pricing page.
 
-### 2c. Groq: backup speech to text
+### 2c. Groq: the AI check and backup speech to text (free)
 
 1. Go to **console.groq.com** and sign in.
 2. Open **API Keys** and create one.
 
-Groq has a free tier with request limits. It is only used if Sarvam fails or is not set.
+Groq has a free tier with request limits (no card needed). Speech to text only uses it if Sarvam fails or is not set.
 
 ### 2d. Telegram: family alerts
 
@@ -64,7 +65,6 @@ You need a bot (the sender) and a chat id (who receives).
 2. Open `.env` in any text editor and replace each `__PLACEHOLDER__` with your value. No quotes, no spaces around `=`.
 
    ```
-   ANTHROPIC_API_KEY=sk-ant-...
    SARVAM_API_KEY=...
    GROQ_API_KEY=...
    TELEGRAM_BOT_TOKEN=123456789:AA...

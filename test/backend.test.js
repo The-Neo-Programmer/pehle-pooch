@@ -285,3 +285,66 @@ test('upload cut off halfway does not hang or crash the server', async () => {
     assert.equal((await post(s.base, '/api/check', { transcript: 'hello there friend' })).status, 200);
   } finally { await s.close(); }
 });
+
+const groqOk = (obj) => json({ choices: [{ message: { content: JSON.stringify(obj) } }], usage: { prompt_tokens: 600, completion_tokens: 80 } });
+
+test('model chain: free Groq models are used when there is no Anthropic key, and cost nothing', async () => {
+  const s = await start({ GROQ_API_KEY: 'g' }, async () => groqOk(OK_BODY));
+  try {
+    const cfg = await (await fetch(s.base + '/api/config')).json();
+    assert.equal(cfg.features.llm, true);
+    assert.deepEqual(cfg.features.llmProviders, ['groq:openai/gpt-oss-120b', 'groq:qwen/qwen3.8-27b']);
+    const j = await (await post(s.base, '/api/check', { transcript: 'Ami ekta call peyechi', lang: 'hi' })).json();
+    assert.equal(j.llm.ok, true);
+    assert.equal(j.llm.provider, 'groq:openai/gpt-oss-120b');
+    assert.equal(j.llm.costUsd, 0);
+    assert.equal(s.calls[0].url, 'https://api.groq.com/openai/v1/chat/completions');
+    const body = JSON.parse(s.calls[0].opts.body);
+    assert.equal(body.response_format.type, 'json_object');
+    assert.match(body.messages[1].content, /Language setting: hi/);
+  } finally { await s.close(); }
+});
+
+test('model chain: when the first free model is rate-limited, the next one answers', async () => {
+  const s = await start({ GROQ_API_KEY: 'g' }, async (url, opts) =>
+    (JSON.parse(opts.body).model === 'openai/gpt-oss-120b' ? json({ error: 'rate' }, 429) : groqOk(OK_BODY)));
+  try {
+    const j = await (await post(s.base, '/api/check', { transcript: 'Ami ekta call peyechi', lang: 'bn' })).json();
+    assert.equal(j.llm.ok, true);
+    assert.equal(j.llm.provider, 'groq:qwen/qwen3.8-27b');
+    assert.equal(j.risk, 'HIGH');
+    assert.equal(s.calls.length, 2);
+  } finally { await s.close(); }
+});
+
+test('model chain: all providers failing still returns the rules answer, never "safe"', async () => {
+  const s = await start({ GROQ_API_KEY: 'g' }, async () => json({ error: 'down' }, 503));
+  try {
+    const j = await (await post(s.base, '/api/check', { transcript: UNSURE_TEXT, lang: 'bn' })).json();
+    assert.equal(j.llm.ok, false);
+    assert.equal(j.risk, j.rulesRisk);
+    assert.ok(['HIGH', 'UNSURE', 'ASK'].includes(j.risk));
+  } finally { await s.close(); }
+});
+
+test('check: the ASK answer is a field; it raises the risk and is echoed back, transcript unchanged', async () => {
+  const s = await start({});
+  try {
+    const j = await (await post(s.base, '/api/check', { transcript: 'Someone called me just now', answer: 'otp' })).json();
+    assert.equal(j.risk, 'HIGH');
+    assert.equal(j.answer, 'otp');
+    const k = await (await post(s.base, '/api/check', { transcript: 'Someone called me just now', answer: '<script>' })).json();
+    assert.equal(k.answer, null);
+    assert.equal(k.risk, 'ASK');
+    assert.equal(k.summary, 'No clear scam sign yet.');
+  } finally { await s.close(); }
+});
+
+test('check: Hindi in Devanagari is understood by the rules alone', async () => {
+  const s = await start({});
+  try {
+    const j = await (await post(s.base, '/api/check', { transcript: 'बैंक वाले बोल रहे हैं ओटीपी बताओ वरना अकाउंट बंद हो जाएगा', lang: 'hi' })).json();
+    assert.equal(j.risk, 'HIGH');
+    assert.equal(j.scamType, 'otp_or_kyc');
+  } finally { await s.close(); }
+});
