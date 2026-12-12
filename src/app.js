@@ -6,6 +6,7 @@ const { createLlm, combine } = require('./llm');
 const { createStt, isAudioMime } = require('./stt');
 const { createAlerts, safePhone, safeName } = require('./alert');
 const { createLimiter } = require('./ratelimit');
+const { createPairing } = require('./pair');
 
 const ROOT = path.resolve(__dirname, '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -59,11 +60,13 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
   const llm = createLlm(config.llm, fetchFn, now);
   const stt = createStt(config.stt, fetchFn);
   const alerts = createAlerts(config.telegram, fetchFn, now);
+  const pairing = createPairing(config.telegram, fetchFn, now);
   const L = config.limits;
   const limit = {
     check: createLimiter({ max: L.checkPerMin, now }),
     transcribe: createLimiter({ max: L.transcribePerMin, now }),
     alert: createLimiter({ max: L.alertPerMin, now }),
+    pair: createLimiter({ max: L.pairPerMin || 40, now }),
   };
 
   const clientIp = (req) => (config.trustProxy && req.headers['x-forwarded-for']
@@ -85,7 +88,7 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
 
     'GET /api/config': async (req, res) => send(res, 200, {
       version: require('../package.json').version,
-      features: { stt: stt.configured().length > 0, sttProviders: stt.configured(), llm: llm.enabled(), llmProviders: llm.providers(), alerts: alerts.enabled() },
+      features: { stt: stt.configured().length > 0, sttProviders: stt.configured(), llm: llm.enabled(), llmProviders: llm.providers(), alerts: alerts.enabled(), pairing: pairing.enabled() },
       people: config.people,
       budget: llm.status(),
       audio: audioFiles(),
@@ -134,12 +137,26 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
       const risk = b.risk === 'HIGH' ? 'HIGH' : b.risk === 'UNSURE' ? 'UNSURE' : null;
       if (!risk) throw new HttpError(400, 'bad_risk');
       const scamType = Object.prototype.hasOwnProperty.call(rules.SCAM_LABELS, b.scamType) ? b.scamType : 'other';
+      // family members paired from this phone: only tokens with a valid signature count
+      const chats = (Array.isArray(b.family) ? b.family : []).slice(0, 3).map((tk) => pairing.verify(tk)).filter(Boolean).map((p) => p.chatId);
       const r = await alerts.send({
         risk, scamType, summary: b.summary,
         elderName: safeName(b.elderName || config.people.elderName, ''),
         elderPhone: safePhone(b.elderPhone) || safePhone(config.people.elderPhone),
-      });
+      }, [...new Set(chats)]);
       return send(res, 200, r);
+    },
+
+    'POST /api/pair/start': async (req, res) => {
+      if (!limit.pair(clientIp(req))) throw new HttpError(429, 'rate_limited');
+      if (!pairing.enabled()) return send(res, 501, { error: 'pairing_off' });
+      return send(res, 200, pairing.start());
+    },
+
+    'POST /api/pair/check': async (req, res) => {
+      if (!limit.pair(clientIp(req))) throw new HttpError(429, 'rate_limited');
+      const b = await readJson(req);
+      return send(res, 200, await pairing.check(b.nonce, safeName(b.elderName, '')));
     },
   };
 
@@ -168,9 +185,10 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
           let rel;
           try { rel = decodeURIComponent(url.pathname); } catch { throw new HttpError(400, 'bad_path'); }
           if (rel.includes('\0')) throw new HttpError(400, 'bad_path');
-          if (rel === '/') rel = '/index.html';
-          const file = path.resolve(PUBLIC, '.' + rel);
+          let file = path.resolve(PUBLIC, '.' + rel);
           if (file !== PUBLIC && !file.startsWith(PUBLIC + path.sep)) throw new HttpError(404, 'not_found');
+          // "/" is the landing page, "/app" (or "/app/") the elder app: a path with no extension serves its index.html
+          if (!path.extname(file)) file = path.join(file, 'index.html');
           serveFile(res, file, rel === '/sw.js' ? { 'Service-Worker-Allowed': '/' } : {});
         }
       } else throw new HttpError(404, 'not_found');

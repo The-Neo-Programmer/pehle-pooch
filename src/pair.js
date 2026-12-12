@@ -1,0 +1,75 @@
+'use strict';
+// Family pairing with no database.
+// 1. The elder's app asks for a one-time code (nonce) and shows https://t.me/<bot>?start=<nonce> as a QR code and a link.
+// 2. A family member opens it and presses Start; Telegram delivers "/start <nonce>" to the bot.
+// 3. The elder's app polls /api/pair/check. The server reads the bot's recent messages (getUpdates), finds the code,
+//    and returns a signed token holding that family member's chat id. The elder's phone keeps the token;
+//    alerts carry it, and the server checks the signature before sending. Nothing is stored on the server.
+const crypto = require('crypto');
+const { clean } = require('./llm');
+
+const b64u = (buf) => Buffer.from(buf).toString('base64url');
+
+function createPairing(cfg, fetchFn = fetch, now = Date.now) {
+  // The signing secret: PAIR_SECRET if set, otherwise derived from the bot token (rotating the token unpairs everyone).
+  const secret = cfg.pairSecret || (cfg.token ? crypto.createHmac('sha256', cfg.token).update('pehle-pooch-pairing').digest() : null);
+  const enabled = () => Boolean(cfg.token && secret);
+  const api = (method) => `https://api.telegram.org/bot${cfg.token}/${method}`;
+
+  function sign(payload) {
+    const body = b64u(JSON.stringify(payload));
+    const mac = b64u(crypto.createHmac('sha256', secret).update(body).digest()).slice(0, 32);
+    return `${body}.${mac}`;
+  }
+  // Returns { chatId, name } for a genuine token, otherwise null.
+  function verify(token) {
+    if (!enabled() || typeof token !== 'string' || token.length > 400) return null;
+    const [body, mac] = token.split('.');
+    if (!body || !mac) return null;
+    const want = b64u(crypto.createHmac('sha256', secret).update(body).digest()).slice(0, 32);
+    if (mac.length !== want.length || !crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(want))) return null;
+    try {
+      const p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+      return p && p.v === 1 && /^-?\d{1,20}$/.test(String(p.c)) ? { chatId: String(p.c), name: clean(p.n, 40) || 'Family' } : null;
+    } catch { return null; }
+  }
+
+  function start() {
+    const nonce = b64u(crypto.randomBytes(12)); // 16 characters, allowed in a Telegram start parameter
+    const bot = cfg.botUsername || 'PehlePoochBot';
+    return { nonce, bot, link: `https://t.me/${bot}?start=${nonce}` };
+  }
+
+  // Looks for "/start <nonce>" among the bot's recent messages.
+  async function check(nonce, elderName) {
+    if (!enabled()) return { paired: false, reason: 'not_configured' };
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(String(nonce || ''))) return { paired: false, reason: 'bad_nonce' };
+    let updates;
+    try {
+      const res = await fetchFn(`${api('getUpdates')}?limit=100&allowed_updates=%5B%22message%22%5D`, { signal: AbortSignal.timeout(6000) });
+      if (!res.ok) return { paired: false, reason: 'telegram_error' };
+      updates = (await res.json()).result || [];
+    } catch { return { paired: false, reason: 'telegram_error' }; }
+    const hit = updates.find((u) => u.message && u.message.chat && typeof u.message.text === 'string' && u.message.text.trim() === `/start ${nonce}`);
+    if (!hit) {
+      // Telegram keeps at most 100 unread updates; once that many are waiting, let the oldest go so new codes are seen.
+      if (updates.length >= 90) fetchFn(`${api('getUpdates')}?offset=${updates[40].update_id}&limit=1`, { signal: AbortSignal.timeout(4000) }).catch(() => {});
+      return { paired: false, reason: 'waiting' };
+    }
+    const chat = hit.message.chat;
+    const name = clean(chat.first_name || chat.title || 'Family', 40) || 'Family';
+    const elder = clean(elderName, 40) || 'your family member';
+    // a short welcome, so the family member knows it worked; failure here does not undo the pairing
+    fetchFn(api('sendMessage'), {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chat_id: chat.id, disable_web_page_preview: true,
+        text: `You are now connected to ${elder}'s Pehle Pooch.\nIf a call looks like a scam, you will get a message here with a number to call. You will never see what was said.` }),
+      signal: AbortSignal.timeout(6000),
+    }).catch(() => {});
+    return { paired: true, name, token: sign({ v: 1, c: chat.id, n: name, t: Math.floor(now() / 1000) }) };
+  }
+
+  return { enabled, start, check, verify, sign };
+}
+
+module.exports = { createPairing };

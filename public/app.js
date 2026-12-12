@@ -31,6 +31,7 @@
     prefs: Object.assign({ textScale: 1, sound: true, codeWord: false }, store.get('prefs', {})),
     recording: false, busy: false, retries: 0, alertedRetry: false,
     log: [], last: null, current: null, session: 0, followUp: null, clips: new Set(),
+    family: (store.get('family', []) || []).filter((f) => f && f.token).slice(0, 3), pair: null,
   };
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const RISK_CLASS = { HIGH: 'high', UNSURE: 'unsure', ASK: 'ask', RETRY: 'retry', NONE_OF_THESE: 'retry', RECOVERY: 'high' };
@@ -70,7 +71,7 @@
     $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     $$('[data-i18n-ph]').forEach((el) => el.setAttribute('placeholder', t(el.dataset.i18nPh)));
     $$('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
-    if (!$('#settings').hidden) { renderChips(); renderLog(); }
+    if (!$('#settings').hidden) { renderChips(); renderLog(); renderFamily(); renderAlertHistory(); }
     if (state.current) renderVerdict(state.current.key, state.current.opts);
   }
   function updateGuide() {
@@ -251,12 +252,82 @@
   }
   const postJson = (path, obj, ms) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) }, ms);
 
+  // Alerts go to family members paired from this phone, or else to the chat set up on the server.
+  const alertsOn = () => Boolean(state.config.features.alerts || (state.config.features.pairing && state.family.length));
   async function sendAlert(entry, risk, scamType, summary) {
-    if (!state.config.features.alerts) { entry.alert = 'off'; return { sent: false, reason: 'off' }; }
-    const r = await postJson('/api/alert', { risk, scamType, summary, elderName: person('elderName'), elderPhone: person('elderPhone') }, 10000);
+    if (!alertsOn()) { entry.alert = 'off'; return { sent: false, reason: 'off' }; }
+    const r = await postJson('/api/alert', { risk, scamType, summary, elderName: person('elderName'), elderPhone: person('elderPhone'),
+      family: state.family.map((f) => f.token) }, 10000);
     const sent = Boolean(r.ok && r.body && r.body.sent);
     entry.alert = sent ? 'sent' : (r.body && r.body.reason) || 'failed';
+    // a short history on this phone only: level, kind and time, never the words
+    const hist = store.get('alertlog', []) || [];
+    hist.unshift({ at: Date.now(), risk, scamType, sent });
+    store.set('alertlog', hist.slice(0, 20));
+    renderAlertHistory();
     return { sent, reason: entry.alert };
+  }
+  function renderAlertHistory() {
+    const ol = $('#alert-history'); if (!ol) return; ol.textContent = '';
+    const hist = store.get('alertlog', []) || [];
+    if (!hist.length) { ol.append(h('li', { class: 'empty', text: t('alertHistoryEmpty') })); return; }
+    hist.forEach((a) => ol.append(h('li', {}, [
+      h('div', {}, [h('span', { class: 'pill ' + (RISK_CLASS[a.risk] || 'retry'), text: a.risk }), ' ',
+        h('span', { class: 'meta', text: new Date(a.at).toLocaleString() + (a.sent ? '' : ' · ' + t('alertFailed')) })]),
+      h('div', { text: R.SCAM_LABELS[a.scamType] || R.SCAM_LABELS.other }),
+    ])));
+  }
+
+  // ---------- family pairing (Telegram, QR code) ----------
+  function renderFamily() {
+    const ul = $('#family-list'); if (!ul) return; ul.textContent = '';
+    state.family.forEach((f, i) => ul.append(h('li', {}, [
+      h('span', { text: f.name }),
+      h('button', { type: 'button', class: 'btn btn-small', text: t('remove'), onclick: () => {
+        state.family.splice(i, 1); store.set('family', state.family); renderFamily();
+      } }),
+    ])));
+    const btn = $('#pair-start');
+    btn.disabled = !state.config.features.pairing || state.family.length >= 3 || Boolean(state.pair);
+    if (!state.pair) $('#pair-status').textContent = !state.config.features.pairing ? t('pairOff') : state.family.length >= 3 ? t('pairFull') : '';
+    $('#pair-box').hidden = !state.pair && !$('#pair-status').textContent;
+    $('#pair-qr').hidden = !state.pair; $('#pair-open').hidden = !state.pair; $('#pair-share').hidden = !state.pair || !navigator.share; $('#pair-cancel').hidden = !state.pair;
+  }
+  function stopPairing(msg) {
+    if (state.pair) clearTimeout(state.pair.timer);
+    state.pair = null; renderFamily();
+    if (msg) { $('#pair-box').hidden = false; $('#pair-status').textContent = msg; }
+  }
+  async function startPairing() {
+    if (state.pair || state.family.length >= 3) return;
+    const r = await postJson('/api/pair/start', {}, 8000);
+    if (!r.ok || !r.body || !r.body.nonce) { stopPairing(t(r.status === 501 ? 'pairOff' : 'pairError')); return; }
+    const pair = { nonce: r.body.nonce, link: r.body.link, until: Date.now() + 5 * 60000, timer: 0 };
+    state.pair = pair;
+    // draw the QR code as SVG squares: no image service, nothing leaves the phone
+    const qr = PP_QR.encode(pair.link), m = 4, n = qr.size + m * 2;
+    const svg = $('#pair-qr'); svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + n + ' ' + n);
+    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); bg.setAttribute('width', n); bg.setAttribute('height', n); bg.setAttribute('fill', '#fff');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', PP_QR.toPath(qr, m)); path.setAttribute('fill', '#121733');
+    svg.append(bg, path);
+    $('#pair-open').setAttribute('href', pair.link);
+    renderFamily();
+    $('#pair-status').textContent = t('pairWaiting');
+    const poll = async () => {
+      if (state.pair !== pair) return;
+      if (Date.now() > pair.until) { stopPairing(t('pairExpired')); return; }
+      const c = await postJson('/api/pair/check', { nonce: pair.nonce, elderName: person('elderName') }, 9000);
+      if (state.pair !== pair) return;
+      if (c.ok && c.body && c.body.paired && c.body.token) {
+        state.family = state.family.filter((f) => f.name !== c.body.name || f.token !== c.body.token).concat({ name: c.body.name, token: c.body.token, at: Date.now() }).slice(-3);
+        store.set('family', state.family);
+        stopPairing(t('pairDone', { name: c.body.name }));
+        cue('stop');
+        return;
+      }
+      pair.timer = setTimeout(poll, 3000);
+    };
+    pair.timer = setTimeout(poll, 2500);
   }
 
   // ---------- the check ----------
@@ -279,7 +350,7 @@
     const extras = (risk, type) => (risk === 'HIGH' || risk === 'UNSURE'
       ? { why: T.whyKey(type), codeWord: Boolean(state.prefs.codeWord) && T.RELATIVE_TYPES.includes(type) } : {});
     const first = Object.assign({ checking: rules.risk !== 'HIGH' && state.config.features.llm,
-      alert: rules.risk === 'HIGH' && state.config.features.alerts ? t('alertSending') : '' }, rules.risk === 'HIGH' ? extras('HIGH', rules.scamType) : {});
+      alert: rules.risk === 'HIGH' && alertsOn() ? t('alertSending') : '' }, rules.risk === 'HIGH' ? extras('HIGH', rules.scamType) : {});
     renderVerdict(rules.risk, first);
     // While the server takes a second look, say only the verdict; the reason follows once the type is final.
     let spoken = speakSeq(rules.risk === 'HIGH' ? sequence('HIGH', first) : [rules.risk]);
@@ -351,7 +422,7 @@
     if (state.followUp) { state.followUp = null; if (state.rec) state.rec.stop(); }
     const entry = { time: new Date(), source: 'recovery', transcript: '', lang: state.lang, flags: [], final: 'RECOVERY', alert: null };
     state.log.unshift(entry);
-    renderVerdict('RECOVERY', { alert: state.config.features.alerts ? t('alertSending') : '' });
+    renderVerdict('RECOVERY', { alert: alertsOn() ? t('alertSending') : '' });
     speak('RECOVERY');
     const a = await sendAlert(entry, 'HIGH', (state.last && state.last.scamType) || 'other', I.en.recAlert);
     if (state.current && state.current.key === 'RECOVERY') patchVerdictNote(a.sent ? t('alertSent') : a.reason === 'off' ? '' : t('alertFailed'));
@@ -494,10 +565,11 @@
   // ---------- settings, test cases, log ----------
   function openSettings() {
     if (state.recording && state.rec) state.rec.stop();
-    stopSpeaking(); $('#elder').hidden = true; $('#settings').hidden = false; renderChips(); renderLog(); refreshConfig().then(renderChips); window.scrollTo(0, 0);
+    stopSpeaking(); $('#elder').hidden = true; $('#settings').hidden = false; renderChips(); renderLog(); renderFamily(); renderAlertHistory();
+    refreshConfig().then(() => { renderChips(); renderFamily(); }); window.scrollTo(0, 0);
     const title = $('#settings-title'); title.tabIndex = -1; title.focus({ preventScroll: true });
   }
-  function closeSettings() { $('#settings').hidden = true; $('#elder').hidden = false; window.scrollTo(0, 0); $('#open-settings').focus({ preventScroll: true }); }
+  function closeSettings() { stopPairing(''); $('#settings').hidden = true; $('#elder').hidden = false; window.scrollTo(0, 0); $('#open-settings').focus({ preventScroll: true }); }
   function selectTab(name) {
     ['family', 'test', 'log'].forEach((n) => {
       const on = n === name;
@@ -511,7 +583,7 @@
     chip(f.stt, t('chipSpeech') + (f.stt ? ' (' + f.sttProviders.join(', ') + ')' : ''));
     chip(f.llm, t('chipAi') + (f.llm && (f.llmProviders || []).length ? ' (' + f.llmProviders.map((p) => p.split(':')[0]).filter((x, i, a) => a.indexOf(x) === i).join(' → ') + ')' : '') +
       (f.llm && b.spentUsd ? ' $' + b.spentUsd.toFixed(4) : ''));
-    chip(f.alerts, t('chipAlerts'));
+    chip(alertsOn(), t('chipAlerts') + (state.family.length ? ' (' + state.family.map((x) => x.name).join(', ') + ')' : ''));
     chip(Boolean(SR), t('chipBrowserSr'));
     $('#version').textContent = state.config.version ? 'Pehle Pooch v' + state.config.version : 'Pehle Pooch';
   }
@@ -551,11 +623,18 @@
     });
     $('#test-alert').addEventListener('click', async () => {
       const out = $('#alert-result'); out.textContent = t('sending');
-      if (!state.config.features.alerts) { out.textContent = t('testAlertsOff'); return; }
-      const r = await postJson('/api/alert', { risk: 'UNSURE', scamType: 'other', summary: 'This is a test alert from Pehle Pooch.', elderName: person('elderName'), elderPhone: person('elderPhone') }, 10000);
+      if (!alertsOn()) { out.textContent = t('testAlertsOff'); return; }
+      const r = await postJson('/api/alert', { risk: 'UNSURE', scamType: 'other', summary: 'This is a test alert from Pehle Pooch.', elderName: person('elderName'), elderPhone: person('elderPhone'),
+        family: state.family.map((f) => f.token) }, 10000);
       out.textContent = t(r.ok && r.body && r.body.sent ? 'testSent' : r.body && r.body.reason === 'duplicate' ? 'testDuplicate' : 'testFailed');
     });
     $('#show-consent').addEventListener('click', () => showConsent());
+    $('#pair-start').addEventListener('click', startPairing);
+    $('#pair-cancel').addEventListener('click', () => stopPairing(''));
+    $('#pair-share').addEventListener('click', () => {
+      if (!state.pair || !navigator.share) return;
+      navigator.share({ text: t('shareText', { elder: person('elderName') || t('familyDefault') }), url: state.pair.link }).catch(() => {});
+    });
     // text size and sound
     const applyPrefs = () => {
       document.documentElement.style.setProperty('--text-scale', String(state.prefs.textScale));
@@ -610,6 +689,9 @@
     await refreshConfig();
     loadClips();
     if (!store.get('consent', 0)) showConsent();
+    // links from the landing page: #try opens the typing box with an example; #family opens the family settings
+    if (location.hash === '#try') { $('#typebox').hidden = false; $('#typed').value = t('example'); updateGuide(); }
+    else if (location.hash === '#family') { openSettings(); selectTab('family'); }
     loadCases();
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
     if (window.speechSynthesis) speechSynthesis.getVoices();

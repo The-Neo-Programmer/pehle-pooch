@@ -28,6 +28,8 @@ services:
       STT_ORDER: "${STT_ORDER:-sarvam,groq}"
       TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
       TELEGRAM_CHAT_ID: "${TELEGRAM_CHAT_ID:-}"
+      TELEGRAM_BOT_USERNAME: "${TELEGRAM_BOT_USERNAME:-PehlePoochBot}"
+      PAIR_SECRET: "${PAIR_SECRET:-}"
       ELDER_NAME: "${ELDER_NAME:-}"
       ELDER_PHONE: "${ELDER_PHONE:-}"
       FAMILY_NAME: "${FAMILY_NAME:-}"

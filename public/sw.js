@@ -1,7 +1,7 @@
 'use strict';
 // Keeps the app shell available offline. Calls to /api are never cached.
-const CACHE = 'pp-shell-v2.0';
-const SHELL = ['/', '/app.css', '/app.js', '/i18n.js', '/rules.js', '/templates.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png', '/audio/manifest.json'];
+const CACHE = 'pp-shell-v2.1';
+const SHELL = ['/', '/landing.css', '/landing.js', '/app/', '/app.css', '/app.js', '/i18n.js', '/rules.js', '/templates.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png', '/audio/manifest.json'];
 // Voice clips (/audio/<lang>/<KEY>.mp3) are stored as they are fetched; the app fetches the main verdicts for the
 // chosen language at start, so warnings are still spoken offline.
 
@@ -19,6 +19,6 @@ self.addEventListener('fetch', (e) => {
     fetch(e.request).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
       return res;
-    }).catch(() => caches.match(e.request).then((hit) => hit || caches.match('/')))
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || caches.match(url.pathname.startsWith('/app') ? '/app/' : '/')))
   );
 });
