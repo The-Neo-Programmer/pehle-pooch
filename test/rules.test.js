@@ -151,7 +151,7 @@ test('rules: a structured answer to the ASK question raises the risk without tou
 
 test('shared files: public/ copies are byte-identical to src/ (run npm run build:shared)', () => {
   const root = `${__dirname}/..`;
-  for (const [from, to] of [['src/rules.js', 'public/rules.js'], ['src/templates.js', 'public/templates.js'], ['data/dev.json', 'public/testcases.json']]) {
+  for (const [from, to] of require('../scripts/build-shared').SHARED) {
     assert.ok(fs.readFileSync(`${root}/${from}`).equals(fs.readFileSync(`${root}/${to}`)), `${to} is out of date`);
   }
 });

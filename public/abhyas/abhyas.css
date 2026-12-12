@@ -1,0 +1,52 @@
+/* Abhyas (practice call). Builds on brand.css + app.css; haldi marks practice, sindoor is never used here. */
+.brand-link { text-decoration: none; }
+.practice-banner { margin: 0 0 6px; padding: 8px 14px; border-radius: var(--r-s); background: var(--haldi); color: var(--mor); font-weight: 800; font-size: 1.125rem; text-align: center;
+  border-top: 6px solid transparent; border-image: repeating-linear-gradient(135deg, var(--mor) 0 7px, var(--haldi) 7px 16px) 6; }
+
+.pick { display: grid; gap: 14px; }
+.scenarios { display: grid; gap: 12px; }
+.scenario { display: grid; gap: 4px; text-align: left; padding: 18px 18px; min-height: 92px; border-radius: var(--r-m); border: 2px solid var(--mor); background: var(--white); color: var(--mor); cursor: pointer;
+  box-shadow: 0 1px 0 var(--mor); transition: transform .16s var(--ease), box-shadow .16s var(--ease); }
+.scenario-name { font-size: 1.5rem; font-weight: 800; line-height: 1.25; }
+.scenario-sub { font-size: 1.0625rem; color: var(--ink-soft); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .scenario:hover { transform: translateY(-2px); box-shadow: 0 4px 0 var(--mor); } }
+.scenario:active { transform: scale(.98); }
+
+.call { display: grid; gap: 14px; }
+.caller { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-m); background: var(--mor); color: var(--white); }
+.caller-avatar { position: relative; width: 52px; height: 52px; border-radius: 50%; background: var(--haldi); color: var(--mor); display: grid; place-items: center; }
+.caller-avatar .ico { width: 26px; height: 26px; }
+.caller-name { margin: 0; font-weight: 800; font-size: 1.1875rem; line-height: 1.3; }
+.caller-state { margin: 0; font-size: 1rem; opacity: .9; min-height: 1.5em; }
+.turns { margin: 0; font-size: .9375rem; font-weight: 700; white-space: nowrap; opacity: .9; }
+/* a ring that grows out of the avatar while the phone rings; static when motion is reduced */
+.caller[data-state="ringing"] .caller-avatar::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--haldi); animation: ring-out 1.6s var(--ease) infinite; }
+@keyframes ring-out { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+
+.said { margin: 0; font-size: 1.375rem; line-height: 1.45; font-weight: 700; padding: 14px 16px; border-radius: var(--r-m); background: var(--mor-pale); min-height: 3em; }
+.said:empty { display: none; }
+.said.coach-said { background: var(--haldi-pale); }
+.coach { margin: 0; padding: 14px 16px; border-radius: var(--r-m); font-size: 1.25rem; line-height: 1.45; font-weight: 700; border-left: 8px solid var(--mor); background: var(--mor-pale); }
+.coach.gave_secret { border-left-color: var(--haldi-deep); background: var(--haldi-pale); }
+.coach.passed { border-left-color: var(--mor); background: var(--haldi-pale); }
+.coach-fail { margin: 8px 0 0; font-weight: 600; }
+
+.answer { display: grid; gap: 10px; }
+.answer-mic { --level: 0; min-height: 72px; font-size: 1.375rem; }
+.answer-mic.listening { background: var(--haldi); color: var(--mor); border-color: var(--mor); box-shadow: 0 0 0 calc(var(--level) * 10px) var(--haldi-pale); transition: box-shadow .08s linear; }
+.or { text-align: center; }
+.answer-taps { display: grid; gap: 10px; }
+.score { margin: 0; font-size: 1.5rem; font-weight: 800; }
+.hangup { justify-self: start; }
+
+/* motion: each new caller line, coach reply and answer panel comes in; the finished call's score settles once */
+.said.swap, .coach:not([hidden]), .answer:not([hidden]), .actions:not([hidden]) { animation: rise var(--dur-in) var(--ease); }
+.call.done .score { animation: settle 360ms var(--ease); }
+@keyframes settle { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+.call.done .hangup { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scenario, .scenario:hover, .scenario:active { transition: none; transform: none; }
+  .caller[data-state="ringing"] .caller-avatar::after { animation: none; transform: scale(1.2); opacity: .6; }
+  .said.swap, .coach:not([hidden]), .answer:not([hidden]), .actions:not([hidden]), .call.done .score { animation: fade 140ms linear; }
+}

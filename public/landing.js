@@ -9,6 +9,12 @@
   const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
   if (standalone) { location.replace('/app/'); return; }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  // The step lists come in one after another the first time they scroll into view. Only with JS, an observer and
+  // full motion; otherwise they are simply shown.
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
+    document.querySelectorAll('.steps, .abhyas-steps').forEach((l) => { l.classList.add('reveal'); io.observe(l); });
+  }
 
   const R = window.PP_RULES, T = window.PP_TEMPLATES;
   const $ = (s) => document.querySelector(s);

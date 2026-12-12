@@ -16,6 +16,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=u
 const SHARED = {
   '/rules.js': fs.existsSync(path.join(PUBLIC, 'rules.js')) ? path.join(PUBLIC, 'rules.js') : path.join(ROOT, 'src/rules.js'),
   '/templates.js': fs.existsSync(path.join(PUBLIC, 'templates.js')) ? path.join(PUBLIC, 'templates.js') : path.join(ROOT, 'src/templates.js'),
+  '/practice.js': fs.existsSync(path.join(PUBLIC, 'practice.js')) ? path.join(PUBLIC, 'practice.js') : path.join(ROOT, 'src/practice.js'),
   '/testcases.json': fs.existsSync(path.join(PUBLIC, 'testcases.json')) ? path.join(PUBLIC, 'testcases.json') : path.join(ROOT, 'data/dev.json'),
 };
 

@@ -4,7 +4,7 @@
 
 It never says anything is "safe". The most reassuring thing it can say about a call it cannot judge is: "I am not sure. Do not send money or share any OTP."
 
-Built for the Scaler × Wispr Flow hackathon "India Runs on Voice". Version 2.0.0-beta.5 (v3.6). Live at https://pehle-pooch.vercel.app (landing page) and https://pehle-pooch.vercel.app/app/ (the app).
+Built for the Scaler × Wispr Flow hackathon "India Runs on Voice". Version 2.0.0-beta.6 (v3.7). Live at https://pehle-pooch.vercel.app (landing page), https://pehle-pooch.vercel.app/app/ (the app) and https://pehle-pooch.vercel.app/abhyas/ (a practice call, linked from the landing page).
 
 ---
 
@@ -104,7 +104,7 @@ There is no "safe" level on purpose. More detail is in [`docs/ARCHITECTURE.md`](
 ## Tests
 
 ```bash
-npm test                                         # 62 tests: rules (5 languages), AI chain, spend cap, breakers, speech, alerts, limits, headers
+npm test                                         # 68 tests: rules (5 languages), practice scorer, AI chain, spend cap, breakers, speech, alerts, limits, headers
 npm run eval        # rules against all test sets: our 2 original sets, 132 off-script lines in 5 languages,
                     # and 293 Hinglish lines from a public dataset we did not write (one set never used for tuning)
 npm run eval:llm    # rules + the free AI check, with real Groq calls (paced for the free tier)
@@ -192,6 +192,8 @@ Dockerfile, docker-compose.yml, .env.example
 ---
 
 ## Changelog
+
+**2.0.0-beta.6 (v3.7)** Say it back, and practise. After a *Stop* or *Be careful* from a call (not a shared message), the card adds one calm sentence to say to the caller before hanging up ("Police do not arrest anyone on a video call. I am cutting this call now."), matched to the scam type, spoken after the reason and playable again at 0.8× with *Hear it slowly*; none for blackmail calls or links. **Abhyas** (`/abhyas/`), a practice call reached only from the landing page, never from the app: a pretend "Inspector Sharma" or "bank KYC" caller (a second recorded voice) makes three demands; the elder answers out loud or taps one of three answers; a fixed, offline scorer (`src/practice.js`, no AI) hears whether they gave a code or money, said they would check themselves, or refused, and a coach line is spoken. Giving a secret ends the call with a gentle "that is why we practise" and a retry; passing ends with the line to say back. Nothing is stored and no family alert is sent. 60 new Sarvam Bulbul v3 clips (bn/hi/en). Subtle motion on the landing page, app and practice page (press feedback, panels and sheets that come in instead of jumping, step lists that set in once), all off or reduced to a short fade with *reduce motion*.
 
 **2.0.0-beta.5 (v3.6)** Messages and links. A "Got a message or link? Check it" box under the button, and on Android the installed app appears in WhatsApp's and Messages' **Share** menu: the shared text is answered from the copy of the app saved on the phone (it never crosses the network or reaches a server log) and wiped from the address bar at once. New offline checks in the rules: a bank, government or company name inside a web address that is not theirs (including near-misses such as `pasvahan` for `parivahan` and punycode); a government-type message (challan, pension, electricity, refund…) whose link is not an official site; short links (bit.ly…) and odd links (bare IP, cheap endings like .icu/.top/.xyz); a foreign number, or "international call", claiming to be police, a bank, TRAI or customs. Web addresses said aloud ("dot", डॉट, ডট) and Bengali/Devanagari digits are understood. Three new spoken reasons in bn/hi/en (fake copy of an official site; short or strange link; foreign caller). A real bank OTP SMS ("Your OTP is 482913. Do not share it") no longer reads as a demand, while a caller saying "tell me the OTP, don't share it" still does. Landing copy now says "right after the call, or with the caller on hold" (a web page cannot hear a live call on the same Android phone). New test set `data/messages.json` (35 scam, 22 ordinary).
 
