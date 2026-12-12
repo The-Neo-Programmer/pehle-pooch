@@ -41,7 +41,7 @@ Groq Whisper with each Groq key, then the browser's own speech recognition.
 
 Optional, paid: set `ANTHROPIC_API_KEY` to try Claude first (spend capped by `BUDGET_USD`).
 
-### 2b. Sarvam: speech to text for Bengali, English and mixed speech
+### 2b. Sarvam: speech to text for Bengali, Hindi, English and mixed speech
 
 1. Go to **dashboard.sarvam.ai** and create an account. New verified accounts get ₹100 of free credit.
 2. Create an API key. It is sent in a header called `api-subscription-key`; the app does that for you.

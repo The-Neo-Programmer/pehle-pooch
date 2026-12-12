@@ -12,7 +12,7 @@ A scared person on a phone call cannot read a settings page, so the whole produc
 | --- | --- | --- | --- |
 | 1 | **Hear** | Records up to 29 seconds. Stops by itself about 2.3 seconds after speech ends. Sends the audio to a speech service. | `public/app.js`, `src/stt.js` |
 | 2 | **Check, fast** | Keyword rules run in the browser in milliseconds, so a warning can show before any network call returns. | `src/rules.js` |
-| 3 | **Understand** | If the rules are not already certain, a small AI model reads the words and may raise the risk. It can never lower it. | `src/llm.js` |
+| 3 | **Understand** | If the rules are not already certain, a free AI model reads the words and may raise the risk. It can never lower it. Tried in order: Groq key 1 → Groq key 2 → Google Gemini → rules alone. | `src/llm.js` |
 | 4 | **Confirm** | The elder sees and hears a fixed, human-reviewed reply in Bengali or English. The model never writes this text. | `src/templates.js` |
 | 5 | **Act** | For serious cases, a Telegram message goes to the family: who, how sure, what it looks like, the time. It never includes what was said. | `src/alert.js` |
 | 6 | **Show** | Elder screen, a Family tab for names and settings, a Try-it tab, a Log tab. | `public/` |
@@ -23,7 +23,7 @@ A scared person on a phone call cannot read a settings page, so the whole produc
 | --- | --- | --- | --- |
 | HIGH | "Stop. This matches a known scam. Hang up. Do not send any money." | A strong pattern, or several weaker ones, matched. | Yes |
 | UNSURE | "Be careful. I am not sure. Do not send money or share any OTP." | Something is off but not conclusive. | Only if the evidence is moderate or the model raised it |
-| ASK | One question: is the caller asking for money, an OTP or to install an app? | Nothing clear yet. | No |
+| ASK | One question: is the caller asking for money, an OTP or to install an app? The tapped answer is sent as a separate field (`answer`), never added to what was heard; money, OTP or app makes it HIGH. | Nothing clear yet. | No |
 | RETRY | "I could not hear you. Please say it again." | Too little speech heard. | After two failed tries in a row |
 
 **There is no "safe" level.** The model's answer "no sign of a scam" is mapped to ASK, with the rules' result unchanged.
@@ -32,15 +32,16 @@ A scared person on a phone call cannot read a settings page, so the whole produc
 
 ## The rules in detail
 
-Each text is normalised (Bengali nukta forms, invisible joiner characters, apostrophes, case) and matched against flag patterns in Bengali script, Romanised Bengali and English.
+Each text is normalised (Bengali and Devanagari spelling variants such as nukta and chandrabindu, invisible joiner characters, apostrophes, case) and matched against flag patterns in Bengali script, Hindi (Devanagari), Romanised Bengali, Hinglish and English.
 
 | Weight | Flags |
 | --- | --- |
-| 3 (strong) | digital arrest, Aadhaar linked to a crime, safe-account transfer, remote-access app install, asking for an OTP |
-| 2 | claimed authority (police, CBI, RBI, bank), secrecy, OTP/KYC link, utility threat, "a relative is in trouble", lottery or prize |
+| 3 (strong) | digital arrest, Aadhaar linked to a crime or about to be blocked, safe-account transfer, remote-access app install (AnyDesk, TeamViewer, RustDesk, AirDroid), asking for an OTP, asking for card number/CVV/PIN, APK file, video blackmail, scan a QR or enter a PIN "to receive" money, stock-tip or crypto investment, online task or job that needs a deposit, parcel with drugs, accusing the person of a crime, KYC update by link |
+| 2 | claimed authority (police, CBI, RBI, TRAI, bank), secrecy, OTP/KYC talk, utility threat, "a relative is in trouble", "new number" relative, telecom/TRAI disconnection, fake official documents, lottery or prize, fee to release money, asking for personal details |
 | 1 | deadline, parcel, money |
 
-- **HIGH**: any weight-3 flag, or a score of 3 or more with at least two different flags.
+- **HIGH**: any weight-3 flag, or a score of 3 or more with at least two different flags, one of them weight 2.
+- Two guards keep ordinary talk calm: someone repeating safety advice ("never share your OTP") does not count as an OTP demand, and a news story with no demand stays below HIGH.
 - **UNSURE**: a score of at least 1. A lone deadline word ("tonight") is ignored on purpose, so ordinary talk does not raise a warning.
 - **ASK**: nothing matched.
 
@@ -56,14 +57,14 @@ A single small Node.js program with no runtime dependencies (`server.js` plus `s
 | --- | --- |
 | `GET /healthz` | Health check for hosts: `{"ok":true}` |
 | `GET /api/config` | Which features are on and the current spend. Never includes secrets. |
-| `POST /api/transcribe` | Audio in (up to 4 MB), text out. Tries Sarvam, then Groq. |
-| `POST /api/check` | Text in. Rules plus optional AI check. Returns risk, flags, summary. |
+| `POST /api/transcribe?lang=bn\|hi\|en` | Audio in (up to 4 MB), text and detected language out. Tries Sarvam key 1, Sarvam key 2, Groq Whisper key 1, key 2. |
+| `POST /api/check` | `{transcript, lang, answer?}` in. Rules plus the AI check chain. Returns risk, flags, summary and which model answered. |
 | `POST /api/alert` | Sends the Telegram message, with duplicate and hourly caps. |
 
 Built-in protection:
 
 - Rate limits per visitor; request size limits (16 KB JSON, 4 MB audio).
-- A AI spend cap that reserves the cost of requests in flight, a daily check cap, and a circuit breaker that pauses a failing service for 60 seconds.
+- The AI check: 3 seconds per model, 6 seconds for the whole chain, a daily check cap, and a circuit breaker per model and key that pauses a failing one for 60 seconds. A paid model (optional, off by default) also has a spend cap that reserves the cost of requests in flight.
 - The same breaker for each speech provider, with an 8-second timeout.
 - Alert de-duplication (45 seconds) and a global cap of 20 alerts per hour.
 - Strict Content-Security-Policy, path-traversal protection, no third-party scripts, fonts or trackers.
@@ -91,8 +92,9 @@ Hear → Check → Understand → Confirm → Act → Show is a general pattern 
 
 | Test | File |
 | --- | --- |
-| Rules on 40 fictional sentences (+ edge, noise and speed cases) | `test/rules.test.js`, `eval.js` |
-| Server routes, spend cap, breakers, alerts, limits, headers | `test/backend.test.js` |
+| Rules: unit tests, plus `npm run eval` on 5 sets — dev, held-out, 132 off-script lines in 5 languages, and a public Apache-2.0 Hinglish dataset (dev 180, blind 113; see `data/SOURCES.md`) | `test/rules.test.js`, `eval.js` |
+| Rules + live AI check on the same sets, paced for the free tier | `eval-llm.js` (`npm run eval:llm`) |
+| Server routes, the AI and speech fallback chains, breakers, alerts, limits, headers | `test/backend.test.js` |
 | Browser with a fake microphone (17 checks) | `scripts/qa.js` |
 | Browser edge cases: offline, denied mic, big text, 320 px screens, failing services (29 checks) | `scripts/qa-edge.js` |
 | Fuzzing, regex timing, load, hostile requests, alert flood | `scripts/stress.js` |

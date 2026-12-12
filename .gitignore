@@ -1,4 +1,13 @@
 .env
+# personal planning notes: they live outside this repo and must never be committed
+context.md
+checklist.md
+plan.md
+audit.md
+research.md
+mail.md
+extra/
+repomix-output.xml
 node_modules/
 clips/*
 !clips/PUT_YOUR_RECORDINGS_HERE.txt

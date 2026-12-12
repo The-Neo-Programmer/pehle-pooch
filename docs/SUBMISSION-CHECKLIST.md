@@ -59,7 +59,7 @@ Also open the repository link in a **private window** while signed out. You must
 
 ### A5. Fill in the repository page
 
-On the repository's main page, click the gear beside **About**: add the description "Voice scam shield for elders and their families, in Bengali and English" and a few topics: `voice`, `scam-prevention`, `india`, `bengali`, `hackathon`. If you deploy it, add the link under Website.
+On the repository's main page, click the gear beside **About**: add the description "Voice scam shield for elders and their families, in Bengali, Hindi and English" and a few topics: `voice`, `scam-prevention`, `india`, `bengali`, `hackathon`. If you deploy it, add the link under Website.
 
 ---
 
@@ -81,7 +81,7 @@ Follow `docs/DEMO-VIDEO.md`. When you finish, watch it once from start to end an
 The deck has to match the code, because the email says it is checked against the code. Before you attach it:
 
 - [ ] Every feature on the slides exists in this repository, or the slide clearly says "next".
-- [ ] The slides say the prototype covers Bengali and English only.
+- [ ] The slides say what the prototype covers: Bengali, Hindi and English (Hindi screens and Hindi voice replies are being added in v2).
 - [ ] Numbers on the slides have a source on the same slide or in the notes.
 - [ ] Export it (as PDF or PowerPoint, whichever the form asks for) and open the export to check it looks right.
 

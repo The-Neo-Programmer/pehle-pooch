@@ -16,7 +16,9 @@ Find your problem in the left column.
 | Telegram test alert does not arrive | Wrong token or chat id, or you never pressed **Start** on the bot | Redo [step 2d](SETUP.md#2d-telegram-family-alerts); check the token has no spaces; for groups keep the `-` in the chat id; restart the app |
 | Status chip says alerts are off even after editing `.env` | Settings are read only at start | Stop and start the app. With Docker use `docker compose up --build` |
 | "Family cannot be told" shown in the card | Alerts are off, you are offline, or the hourly cap was reached | Check the terminal line `Family alerts: on`; check the internet; the cap is 20 per hour (`ALERT_PER_HOUR`) |
-| AI chip shows the spend is at the budget | `BUDGET_USD` reached | The rules still work. Raise `BUDGET_USD` in `.env` and restart |
+| The Log says "AI skipped (daily_cap)" or "(cooldown)" | The day's check cap was reached, or every model in the chain failed recently (for example Groq's free limit of about 10 checks a minute per model) | The rules still work and never say "safe". Wait a minute, or add `GROQ_API_KEY_2` (from a different Groq account) or `GEMINI_API_KEY` as backups |
+| The Log shows the AI answered via a backup model | The first model was busy or over its free limit | Normal: the chain moved on. Nothing to do |
+| AI chip shows the spend is at the budget | Only with the optional paid model: `BUDGET_USD` reached | The free models and the rules still work. Raise `BUDGET_USD` in `.env` and restart |
 | A key line in `.env` seems ignored | Quotes, spaces or a leftover `__PLACEHOLDER__` | Format is `NAME=value`, one per line, no spaces around `=` |
 | The screen looks old after an update | The phone or browser cached the app | Reload twice, or clear site data. The service worker fetches the new version first when online |
 | `npm test` fails | Node is older than 20 | Run `node -v`. Install Node 20 or newer |
