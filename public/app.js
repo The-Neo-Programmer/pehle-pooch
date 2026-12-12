@@ -108,8 +108,8 @@
     if (opts.checking) v.append(h('p', { class: 'checking', text: t('checking') }));
     const actions = h('div', { class: 'actions' });
     if (key === 'ASK') {
-      [['ansMoney', ' taka pathate bolchhe'], ['ansOtp', ' OTP chaichhe'], ['ansApp', ' app install korte bolchhe']].forEach(([k, add]) =>
-        actions.append(h('button', { type: 'button', class: 'btn', text: t(k), onclick: () => answerAsk(add) })));
+      [['ansMoney', 'money'], ['ansOtp', 'otp'], ['ansApp', 'app']].forEach(([k, ans]) =>
+        actions.append(h('button', { type: 'button', class: 'btn', text: t(k), onclick: () => answerAsk(ans) })));
       actions.append(h('button', { type: 'button', class: 'btn', text: t('ansNone'), onclick: () => { renderVerdict('NONE_OF_THESE'); speak('NONE_OF_THESE'); } }));
     }
     if (key === 'HIGH' || key === 'UNSURE') {
@@ -213,11 +213,12 @@
     const entry = Object.assign({ time: new Date(), source, transcript: text, lang: state.lang, flags: [], alert: null }, extra || {});
     state.log.unshift(entry); renderLog();
     // Very short speech is usually noise, but a single alarming word such as "OTP" is still worth acting on.
-    if (wordCount(text) < 3 && source !== 'test' && R.analyze(text).flags.length === 0) { noSpeech(entry); return; }
+    if (wordCount(text) < 3 && source !== 'test' && !(extra && extra.answer) && R.analyze(text).flags.length === 0) { noSpeech(entry); return; }
     state.retries = 0; state.alertedRetry = false;
     clearStage(); setHeard(text);
     const t0 = performance.now();
-    const rules = R.analyze(text);
+    const answer = (extra && extra.answer) || null; // the elder's answer to the one question; never added to the transcript
+    const rules = R.analyze(text, answer);
     entry.rulesMs = Math.round(performance.now() - t0); entry.rulesRisk = rules.risk; entry.flags = rules.flags; entry.final = rules.risk;
     state.last = { text, rules };
     renderVerdict(rules.risk, { checking: rules.risk !== 'HIGH' && state.config.features.llm,
@@ -231,7 +232,7 @@
       renderLog(); return;
     }
     // Rules were not conclusive: ask the server (it adds the AI check, which can only raise the risk).
-    const r = state.config.features.llm ? await postJson('/api/check', { transcript: text, lang: state.lang }, 6000) : { ok: false };
+    const r = state.config.features.llm ? await postJson('/api/check', { transcript: text, lang: state.lang, answer }, 7500) : { ok: false };
     if (mySession !== state.session) return;
     let risk = rules.risk, scamType = rules.scamType, summary = 'Possible match: ' + (R.SCAM_LABELS[rules.scamType] || '') + '.';
     if (r.ok && r.body) {
@@ -251,7 +252,7 @@
     renderLog();
   }
 
-  function answerAsk(addition) { if (state.last) handleTranscript(state.last.text + addition, 'answer'); }
+  function answerAsk(answer) { if (state.last) handleTranscript(state.last.text, 'answer', { answer }); }
 
   async function noSpeech(entry) {
     state.retries += 1;
@@ -412,7 +413,7 @@
     state.log.forEach((e) => {
       const k = e.final || e.rulesRisk || 'RETRY';
       const bits = [e.source + (e.provider ? ' via ' + e.provider : ''), e.sttMs != null ? 'speech ' + e.sttMs + ' ms' : null, e.rulesMs != null ? 'rules ' + e.rulesMs + ' ms' : null,
-        e.llm ? (e.llm.used ? 'AI ' + e.llm.ms + ' ms' + (e.llm.ok ? '' : ' (' + e.llm.reason + ')') : 'AI skipped (' + e.llm.reason + ')') : null,
+        e.llm ? (e.llm.used ? 'AI ' + (e.llm.provider ? e.llm.provider.split(/[:/]/).pop() + ' ' : '') + e.llm.ms + ' ms' + (e.llm.ok ? '' : ' (' + e.llm.reason + ')') : 'AI skipped (' + e.llm.reason + ')') : null,
         e.alert ? 'family alert: ' + e.alert : null].filter(Boolean).join(' · ');
       ol.append(h('li', {}, [
         h('div', {}, [h('span', { class: 'pill ' + (RISK_CLASS[k] || 'retry'), text: k }), ' ', h('span', { class: 'meta', text: e.time.toLocaleTimeString() })]),

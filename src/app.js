@@ -26,6 +26,8 @@ const SECURITY_HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin',
 };
 
+const LANG = (v) => (v === 'en' || v === 'hi' ? v : 'bn');
+
 class HttpError extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
 
 function readBody(req, limit) {
@@ -54,7 +56,7 @@ async function readJson(req, limit = 16 * 1024) {
 }
 
 function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () => {} }) {
-  const llm = createLlm(config.anthropic, fetchFn, now);
+  const llm = createLlm(config.llm, fetchFn, now);
   const stt = createStt(config.stt, fetchFn);
   const alerts = createAlerts(config.telegram, fetchFn, now);
   const L = config.limits;
@@ -83,7 +85,7 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
 
     'GET /api/config': async (req, res) => send(res, 200, {
       version: require('../package.json').version,
-      features: { stt: stt.configured().length > 0, sttProviders: stt.configured(), llm: llm.enabled(), alerts: alerts.enabled() },
+      features: { stt: stt.configured().length > 0, sttProviders: stt.configured(), llm: llm.enabled(), llmProviders: llm.providers(), alerts: alerts.enabled() },
       people: config.people,
       budget: llm.status(),
       audio: audioFiles(),
@@ -94,13 +96,13 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
       const mime = req.headers['content-type'] || '';
       if (!isAudioMime(mime)) throw new HttpError(415, 'unsupported_media');
       const url = new URL(req.url, 'http://x');
-      const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'bn';
+      const lang = LANG(url.searchParams.get('lang'));
       const buf = await readBody(req, L.maxAudioBytes);
       if (buf.length < 800) throw new HttpError(400, 'audio_too_short');
       const r = await stt.transcribe(buf, mime, lang);
       if (r.reason === 'no_stt') return send(res, 501, { error: 'no_stt', fallback: 'browser' });
       if (!r.ok) return send(res, 502, { error: 'stt_failed' });
-      return send(res, 200, { transcript: r.transcript, provider: r.provider, ms: r.ms });
+      return send(res, 200, { transcript: r.transcript, language: r.language || null, provider: r.provider, ms: r.ms });
     },
 
     'POST /api/check': async (req, res) => {
@@ -108,15 +110,20 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
       const body = await readJson(req);
       const transcript = typeof body.transcript === 'string' ? body.transcript.trim().slice(0, 1000) : '';
       if (!transcript) throw new HttpError(400, 'empty_transcript');
-      const lang = body.lang === 'en' ? 'en' : 'bn';
-      const r = rules.analyze(transcript);
-      const skip = r.risk === 'HIGH' && !config.anthropic.runOnHigh;
+      const lang = LANG(body.lang);
+      // the elder's answer to "is the caller asking for money, an OTP or an app?" arrives as a field, never as text
+      const answer = rules.ANSWERS.includes(body.answer) ? body.answer : null;
+      const t0 = now();
+      const r = rules.analyze(transcript, answer);
+      const rulesMs = now() - t0;
+      const skip = r.risk === 'HIGH' && !config.llm.runOnHigh;
       const l = skip ? { used: false, reason: 'rules_already_high' } : await llm.check(transcript, r, lang);
       const f = combine(r, l);
-      const summary = l && l.ok && l.summary ? l.summary : `Possible match: ${rules.SCAM_LABELS[f.scamType] || rules.SCAM_LABELS.other}.`;
+      const summary = l && l.ok && l.summary ? l.summary
+        : f.scamType === 'none' ? 'No clear scam sign yet.' : `Possible match: ${rules.SCAM_LABELS[f.scamType] || rules.SCAM_LABELS.other}.`;
       return send(res, 200, {
-        risk: f.risk, rulesRisk: r.risk, llmRisk: f.llmRisk, flags: r.flags, scamType: f.scamType, summary,
-        llm: { used: Boolean(l.used), ok: Boolean(l.ok), reason: l.reason || null, ms: l.ms || 0, costUsd: l.costUsd || 0 },
+        risk: f.risk, rulesRisk: r.risk, llmRisk: f.llmRisk, flags: r.flags, scamType: f.scamType, summary, answer, rulesMs,
+        llm: { used: Boolean(l.used), ok: Boolean(l.ok), reason: l.reason || null, provider: l.provider || null, ms: l.ms || 0, costUsd: l.costUsd || 0 },
         spentUsd: llm.status().spentUsd,
       });
     },
