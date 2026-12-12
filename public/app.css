@@ -58,6 +58,8 @@ button, input, textarea { font: inherit; color: inherit; }
 .mic[disabled] .mic-disc { background: #C9D3D2; box-shadow: none; }
 .mic-label { margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--mor); text-align: center; }
 .privacy { margin: 0; font-size: 1rem; color: var(--ink-soft); text-align: center; }
+.msg-open { margin-top: 4px; justify-self: center; color: var(--mor); background: transparent; }
+.typebox-hint { margin: 0; font-size: 1rem; color: var(--ink-soft); }
 @keyframes listen { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
 /* guide: three plain steps and one example */

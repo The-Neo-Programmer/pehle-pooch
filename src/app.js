@@ -111,7 +111,7 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
     'POST /api/check': async (req, res) => {
       if (!limit.check(clientIp(req))) throw new HttpError(429, 'rate_limited');
       const body = await readJson(req);
-      const transcript = typeof body.transcript === 'string' ? body.transcript.trim().slice(0, 1000) : '';
+      const transcript = typeof body.transcript === 'string' ? body.transcript.trim().slice(0, 2000) : '';
       if (!transcript) throw new HttpError(400, 'empty_transcript');
       const lang = LANG(body.lang);
       // the elder's answer to "is the caller asking for money, an OTP or an app?" arrives as a field, never as text

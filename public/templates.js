@@ -117,6 +117,16 @@
       hi: 'अनजान कॉल करने वाले को आधार, पैन या बैंक की जानकारी मत दीजिए।',
       en: 'Do not give your Aadhaar, PAN or bank details to a caller you do not know.',
     },
+    WHY_LINK: {
+      bn: 'এই লিংকটা আসল ওয়েবসাইটের নয়। খুলবেন না, ওখানে টাকা দেবেন না বা কিছু লিখবেন না। সরকারি ওয়েবসাইটের শেষে থাকে .gov.in',
+      hi: 'यह लिंक असली वेबसाइट का नहीं है। इसे मत खोलिए, वहाँ पैसे मत भरिए और कुछ मत लिखिए। सरकारी वेबसाइट के आख़िर में .gov.in होता है।',
+      en: 'This link is not the real website. Do not open it, pay or type anything there. Government websites end in .gov.in',
+    },
+    WHY_FOREIGN: {
+      bn: 'এই কলটা ভারতের বাইরের নম্বর থেকে। পুলিশ, সিবিআই, ব্যাংক বা ট্রাই কখনো বিদেশি নম্বর থেকে ফোন করে না।',
+      hi: 'यह कॉल भारत के बाहर के नंबर से है। पुलिस, सीबीआई, बैंक या ट्राई कभी विदेशी नंबर से फ़ोन नहीं करते।',
+      en: 'This call is from a number outside India. Police, CBI, banks and TRAI never call from a foreign number.',
+    },
   };
 
   // scam type (from rules.SCAM_LABELS) -> reason line. "other" and "none" have no reason line on purpose.
@@ -129,6 +139,7 @@
     relative_in_trouble: 'WHY_RELATIVE', new_number_relative: 'WHY_RELATIVE',
     lottery_prize: 'WHY_PRIZE', parcel_customs: 'WHY_PARCEL', investment: 'WHY_INVEST', task_job: 'WHY_JOB',
     sextortion: 'WHY_BLACKMAIL', upi_receive: 'WHY_UPI', personal_details: 'WHY_DETAILS',
+    fake_link: 'WHY_LINK', foreign_official: 'WHY_FOREIGN',
   };
   const RELATIVE_TYPES = ['relative_in_trouble', 'new_number_relative'];
 
@@ -140,6 +151,13 @@
       hi: 'अभी एक नौ तीन शून्य पर फ़ोन कीजिए। फिर अपने बैंक को फ़ोन करके खाता और कार्ड बंद करवाइए। जितनी जल्दी फ़ोन करेंगे, पैसे रुकने की उम्मीद उतनी ज़्यादा।',
       en: 'Call one nine three zero now. Then call your bank and ask them to block your account and cards. The sooner you call, the better the chance to stop the money.',
     },
+  };
+
+  // Web endings said as words, so a recording never reads ".gov.in" as one blur.
+  SAY.WHY_LINK = {
+    bn: 'এই লিংকটা আসল ওয়েবসাইটের নয়। খুলবেন না, ওখানে টাকা দেবেন না বা কিছু লিখবেন না। সরকারি ওয়েবসাইটের শেষে থাকে ডট গভ ডট ইন।',
+    hi: 'यह लिंक असली वेबसाइट का नहीं है। इसे मत खोलिए, वहाँ पैसे मत भरिए और कुछ मत लिखिए। सरकारी वेबसाइट के आख़िर में डॉट गव डॉट इन होता है।',
+    en: 'This link is not the real website. Do not open it, pay or type anything there. Government websites end in dot gov dot in.',
   };
 
   function fill(text, vars) {

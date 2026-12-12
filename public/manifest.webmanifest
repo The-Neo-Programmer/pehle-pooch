@@ -9,6 +9,11 @@
   "lang": "bn",
   "background_color": "#F5B800",
   "theme_color": "#FFFFFF",
+  "share_target": {
+    "action": "/app/",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  },
   "icons": [
     {
       "src": "/icons/icon-192.png",

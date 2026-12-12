@@ -26,6 +26,7 @@
     <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
     <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5 9 3l1.6 4-1.8 1.3a11 11 0 0 0 6 6L16 12.5l4 1.6-.5 2.4a2.6 2.6 0 0 1-2.6 2.1A14 14 0 0 1 4.5 6.1 2.6 2.6 0 0 1 6.6 3.5z" fill="currentColor"/></symbol>
     <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4.5 5h15a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H10l-4.5 3.5v-3.5h-1a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
   </svg>
 
@@ -54,6 +55,7 @@
         </button>
         <p class="mic-label" id="mic-label"></p>
         <p class="privacy" id="privacy"></p>
+        <button type="button" class="btn btn-quiet msg-open" id="msg-open"><svg class="ico" aria-hidden="true"><use href="#i-msg"/></svg><span data-i18n="msgOpen"></span></button>
       </section>
 
       <section class="guide" id="guide" aria-label="How it works">
@@ -71,7 +73,8 @@
         <div class="verdict" id="verdict" hidden role="alert"></div>
         <form class="typebox" id="typebox" hidden>
           <label for="typed" id="typed-label" class="typebox-label"></label>
-          <textarea id="typed" rows="3" maxlength="600" autocomplete="off"></textarea>
+          <textarea id="typed" rows="3" maxlength="2000" autocomplete="off"></textarea>
+          <p class="typebox-hint" id="typed-hint" hidden data-i18n="msgHint"></p>
           <button type="submit" class="btn btn-primary" id="typed-send"></button>
         </form>
       </section>

@@ -4,7 +4,7 @@
 
 It never says anything is "safe". The most reassuring thing it can say about a call it cannot judge is: "I am not sure. Do not send money or share any OTP."
 
-Built for the Scaler × Wispr Flow hackathon "India Runs on Voice". Version 2.0.0-beta.4 (stage 3.5). Live at https://pehle-pooch.vercel.app (landing page) and https://pehle-pooch.vercel.app/app/ (the app).
+Built for the Scaler × Wispr Flow hackathon "India Runs on Voice". Version 2.0.0-beta.5 (v3.6). Live at https://pehle-pooch.vercel.app (landing page) and https://pehle-pooch.vercel.app/app/ (the app).
 
 ---
 
@@ -104,7 +104,7 @@ There is no "safe" level on purpose. More detail is in [`docs/ARCHITECTURE.md`](
 ## Tests
 
 ```bash
-npm test                                         # 51 tests: rules (5 languages), AI chain, spend cap, breakers, speech, alerts, limits, headers
+npm test                                         # 61 tests: rules (5 languages), AI chain, spend cap, breakers, speech, alerts, limits, headers
 npm run eval        # rules against all test sets: our 2 original sets, 132 off-script lines in 5 languages,
                     # and 293 Hinglish lines from a public dataset we did not write (one set never used for tuning)
 npm run eval:llm    # rules + the free AI check, with real Groq calls (paced for the free tier)
@@ -124,6 +124,7 @@ What the tests show, honestly (details and sources in [`data/SOURCES.md`](data/S
 | off-script v2 (en, hi, Hinglish, bn, Romanised bn) | builder, before v2 rules | 95 / 95 | 0 / 30 |
 | public Hinglish dataset, dev half | third party (Apache-2.0) | 85 / 90 | 0 / 90 |
 | public Hinglish dataset, **blind** half (never used for tuning) | third party | **89 / 100** | **0 / 13** |
+| shared messages and numbers (SMS/WhatsApp text, links, foreign callers; 5 languages) | builder, written before the v3.6 link rules | 35 / 35 | 0 / 22 |
 
 The free AI check then reads every case the rules do not mark HIGH. With it (`npm run eval:llm`, real Groq calls, 12 Dec): off-script 95/95 and 0/30; **blind half 97/100 and 0/13**, AI answer in 0.9 s typical (1.6 s at the 90th percentile). Of the 3 blind misses, 2 still got a "be careful" warning and 1 got the follow-up question. The v1 rules caught 4 of 20 off-script scams; v2 rules catch all of them. Treat these as phrase-coverage numbers until they are measured on real recordings.
 
@@ -191,6 +192,8 @@ Dockerfile, docker-compose.yml, .env.example
 ---
 
 ## Changelog
+
+**2.0.0-beta.5 (v3.6)** Messages and links. A "Got a message or link? Check it" box under the button, and on Android the installed app appears in WhatsApp's and Messages' **Share** menu: the shared text is answered from the copy of the app saved on the phone (it never crosses the network or reaches a server log) and wiped from the address bar at once. New offline checks in the rules: a bank, government or company name inside a web address that is not theirs (including near-misses such as `pasvahan` for `parivahan` and punycode); a government-type message (challan, pension, electricity, refund…) whose link is not an official site; short links (bit.ly…) and odd links (bare IP, cheap endings like .icu/.top/.xyz); a foreign number, or "international call", claiming to be police, a bank, TRAI or customs. Web addresses said aloud ("dot", डॉट, ডট) and Bengali/Devanagari digits are understood. Two new spoken reasons in bn/hi/en (fake link; foreign caller). A real bank OTP SMS ("Your OTP is 482913. Do not share it") no longer reads as a demand, while a caller saying "tell me the OTP, don't share it" still does. Landing copy now says "right after the call, or with the caller on hold" (a web page cannot hear a live call on the same Android phone). New test set `data/messages.json` (35 scam, 22 ordinary).
 
 **2.0.0-beta.4 (stage 3.5)** New look and brand. Turmeric yellow (the pause), deep peacock ink (the voice), vermilion only for Stop; the Anek typeface by Ek Type for Latin, Devanagari and Bengali, self-hosted. New logo: a speech bubble holding a double danda (॥), the Indic full stop. The landing page is rebuilt around a live "Try a made-up call" box that runs the app's own rules and plays the recorded voice. The app keeps every behaviour but gets a bigger, calmer main button and clearer verdict bands. Fixes after an outside design review: Bengali "Stop" now reads থামুন! (it read "Careful!"); the landing page states test results honestly (which set was used for tuning, rules alone vs rules + AI); the verdict word is now the biggest thing on screen, "Be careful" has its own striped band and warning icon, and "I already paid" moved away from the main button; input borders meet 3:1 contrast; the Bengali and Hindi fonts are cached for offline use; the empty QR square no longer shows when family pairing is off.
 

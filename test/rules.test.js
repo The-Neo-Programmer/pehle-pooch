@@ -180,3 +180,53 @@ test('rules: a spoken answer to the one question is understood in bn, hi and en'
     ['yes', null], ['haan', null], ['', null], ['notice', null]];
   for (const [text, want] of cases) assert.equal(R.parseAnswer(text), want, text);
 });
+
+// ---- v3.6: messages, links and phone numbers ----
+test('rules: messages.json (shared SMS/WhatsApp messages, 5 languages) scams are HIGH and ordinary messages are never HIGH', () => {
+  for (const c of load('messages.json')) {
+    const a = R.analyze(c.text);
+    if (c.label === 'scam') assert.equal(a.risk, 'HIGH', `${c.id} should be HIGH, got ${a.risk} ${a.flags}`);
+    if (c.label === 'ordinary') assert.notEqual(a.risk, 'HIGH', `${c.id} false alarm ${a.flags}`);
+  }
+});
+
+test('links: web addresses are found in messages, typed text and speech ("dot"), and dates or names are not', () => {
+  assert.deepEqual(R.findHosts('Pay here:https://echallan.pasvahan.icu/pay. (www.sbi-kyc.top)'), ['echallan.pasvahan.icu', 'sbi-kyc.top']);
+  assert.deepEqual(R.findHosts('pay at echallan dot pasvahan dot icu'), ['echallan.pasvahan.icu']);
+  assert.deepEqual(R.findHosts('लिंक है jeevan-pramaan डॉट xyz'), ['jeevan-pramaan.xyz']);
+  assert.deepEqual(R.findHosts('come at 9.30 p.m. to Mr. Sharma, e.g. bring Rs.500'), []);
+  assert.deepEqual(R.findHosts('http://103.45.67.89/uidai'), ['103.45.67.89']);
+});
+
+test('links: official sites are never flagged; copies of them are', () => {
+  for (const ok of ['https://echallan.parivahan.gov.in', 'https://www.onlinesbi.sbi', 'https://hdfc.bank.in/x', 'https://amazon.in/track', 'https://wbresults.nic.in', 'https://youtu.be/x'])
+    assert.deepEqual(R.analyze('Your bank KYC update, challan, refund: ' + ok).flags.filter((f) => ['LOOKALIKE_LINK', 'GOV_CLAIM_LINK', 'SHORT_LINK', 'ODD_LINK'].includes(f)), [], ok);
+  for (const bad of ['https://sbi.bank.in.verify-kyc.top', 'https://parivahan-gov.in.net', 'http://xn--amzon-9ra.com/pay', 'https://hdfc-rewardz.co'])
+    assert.ok(R.analyze('Your bank account reward: ' + bad).flags.includes('LOOKALIKE_LINK'), bad);
+});
+
+test('links: a short brand name in an unrelated address is not a lookalike', () => {
+  assert.ok(!R.analyze('our trip photos are on axis-tours.com').flags.includes('LOOKALIKE_LINK'));
+  assert.ok(!R.analyze('read this article at lesbianhistory.org').flags.includes('LOOKALIKE_LINK'));
+});
+
+test('numbers: a foreign caller claiming to be police, a bank or TRAI is HIGH; family abroad and prices are not', () => {
+  for (const s of ['call from +92 3001234567, says he is CBI', 'plus 880 number, says it is my bank', '+৮৮০ নম্বর থেকে ফোন, বলছে পুলিশ', '+84 से फोन आया, पुलिस बोल रहा है', 'international call, man from customs'])
+    assert.equal(R.analyze(s).risk, 'HIGH', s);
+  for (const s of ['my son called from +1 415 555 0134 for my birthday', 'bank says the bill plus 18 percent GST', 'you got +500 reward points from the bank', 'my bank called from +91 98765 43210'])
+    assert.ok(!R.analyze(s).flags.includes('FOREIGN_OFFICIAL'), s);
+});
+
+test('rules: a real bank OTP SMS is not a demand, but a caller asking for the OTP still is', () => {
+  assert.notEqual(R.analyze('Your OTP for login is 482913. Do not share it with anyone. - SBI').risk, 'HIGH');
+  assert.equal(R.analyze('He says tell me the OTP and do not share it with anyone else').risk, 'HIGH');
+  assert.equal(R.analyze('Bank wala bol raha hai OTP batao, kisi ko mat batana').risk, 'HIGH');
+});
+
+test('links: hostile input stays fast', () => {
+  for (const s of ['a.'.repeat(50000), ('x'.repeat(250) + '.').repeat(300), 'http://' + 'a-'.repeat(50000), '+9'.repeat(40000), 'plus 1 '.repeat(20000)]) {
+    const t0 = process.hrtime.bigint();
+    R.analyze(s);
+    assert.ok(Number(process.hrtime.bigint() - t0) / 1e6 < 250, 'too slow');
+  }
+});

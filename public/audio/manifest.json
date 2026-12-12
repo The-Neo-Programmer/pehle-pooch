@@ -23,6 +23,8 @@
   "bn/WHY_BLACKMAIL.mp3",
   "bn/WHY_UPI.mp3",
   "bn/WHY_DETAILS.mp3",
+  "bn/WHY_LINK.mp3",
+  "bn/WHY_FOREIGN.mp3",
   "hi/HIGH.mp3",
   "hi/UNSURE.mp3",
   "hi/ASK.mp3",
@@ -43,6 +45,8 @@
   "hi/WHY_BLACKMAIL.mp3",
   "hi/WHY_UPI.mp3",
   "hi/WHY_DETAILS.mp3",
+  "hi/WHY_LINK.mp3",
+  "hi/WHY_FOREIGN.mp3",
   "en/HIGH.mp3",
   "en/UNSURE.mp3",
   "en/ASK.mp3",
@@ -62,7 +66,9 @@
   "en/WHY_JOB.mp3",
   "en/WHY_BLACKMAIL.mp3",
   "en/WHY_UPI.mp3",
-  "en/WHY_DETAILS.mp3"
+  "en/WHY_DETAILS.mp3",
+  "en/WHY_LINK.mp3",
+  "en/WHY_FOREIGN.mp3"
  ],
  "text": {
   "hi/HIGH.mp3": "e8dca6d644a6",
@@ -124,6 +130,12 @@
   "en/WHY_JOB.mp3": "2c6c8e665808",
   "en/WHY_BLACKMAIL.mp3": "e7f3e8ef82d9",
   "en/WHY_UPI.mp3": "130cc46f365f",
-  "en/WHY_DETAILS.mp3": "10b5d9cdb19d"
+  "en/WHY_DETAILS.mp3": "10b5d9cdb19d",
+  "bn/WHY_LINK.mp3": "bfc06aa48c3b",
+  "bn/WHY_FOREIGN.mp3": "04b7225c22ba",
+  "hi/WHY_LINK.mp3": "e39b18ac685c",
+  "hi/WHY_FOREIGN.mp3": "ff5e785c5ea8",
+  "en/WHY_LINK.mp3": "a1e592a20ad1",
+  "en/WHY_FOREIGN.mp3": "a60c170b1748"
  }
 }
