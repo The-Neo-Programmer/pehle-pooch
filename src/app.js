@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '..');
 const PUBLIC = path.join(ROOT, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' };
+  '.png': 'image/png', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 const SHARED = {
   '/rules.js': fs.existsSync(path.join(PUBLIC, 'rules.js')) ? path.join(PUBLIC, 'rules.js') : path.join(ROOT, 'src/rules.js'),
   '/templates.js': fs.existsSync(path.join(PUBLIC, 'templates.js')) ? path.join(PUBLIC, 'templates.js') : path.join(ROOT, 'src/templates.js'),
@@ -164,7 +164,7 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
     fs.readFile(file, (err, data) => {
       if (err) return send(res, 404, { error: 'not_found' });
       const ext = path.extname(file).toLowerCase();
-      const cache = ['.png', '.svg', '.mp3', '.wav', '.ico'].includes(ext) ? 'public, max-age=86400' : 'no-cache';
+      const cache = ['.png', '.svg', '.mp3', '.wav', '.ico', '.woff2'].includes(ext) ? 'public, max-age=86400' : 'no-cache';
       res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cache, ...headers });
       res.end(data);
     });

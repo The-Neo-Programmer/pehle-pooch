@@ -1,10 +1,10 @@
 # Pehle Pooch ("Ask First")
 
-**A voice scam shield for elders and their families.** When a stranger on the phone claims to be the police, the CBI or a bank, and demands money or an OTP, an older person can press one big button and say, in Bengali or English, what the caller wants. Within seconds the app answers with a fixed, human-reviewed reply ("This matches a known scam. Hang up. Do not send any money.") and tells a family member.
+**A voice scam shield for elders and their families.** When a stranger on the phone claims to be the police, the CBI or a bank, and demands money or an OTP, an older person can press one big button and say, in Bengali, Hindi or English (or a mix), what the caller wants. Within seconds the app answers out loud with a fixed, human-reviewed reply ("This matches a known scam. Hang up. Do not send any money."), says why, and tells the family on Telegram.
 
 It never says anything is "safe". The most reassuring thing it can say about a call it cannot judge is: "I am not sure. Do not send money or share any OTP."
 
-Built for the Scaler × Wispr Flow hackathon "India Runs on Voice". Version 1.2.0.
+Built for the Scaler × Wispr Flow hackathon "India Runs on Voice". Version 2.0.0-beta.4 (stage 3.5). Live at https://pehle-pooch.vercel.app (landing page) and https://pehle-pooch.vercel.app/app/ (the app).
 
 ---
 
@@ -136,7 +136,7 @@ The free AI check then reads every case the rules do not mark HIGH. With it (`np
 - The transcript is treated as untrusted. The model is told to ignore instructions inside it, and it cannot change what the elder hears anyway.
 - **No audio is stored.** It is held in memory for one request and sent to the speech service. Transcripts are not written to disk or to the server log. The Log tab lives in the browser tab only.
 - Alerts exclude the transcript. They carry the elder's name, the level, a one-line description and the time.
-- Rate limits per visitor, request size limits, a daily cap and a spend cap on the model, strict Content-Security-Policy, no third-party scripts or fonts.
+- Rate limits per visitor, request size limits, a daily cap and a spend cap on the model, strict Content-Security-Policy, nothing loaded from other sites (the typeface is served from this site).
 - Circuit breakers stop a failing speech or AI service from slowing every check, and a global hourly cap stops anyone flooding a family's chat with alerts.
 
 ---
@@ -165,7 +165,8 @@ Any host that runs Node or Docker works. The `Dockerfile` runs as a non-root use
 ```
 server.js            starts the server and prints which features are on
 src/                 rules, templates, AI check, speech, alerts, config, limits, routes
-public/              landing page (index.html, landing.css/js), the app in public/app/ (served at /app/), CSS, JS, QR maker, icons, service worker, manifest
+public/              landing page (index.html, landing.css/js), the app in public/app/ (served at /app/), brand.css (colours, type),
+                     fonts/ (Anek, self-hosted), icons/ (logo and app icons), QR maker, service worker, manifest
 data/                test sets: builder-written (dev, held-out, off-script) and a public Hinglish dataset (see data/SOURCES.md)
 test/                54 automated tests
 public/audio/        60 voice clips (20 lines x bn/hi/en, Sarvam Bulbul, recorded once) + manifest.json
@@ -190,6 +191,8 @@ Dockerfile, docker-compose.yml, .env.example
 ---
 
 ## Changelog
+
+**2.0.0-beta.4 (stage 3.5)** New look and brand. Turmeric yellow (the pause), deep peacock ink (the voice), vermilion only for Stop; the Anek typeface by Ek Type for Latin, Devanagari and Bengali, self-hosted. New logo: a speech bubble holding a double danda (॥), the Indic full stop. The landing page is rebuilt around a live "Try a made-up call" box that runs the app's own rules and plays the recorded voice. The app keeps every behaviour but gets a bigger, calmer main button and clearer verdict bands. Fixes after an outside design review: Bengali "Stop" now reads থামুন! (it read "Careful!"); the landing page states test results honestly (which set was used for tuning, rules alone vs rules + AI); the verdict word is now the biggest thing on screen, "Be careful" has its own striped band and warning icon, and "I already paid" moved away from the main button; input borders meet 3:1 contrast; the Bengali and Hindi fonts are cached for offline use; the empty QR square no longer shows when family pairing is off.
 
 **2.0.0-beta.3 (v2 stage 3)** Landing page at `/`; the app moves to `/app/` (installed apps from before are sent there). Family pairing by QR code: the family member scans, presses Start in Telegram, and is connected, with no database (signed tokens kept on the elder's phone). Alerts go to up to three paired family members, say why it looks like a scam, and end with "Call Dida now". The Family tab lists who is connected and the last 20 alerts sent from this phone. QR codes are drawn in the page (no outside service). Vercel region set to Mumbai (`bom1`).
 
