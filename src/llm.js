@@ -89,7 +89,7 @@ function createLlm(cfg, fetchFn = fetch, now = Date.now) {
     const fail = () => { p.failures++; if (p.failures >= (cfg.breakerAfter || 3)) { p.pausedUntil = now() + (cfg.breakerSeconds || 60) * 1000; p.failures = 0; } };
     const k = KINDS[p.kind];
     const q = k.request(p, transcript, rulesResult, lang);
-    const timeout = Math.max(500, Math.min(cfg.timeoutMs, deadline - now()));
+    const timeout = Math.min(cfg.timeoutMs, deadline - now());
     state.calls++; state.inflight++;
     try {
       const res = await fetchFn(q.url, { method: 'POST', headers: q.headers, body: JSON.stringify(q.body), signal: AbortSignal.timeout(timeout) });
@@ -119,7 +119,7 @@ function createLlm(cfg, fetchFn = fetch, now = Date.now) {
       if (now() < p.pausedUntil) continue;
       // paid providers keep a hard spend cap; calls still in flight count at a typical cost
       if (paid(p) && state.spentUsd + (state.inflight + 1) * 0.0004 >= cfg.budgetUsd) { last = last || { ok: false, reason: 'budget' }; continue; }
-      if (now() >= deadline) break;
+      if (deadline - now() < 500) break; // not enough time left for a useful answer
       if (tried === 0) state.dayCalls++;
       tried++;
       const r = await callOne(p, transcript, rulesResult, lang, deadline);

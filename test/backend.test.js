@@ -390,3 +390,10 @@ test('speech: second Sarvam key is tried before Groq, and second Groq key before
     const groqCall = s.calls.find((c) => c.url.includes('groq')); assert.equal(groqCall.opts.body.get('language'), 'hi');
   } finally { await s.close(); }
 });
+
+test('config: an order written before second keys existed still uses them', () => {
+  const { loadConfig } = require('../src/config');
+  const c = loadConfig({ STT_ORDER: 'sarvam,groq', LLM_PROVIDERS: 'groq', SARVAM_API_KEY: 'a', SARVAM_API_KEY_2: 'b', GROQ_API_KEY: 'c', GROQ_API_KEY_2: 'd' }, null);
+  assert.deepEqual(c.stt.order, ['sarvam', 'sarvam2', 'groq', 'groq2']);
+  assert.deepEqual(c.llm.providers.map((p) => p.label), ['groq', 'groq', 'groq2', 'groq2']);
+});

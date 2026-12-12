@@ -36,6 +36,9 @@ const V = {
   ask: 'ask|want|wants|demand|need|tell|told|share|give|read out|bata|बता|maang|मांग|chah|चाहि|pooch|पूछ|de do|दे दो|dedo|' +
        'chai|চাই|জানতে|দিতে|বলতে|dite|bolte|bolo|बोलो',
   video: 'video|vid|वीडियो|ভিডিও|photo|फोटो|ছবি',
+  // narrower: someone actively asking for it now (no told/need, which ordinary news uses)
+  demand: 'ask|asked|asking|wants?|demand|share|give|read out|tell (him|her|them|me)|bata(o|iye|na)|बताओ|बताइए|बताने|maang|मांग|' +
+          'de do|दे दो|dedo|chai|চাই|জানতে|দিতে|বলতে|dite|bolte',
 };
 
 // Each flag: weight and a list of patterns. A pattern is a regex source string,
@@ -66,7 +69,7 @@ const FLAGS = {
             'dedo|de do|दे दो|maang|मांग|দিন|din\\b'] }] },
   CARD_DETAILS: { w: 3, any: [
     '\\bcvv\\b', 'সিভিভি', 'सीवीवी', 'expiry date', 'card (ka |er )?number', 'कार्ड (का )?नंबर', 'কার্ডের নম্বর', 'কার্ড নম্বর',
-    { all: ['card|कार्ड|কার্ড', '\\bpin\\b|पिन|পিন|expiry|एक्सपायरी', V.ask] }] },
+    { all: ['card|कार्ड|কার্ড', '\\bpin\\b|पिन|পিন|expiry|एक्सपायरी', V.demand] }] },
   APK: { w: 3, any: [
     '\\bapk\\b', 'एपीके', 'এপিকে', '\\.apk', 'wedding (card|invitation) (file|app)', 'शादी का कार्ड .*(फाइल|ऐप)'] },
   SEXTORTION: { w: 3, any: [
@@ -105,7 +108,7 @@ const FLAGS = {
   // ---- medium (w2): context and pressure ----
   AUTHORITY: { w: 2, any: [
     '\\bcbi\\b', 'police', 'cyber cell', 'cyber crime', 'cybercrime', '\\brbi\\b', 'customs?\\b', 'narcotics', '\\bncb\\b',
-    'arrest', 'warrant', 'court', 'judge', 'inspector', 'income tax', 'enforcement directorate', '\\bed officer',
+    'arrest', 'warrant', '\\bcourts?\\b', '\\bjudge\\b', 'inspector', 'income tax', 'enforcement directorate', '\\bed officer',
     'ইনকাম ট্যাক্স', 'আয়কর', 'সিবিআই', 'পুলিশ', 'আরবিআই', 'কাস্টমস', 'গ্রেপ্তার', 'গ্রেফতার', 'ওয়ারেন্ট', 'থানা', 'সাইবার ক্রাইম', 'আদালত',
     'puliś', 'pulish', 'thana', 'greftar', 'grepttar', 'giraftar',
     'सीबीआई', 'पुलिस', 'आरबीआई', 'कस्टम', 'गिरफ्तार', 'वारंट', 'थाना', 'थाने', 'साइबर क्राइम', 'साइबर सेल', 'कोर्ट', 'अदालत', 'इंस्पेक्टर',
@@ -153,7 +156,7 @@ const FLAGS = {
     'प्रोसेसिंग फीस', 'processing fees?', 'फीस भरो', 'fee bharo', 'ফি জমা', 'জরিমানা', 'jorimana', 'जुर्माना', 'jurmana', 'fine (to|now)'] },
   PERSONAL_INFO: { w: 2, any: [
     { all: ['date of birth|address|aadhaa?r number|pan number|account details|bank details|pension details|' +
-            'जन्मतिथि|जन्म तिथि|पता|आधार नंबर|खाते की जानकारी|details|জন্মতারিখ|ঠিকানা|আধার নম্বর|অ্যাকাউন্টের তথ্য',
+            'जन्मतिथि|जन्म तिथि|घर का पता|पता (बताओ|बताइए|पूछ|मांग)|आधार नंबर|खाते की जानकारी|details|জন্মতারিখ|ঠিকানা|আধার নম্বর|অ্যাকাউন্টের তথ্য',
             V.ask + '|verify|asking|पूछ'] }] },
 
   // ---- weak (w1): pressure or money words that are common in ordinary life too ----
@@ -176,7 +179,7 @@ const FLAGS = {
 
 // Phrases that turn a warning word into advice ("never share your OTP") or a report about
 // someone else ("I saw a news story about digital arrest"). They only soften, never hide, a demand.
-const ADVICE = [re('(never|dont|do not|not)( to)? (share|tell|give)'), re('(ओटीपी|otp|कोड|code) (कभी )?(मत|ना|न) (बताना|बताओ|बताएं|देना|दो)'),
+const ADVICE = [re('(never|dont|do not|not)( to)? (share|tell|give) (my |your |the |any |an )?(otp|code|pin|password)'), re('(ओटीपी|otp|कोड|code) (कभी )?(मत|ना|न) (बताना|बताओ|बताएं|देना|दो)'),
   re('কখনো .*(দেবেন না|বলবেন না)'), re('(ওটিপি|otp) (কাউকে )?(দেবেন|বলবেন) না'), re('kabhi .*mat (batana|dena)'),
   re('(otp|ओटीपी|code|कोड).{0,24}(mat|मत) (do|dena|batana|batao|दो|देना|बताना|बताओ)')];
 const NEWS = re('\\bnews\\b|\\btv\\b|khabar|खबर|সংবাদ|খবর|heard about|read about|\\bstory\\b|article|awareness');

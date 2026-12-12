@@ -98,7 +98,7 @@ There is no "safe" level on purpose. More detail is in [`docs/ARCHITECTURE.md`](
 ## Tests
 
 ```bash
-npm test                                         # 45 tests: rules (5 languages), AI chain, spend cap, breakers, speech, alerts, limits, headers
+npm test                                         # 47 tests: rules (5 languages), AI chain, spend cap, breakers, speech, alerts, limits, headers
 npm run eval        # rules against all test sets: our 2 original sets, 132 off-script lines in 5 languages,
                     # and 293 Hinglish lines from a public dataset we did not write (one set never used for tuning)
 npm run eval:llm    # rules + the free AI check, with real Groq calls (paced for the free tier)
@@ -160,7 +160,7 @@ server.js            starts the server and prints which features are on
 src/                 rules, templates, AI check, speech, alerts, config, limits, routes
 public/              the app (HTML, CSS, JS, icons, service worker, manifest)
 data/                test sets: builder-written (dev, held-out, off-script) and a public Hinglish dataset (see data/SOURCES.md)
-test/                45 automated tests
+test/                47 automated tests
 scripts/             browser QA, stress test, optional TTS pre-render, build-shared (copies src/rules.js and templates.js to public/)
 eval.js, eval-llm.js  rules-only and rules + AI evaluation
 bakeoff/             compares Sarvam and Groq on recorded clips

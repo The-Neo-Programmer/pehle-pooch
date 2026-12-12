@@ -144,3 +144,12 @@ test('shared files: public/ copies are byte-identical to src/ (run npm run build
     assert.ok(fs.readFileSync(`${root}/${from}`).equals(fs.readFileSync(`${root}/${to}`)), `${to} is out of date`);
   }
 });
+
+test('rules: review regressions (12 Dec) - ordinary news stays below HIGH, real demands stay HIGH', () => {
+  assert.notEqual(R.analyze('बेटे ने बताया कि उसे पता नहीं, कल पैसे भेज देगा').risk, 'HIGH');      // पता = "know"
+  assert.notEqual(R.analyze('The bank told me my new card PIN will come by post').risk, 'HIGH');
+  assert.equal(R.analyze('He says do not share this with anyone else, share the OTP with me').risk, 'HIGH');
+  assert.equal(R.analyze('We sat in the courtyard and talked').risk, 'ASK');
+  assert.equal(R.analyze('He wants my card PIN right now').risk, 'HIGH');
+  assert.equal(R.analyze('एक आदमी मेरे घर का पता पूछ रहा है').risk === 'ASK', false);
+});

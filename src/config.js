@@ -26,13 +26,15 @@ const num = (env, key, fallback) => {
 };
 
 const list = (v) => v.split(',').map((s) => s.trim()).filter(Boolean);
+// An order written before second keys existed (e.g. STT_ORDER=sarvam,groq) still gets them: 'x2' goes right after 'x'.
+const withSecondKeys = (order) => order.flatMap((n) => (['sarvam', 'groq'].includes(n) && !order.includes(n + '2') ? [n, n + '2'] : [n]));
 const GROQ_CHAT = 'https://api.groq.com/openai/v1/chat/completions';
 const GEMINI_CHAT = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
 
 // LLM chain, tried in order until one answers; after the last one the rules decide alone.
 // Default: Anthropic (only if a key is set; paid) -> Groq key 1 -> Groq key 2 -> Google Gemini (all free tiers).
 function buildLlm(env) {
-  const order = list(pick(env, 'LLM_PROVIDERS', 'anthropic,groq,groq2,gemini'));
+  const order = withSecondKeys(list(pick(env, 'LLM_PROVIDERS', 'anthropic,groq,groq2,gemini')));
   const groqModels = list(pick(env, 'GROQ_LLM_MODELS', 'openai/gpt-oss-120b,qwen/qwen3.8-27b'));
   const groq = (label, key) => groqModels.map((model) => ({ kind: 'openai', label, url: GROQ_CHAT, key, model, jsonMode: true,
     reasoningEffort: /gpt-oss/.test(model) ? 'low' : '', inUsdPerM: 0, outUsdPerM: 0 })); // free tier: no spend
@@ -72,7 +74,7 @@ const groqSttCfg = (env, key) => ({ key, model: pick(env, 'GROQ_STT_MODEL', 'whi
 function loadConfig(processEnv = process.env, envFile = '.env') {
   let env = { ...processEnv };
   if (envFile && fs.existsSync(envFile)) env = { ...parseEnvFile(fs.readFileSync(envFile, 'utf8')), ...processEnv };
-  const sttOrder = list(pick(env, 'STT_ORDER', 'sarvam,sarvam2,groq,groq2'));
+  const sttOrder = withSecondKeys(list(pick(env, 'STT_ORDER', 'sarvam,sarvam2,groq,groq2')));
   return {
     port: num(env, 'PORT', 8787),
     host: pick(env, 'HOST', '0.0.0.0'),
