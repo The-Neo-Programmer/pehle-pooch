@@ -4,7 +4,7 @@
 
 It never says anything is "safe". The most reassuring thing it can say about a call it cannot judge is: "I am not sure. Do not send money or share any OTP."
 
-Built for the Scaler × Wispr Flow hackathon "India Runs on Voice". Version 2.0.0-beta.8 (v3.8.1). Live at https://pehle-poocho.vercel.app (landing page), https://pehle-poocho.vercel.app/app/ (the app) and https://pehle-poocho.vercel.app/abhyas/ (a practice call, linked from the landing page).
+Built for the Scaler × Wispr Flow hackathon "India Runs on Voice". Version 2.0.0-beta.8 (v3.8.1). Live at https://poocho-pehle.vercel.app (landing page), https://poocho-pehle.vercel.app/app/ (the app) and https://poocho-pehle.vercel.app/abhyas/ (a practice call, linked from the landing page).
 
 ---
 
