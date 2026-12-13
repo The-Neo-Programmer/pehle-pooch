@@ -466,10 +466,14 @@ test('family roles: the first person is the protected one; the list goes to ever
     assert.ok(!sent.some((m) => String(m.chat_id) === '999'), 'a forged token is ignored');
     // with a known host, each person also gets a link that shows the family (names only, in the # part) and who they are
     sent.length = 0;
-    await fetch(s.base + '/api/pair/roster', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-host': 'pehle-poocho.vercel.app' }, body: JSON.stringify({ family: [{ token: sonia, name: 'Sonia' }, { token: anurag, name: 'Anurag' }] }) });
-    const link = (m) => JSON.parse(Buffer.from(m.entities[0].url.match(/^https:\/\/pehle-poocho\.vercel\.app\/app\/#fam=([\w-]+)$/)[1], 'base64url').toString());
+    await fetch(s.base + '/api/pair/roster', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-host': 'poocho-pehle.vercel.app' }, body: JSON.stringify({ family: [{ token: sonia, name: 'Sonia' }, { token: anurag, name: 'Anurag' }] }) });
+    const link = (m) => JSON.parse(Buffer.from(m.entities[0].url.match(/^https:\/\/poocho-pehle\.vercel\.app\/app\/#fam=([\w-]+)$/)[1], 'base64url').toString());
     assert.deepEqual(link(sent.find((m) => m.chat_id === '501')), { v: 1, m: ['Sonia', 'Anurag'], me: 1 });
     assert.deepEqual(link(sent.find((m) => m.chat_id === '502')), { v: 1, m: ['Sonia', 'Anurag'], me: 0 });
+    // the old address still gets a link (earlier messages and the submission point there)
+    sent.length = 0;
+    await fetch(s.base + '/api/pair/roster', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-host': 'pehle-pooch.vercel.app' }, body: JSON.stringify({ family: [sonia, anurag] }) });
+    assert.ok(sent.every((m) => m.entities && m.entities[0].url.startsWith('https://pehle-pooch.vercel.app/app/#fam=')));
     // a forged host never becomes a link
     sent.length = 0;
     await fetch(s.base + '/api/pair/roster', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-host': 'evil.example' }, body: JSON.stringify({ family: [sonia, anurag] }) });
