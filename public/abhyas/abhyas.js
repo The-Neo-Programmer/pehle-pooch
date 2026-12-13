@@ -21,7 +21,7 @@
       police: '“পুলিশ” ফোন করছে', policeSub: 'গ্রেফতারের ভয় দেখায়, টাকা চায়', bank: '“ব্যাংক” ফোন করছে', bankSub: 'অ্যাকাউন্ট বন্ধের কথা বলে, কোড চায়',
       privacy: 'কিছু রাখা হয় না, পরিবারকেও কিছু পাঠানো হয় না।', callerPolice: 'নকল “ইন্সপেক্টর শর্মা”', callerBank: 'নকল “ব্যাংক”',
       ringing: 'ফোন বাজছে…', speaking: 'কথা বলছে…', yourTurn: 'এবার আপনার উত্তর', listening: 'শুনছি… বলা শেষ হলে চুপ করুন', working: 'বুঝে নিচ্ছি…',
-      speak: 'বলে উত্তর দিন', orTap: 'অথবা একটা বেছে নিন:', tapRefuse: 'না, ফোন কেটে দেব', tapVerify: 'আমি নিজেই ব্যাংকে / থানায় ফোন করব', tapGive: 'ঠিক আছে, বলে দিচ্ছি',
+      speak: 'বলে উত্তর দিন', orTap: 'অথবা একটা বেছে নিন:',
       stop: 'অভ্যাস বন্ধ করুন', again: 'আবার চেষ্টা করুন', other: 'অন্য কলটা অভ্যাস করুন', home: 'মূল পাতায় ফিরুন', you: 'আপনি বললেন:',
       score: '3-এর মধ্যে {n} ধাপ ঠিক', remember: 'মনে রাখার কথা:', slow: 'ধীরে শুনুন', turn: 'ধাপ {n} / 3', micFail: 'মাইক চালু হল না। নিচের একটা উত্তর বেছে নিন।', sttFail: 'শুনতে পেলাম না। আবার বলুন, বা একটা বেছে নিন।',
     },
@@ -30,7 +30,7 @@
       police: '“पुलिस” का फ़ोन', policeSub: 'गिरफ़्तारी का डर, पैसे की माँग', bank: '“बैंक” का फ़ोन', bankSub: 'खाता बंद होने की बात, कोड की माँग',
       privacy: 'कुछ भी सेव नहीं होता, परिवार को भी कुछ नहीं भेजा जाता।', callerPolice: 'नकली “इंस्पेक्टर शर्मा”', callerBank: 'नकली “बैंक”',
       ringing: 'फ़ोन बज रहा है…', speaking: 'बोल रहा है…', yourTurn: 'अब आपका जवाब', listening: 'सुन रहे हैं… बोलकर रुक जाइए', working: 'समझ रहे हैं…',
-      speak: 'बोलकर जवाब दीजिए', orTap: 'या एक चुनिए:', tapRefuse: 'नहीं, फ़ोन काट दूँगा', tapVerify: 'मैं ख़ुद बैंक / थाने को फ़ोन करूँगा', tapGive: 'ठीक है, बता देता हूँ',
+      speak: 'बोलकर जवाब दीजिए', orTap: 'या एक चुनिए:',
       stop: 'अभ्यास बंद कीजिए', again: 'फिर से कोशिश कीजिए', other: 'दूसरी कॉल का अभ्यास कीजिए', home: 'मुख्य पेज पर जाइए', you: 'आपने कहा:',
       score: '3 में से {n} क़दम सही', remember: 'याद रखने की बात:', slow: 'धीरे सुनिए', turn: 'क़दम {n} / 3', micFail: 'माइक चालू नहीं हुआ। नीचे से एक जवाब चुनिए।', sttFail: 'सुनाई नहीं दिया। फिर से बोलिए, या एक चुनिए।',
     },
@@ -39,7 +39,7 @@
       police: 'A “police officer” calls', policeSub: 'Threatens arrest, asks for money', bank: 'Your “bank” calls', bankSub: 'Says your account will close, asks for a code',
       privacy: 'Nothing is saved, and nothing is sent to your family.', callerPolice: 'Pretend “Inspector Sharma”', callerBank: 'Pretend “bank”',
       ringing: 'Ringing…', speaking: 'Speaking…', yourTurn: 'Your answer', listening: 'Listening… stop talking when you are done', working: 'Understanding…',
-      speak: 'Answer by speaking', orTap: 'Or pick one:', tapRefuse: 'No, I will hang up', tapVerify: 'I will call the bank / police myself', tapGive: 'Okay, I will tell you',
+      speak: 'Answer by speaking', orTap: 'Or pick one:',
       stop: 'Stop practice', again: 'Try again', other: 'Practise the other call', home: 'Back to the main page', you: 'You said:',
       score: '{n} of 3 steps right', remember: 'Remember:', slow: 'Hear it slowly', turn: 'Step {n} of 3', micFail: 'The microphone did not start. Pick an answer below.', sttFail: 'I did not hear that. Say it again, or pick one.',
     },
@@ -57,6 +57,7 @@
     $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); el.lang = state.lang; });
     $$('.seg-btn[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang)));
     $('#answer-mic-label').textContent = t('speak');
+    setTaps();
   }
 
   // ---------- sound: ring tone, recorded lines (device voice as a fallback) ----------
@@ -125,6 +126,13 @@
   const show = (id, on) => { $(id).hidden = !on; };
   function setCaller(stateKey) { $('#caller-state').textContent = stateKey ? t(stateKey) : ''; $('.caller').dataset.state = stateKey || ''; }
   function setTurns() { $('#turns').textContent = t('turn', state.turn + 1); }
+  // three answers written for this caller line, in a different order at each step
+  function setTaps() {
+    if (!state.scenario) return;
+    const key = T.SCENARIOS[state.scenario].turns[Math.min(state.turn, 2)];
+    const texts = T.TAPS[key][state.lang], order = T.TAP_ORDER[Math.min(state.turn, 2)], box = $('.answer-taps');
+    order.forEach((i) => { const b = box.querySelector('[data-answer="' + T.TAP_KINDS[i] + '"]'); b.textContent = texts[i]; b.lang = state.lang; box.append(b); });
+  }
   function h(tag, attrs, kids) {
     const el = document.createElement(tag);
     Object.entries(attrs || {}).forEach(([k, v]) => { if (k === 'text') el.textContent = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); });
@@ -161,7 +169,7 @@
     void said.offsetWidth; said.classList.add('swap'); // replay the entrance for each new line
     const ok = await say([key]);
     if (!ok || run !== state.run) return;
-    setCaller('yourTurn'); show('#answer', true);
+    setCaller('yourTurn'); setTaps(); show('#answer', true);
     $('#answer-mic').focus({ preventScroll: true });
   }
 
@@ -180,7 +188,7 @@
     }
     if (kind === 'UNCLEAR') { // the same caller line again, after the hint
       const ok = await say([coachKey]); if (!ok || run !== state.run) return;
-      setCaller('yourTurn'); show('#answer', true); return;
+      setCaller('yourTurn'); setTaps(); show('#answer', true); return;
     }
     state.passed++;
     const ok = await say([coachKey]); if (!ok || run !== state.run) return;

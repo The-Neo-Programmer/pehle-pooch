@@ -271,7 +271,7 @@
         // writes
         if (hero) { setHero(hp); if (CALM) draw(); }
         showScreen(best);
-        scrubs.forEach((el, i) => el.style.setProperty('--p', CALM ? '1' : ease((vh - scrubTops[i]) / (vh * .75)).toFixed(3)));
+        scrubs.forEach((el, i) => el.style.setProperty('--p', CALM ? '1' : ease((vh - scrubTops[i]) / (vh * .85)).toFixed(3)));
         if (performance.now() > lockUntil) setTab(k);
       });
     }
@@ -285,7 +285,7 @@
       e.target.querySelectorAll('[data-count]').forEach(count);
       if (e.target.hasAttribute('data-count')) count(e.target);
     }), { rootMargin: '0px 0px -14% 0px' });
-    document.querySelectorAll('.rise, .rules, .tg, .pcall, .close, .scale .big, .nums p').forEach((el) => io.observe(el));
+    document.querySelectorAll('.rise, .rules, .tg, .pcall, .ticks, .try, .fam-copy, .close, .scale .big, .nums p').forEach((el) => io.observe(el));
     // the hero waveform only runs while the hero is on screen
     if (hero) new IntersectionObserver((es) => { st.visible = es[0].isIntersecting; if (st.visible) startLoop(); }).observe(hero);
 
