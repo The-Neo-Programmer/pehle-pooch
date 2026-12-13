@@ -31,7 +31,7 @@
     prefs: Object.assign({ textScale: 1, sound: true, codeWord: false }, store.get('prefs', {})),
     recording: false, busy: false, retries: 0, alertedRetry: false,
     log: [], last: null, current: null, session: 0, followUp: null, clips: new Set(),
-    family: (store.get('family', []) || []).filter((f) => f && f.token).slice(0, 3), pair: null,
+    family: (store.get('family', []) || []).filter((f) => f && f.token).slice(0, 4), pair: null, familyView: store.get('familyView', null),
   };
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const RISK_CLASS = { HIGH: 'high', UNSURE: 'unsure', ASK: 'ask', RETRY: 'retry', NONE_OF_THESE: 'retry', RECOVERY: 'high' };
@@ -318,7 +318,36 @@
   }
 
   // ---------- family pairing (Telegram, QR code) ----------
+  // A family member's phone: the link in the Telegram family message shows that family here (names only).
+  function takeFamilyView() {
+    if (!location.hash.startsWith('#fam=')) return false;
+    const raw = location.hash.slice(5);
+    history.replaceState(null, '', location.pathname + location.search);
+    try {
+      const bin = atob(raw.replace(/-/g, '+').replace(/_/g, '/'));
+      const v = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0))));
+      const m = (Array.isArray(v.m) ? v.m : []).map((x) => String(x).slice(0, 40)).filter(Boolean).slice(0, 4);
+      const me = Number.isInteger(v.me) ? v.me : -1;
+      if (!m.length) return false;
+      // the protected person's own phone already has the full list
+      if (!(me === 0 && state.family.length)) { state.familyView = { m, me, at: Date.now() }; store.set('familyView', state.familyView); }
+      return true;
+    } catch (e) { return false; }
+  }
+  function renderFamilyView() {
+    const box = $('#fam-view'); if (!box) return;
+    const v = state.familyView; box.textContent = '';
+    box.hidden = !v || !v.m || !v.m.length;
+    if (box.hidden) return;
+    box.append(h('h3', { text: t('famViewTitle', { elder: v.m[0] }) }));
+    box.append(h('ul', { class: 'family-list' }, v.m.map((n, i) => h('li', { class: i === 0 ? 'is-elder' : '' }, [
+      h('span', { class: 'fam-name' }, [h('b', { text: n }),
+        h('small', { class: 'fam-tag', text: [i === 0 ? t('tagProtected') : t('tagFamily'), i === v.me ? t('tagYouToo') : ''].filter(Boolean).join(' · ') })]),
+    ]))));
+    box.append(h('p', { class: 'help', text: t('famViewHelp', { elder: v.m[0] }) }));
+  }
   function renderFamily() {
+    renderFamilyView();
     const ul = $('#family-list'); if (!ul) return; ul.textContent = '';
     state.family.forEach((f, i) => ul.append(h('li', { class: i === 0 ? 'is-elder' : '' }, [
       h('span', { class: 'fam-name' }, [h('b', { text: f.name }), h('small', { class: 'fam-tag', text: t(i === 0 ? 'tagElder' : 'tagFamily') })]),
@@ -396,7 +425,8 @@
         else state.family = state.family.concat({ name: c.body.name, token: c.body.token, at: Date.now() }).slice(0, FAMILY_MAX);
         store.set('family', state.family);
         // everyone connected, the protected person included, gets the new family list
-        if (at < 0 && state.family.length > 1) postJson('/api/pair/roster', { family: famPayload(), joined: c.body.name }, 9000);
+        // (someone connecting again also re-sends the list, so everyone gets a fresh link to see the family)
+        if (state.family.length > 1) postJson('/api/pair/roster', { family: famPayload(), joined: at < 0 ? c.body.name : '' }, 9000);
         stopPairing(t('pairDone', { name: c.body.name }));
         cue('stop');
         return;
@@ -787,6 +817,7 @@
   // ---------- start ----------
   async function init() {
     const shared = takeShared();
+    const famLink = takeFamilyView();
     $$('.seg-btn[data-lang]').forEach((b) => b.addEventListener('click', () => { stopSpeaking(); state.lang = b.dataset.lang; store.set('lang', state.lang); applyLang(); loadClips(); }));
     $('#typebox').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#typed').value; if (v.trim()) { $('#typed').value = ''; handleTranscript(v, state.typeMode === 'message' ? 'message' : 'typed'); } });
     $('#msg-open').addEventListener('click', openMessageBox);
@@ -796,6 +827,7 @@
       if (document.hidden && state.recording && state.rec) state.rec.stop();
       if (!document.hidden) resumePairing();
     });
+    if (famLink) { openSettings(); selectTab('family'); }
     const net = () => { $('#offline').hidden = navigator.onLine; if (navigator.onLine) refreshConfig(); };
     window.addEventListener('online', net); window.addEventListener('offline', net); $('#offline').hidden = navigator.onLine;
     applyLang(); renderLog();
