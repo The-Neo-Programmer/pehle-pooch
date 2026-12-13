@@ -81,7 +81,8 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
   }
 
   function audioFiles() {
-    try { return fs.readdirSync(path.join(PUBLIC, 'audio')).filter((f) => /\.(mp3|wav)$/.test(f)); } catch { return []; }
+    // clips live in bn/, hi/, en/ folders; the manifest lists them (it is bundled with the function on Vercel)
+    try { return JSON.parse(fs.readFileSync(path.join(PUBLIC, 'audio', 'manifest.json'), 'utf8')).files.filter((f) => /\.(mp3|wav)$/.test(f)); } catch { return []; }
   }
 
   const routes = {

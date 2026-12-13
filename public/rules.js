@@ -66,14 +66,16 @@ const FLAGS = {
     { all: ['\\botp\\b|ওটিপি|ओटीपी|verification code|digit code|code (that |which )?(came|i got|i received|received)|' +
             'the code|कोड|কোড|one time password',
             'chai|bolchh|bolche|tell|read out|share|give|দিতে|বলতে|চাইছ|চাইছে|চাইলে|batao|bata|बता|बोलो|bolo|' +
-            'dedo|de do|दे दो|maang|मांग|দিন|din\\b'] }] },
+            'dedo|de do|दे दो|maang|मांग|দিন|' +
+            // romanised Bengali "din" (give), but not the Hindi "din" (days): "2 din pehle", "kuch din se"
+            'din\\b(?! ?(pehle|se\\b|baad|tak|me\\b|mein|bhar|ho|hue|hua|ka\\b|ki\\b|ke\\b|purana|purani))'] }] },
   CARD_DETAILS: { w: 3, any: [
     '\\bcvv\\b', 'সিভিভি', 'सीवीवी', 'expiry date', 'card (ka |er )?number', 'कार्ड (का )?नंबर', 'কার্ডের নম্বর', 'কার্ড নম্বর',
     { all: ['card|कार्ड|কার্ড', '\\bpin\\b|पिन|পিন|expiry|एक्सपायरी', V.demand] }] },
   APK: { w: 3, any: [
     '\\bapk\\b', 'एपीके', 'এপিকে', '\\.apk', 'wedding (card|invitation) (file|app)', 'शादी का कार्ड .*(फाइल|ऐप)'] },
   SEXTORTION: { w: 3, any: [
-    { all: [V.video, 'viral|वायरल|ভাইরাল|post (it|the|my)|contacts|leak|upload|send it to', 'money|pay|paise|पैसे|taka|টাকা|unless|warna|वरना|agar|अगर|na dile|না দিলে|\\bor\\b'] },
+    { all: [V.video, 'viral|वायरल|ভাইরাল|post (it|the|my)|contacts|leak|upload|send it to', 'money|pay|paise|पैसे|taka|টাকা|unless|warna|वरना|agar|अगर|na dile|না দিলে|\\bor (else|i will|we will|they will|it will)\\b'] },
     { all: ['video call|ভিডিও কল|वीडियो कॉल', 'record|রেকর্ড|रिकॉर्ड|रिकोर्ड', 'money|pay|paise|पैसे|taka|টাকা|मांग|চাই'] },
     'nude|obscene|अश्लील|অশ্লীল|private video|गंदी वीडियो'] },
   QR_RECEIVE: { w: 3, any: [
@@ -173,6 +175,8 @@ const FLAGS = {
   MONEY: { w: 1, any: [
     'transfer money', 'send money', 'pay ', 'payment', 'upi', 'deposit', 'needs? money', 'money (for|urgently|now)',
     'taka pathate', 'taka pathaben', 'taka pathao', 'taka lagbe', 'taka dite', 'taka din',
+    // 'if the money is not sent…' is still a demand for money
+    'টাকা না পাঠা', 'taka na patha', 'पैसे नहीं भेज', 'paise nahi bhej', 'paise na bhej',
     'টাকা পাঠা', 'টাকা ট্রান্সফার', 'টাকা দিতে', 'টাকা দিন', 'টাকা জমা', 'টাকা লাগবে', 'ইউপিআই',
     'पैसे (भेज|भर|डाल|जमा|दे|मांग|ट्रांसफर|लगा)', 'पैसा (भेज|भर|डाल|जमा|दे|लगा)', 'पैसे चाहिए', 'भरो', 'जमा करो', 'भुगतान', 'पेमेंट', 'यूपीआई',
     'paise (bhej|bhar|daal|dal|jama|de|maang|transfer|chahiye)', 'paisa (bhej|bhar|daal|jama|de)', 'bharo', 'jama karo', 'payment karo', 'pay karo',
@@ -191,6 +195,8 @@ const ASKING = re('\\b(asked|asking|asks|wants?|wanted|demand\\w*)\\b|tell me|gi
 const SMS_ADVICE = [re('(never|dont|do not|not) (share|tell|give) (it|this)'), re('(किसी को|किसी के साथ) (शेयर )?(न|ना|मत) (करें|करे|बताएं)'),
   re('কাউকে (জানাবেন|দেবেন|বলবেন|শেয়ার করবেন) না')];
 const NEWS = re('\\bnews\\b|\\btv\\b|khabar|खबर|সংবাদ|খবর|heard about|read about|\\bstory\\b|article|awareness');
+// signs that only set the scene; on their own (without a demand, secrecy or a strong sign) they never mean Stop
+const CONTEXT_ONLY = ['AUTHORITY', 'RELATIVE_TROUBLE', 'DEADLINE', 'PARCEL'];
 const DEMANDS = ['MONEY', 'ADVANCE_FEE', 'REMOTE_APP', 'APK', 'CARD_DETAILS', 'QR_RECEIVE', 'SAFE_ACCOUNT', 'PERSONAL_INFO', 'INVESTMENT', 'TASK_JOB'];
 
 const COMPILED = Object.fromEntries(Object.entries(FLAGS).map(([name, f]) => [
@@ -330,7 +336,10 @@ function analyze(text) {
   const strong = hit.some((n) => WEIGHT[n] === 3);
   const medium = hit.some((n) => WEIGHT[n] === 2);
   let risk = 'ASK';
-  if (strong || (score >= 3 && hit.length >= 2 && medium)) risk = 'HIGH';
+  // Without a strong sign, "who is calling" plus "hurry" is not enough for Stop ("the police need blood donors today"):
+  // at least one sign must be something beyond the caller's role, a relative, a deadline or a parcel.
+  const beyondContext = hit.some((n) => !CONTEXT_ONLY.includes(n));
+  if (strong || (score >= 3 && hit.length >= 2 && medium && beyondContext)) risk = 'HIGH';
   else if (score >= 1 && !(hit.length === 1 && hit[0] === 'DEADLINE')) risk = 'UNSURE'; // a lone "tonight" is not a warning sign
   // talking about a scam seen on the news, with nothing being demanded: warn, but do not shout
   if (risk === 'HIGH' && NEWS.test(t) && !hit.some((n) => DEMANDS.includes(n))) { risk = 'UNSURE'; notes.push('news'); }

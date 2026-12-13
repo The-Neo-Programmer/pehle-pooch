@@ -543,3 +543,29 @@ test('QR maker: output has the right size and finder patterns, and refuses text 
   }
   assert.throws(() => Q.encode('x'.repeat(300)));
 });
+
+test('vercel.json gives files served straight from the CDN the same security headers as the server, and config lists the clips', async () => {
+  const v = require('../vercel.json');
+  const rule = v.headers.find((h) => h.source === '/(.*)');
+  assert.ok(rule, 'a catch-all header rule exists');
+  const s = await start({}, async () => { throw new Error('no outside calls'); });
+  try {
+    const r = await fetch(s.base + '/app/');
+    for (const { key, value } of rule.headers) assert.equal(r.headers.get(key), value, key);
+    const cfg = await (await fetch(s.base + '/api/config')).json();
+    assert.ok(cfg.audio.length > 100 && cfg.audio.every((f) => /^(bn|hi|en)\/.+\.mp3$/.test(f)), 'clips are listed');
+  } finally { await s.close(); }
+});
+
+test('audit 13 Dec: ordinary sentences with one loaded word are not Stop; real demands still are', () => {
+  const R = require('../src/rules');
+  for (const t of ['Can you send me that video? Also post it on Instagram or Facebook.',
+    'The police are urgently asking for blood donors today at the camp.',
+    'My son urgently needs me to call the police station today about something.',
+    'Bank ka OTP 2 din pehle aaya tha, ab tak use nahi kiya',
+    'Mera OTP kuch din se nahi aa raha']) assert.notEqual(R.analyze(t, 'en').risk, 'HIGH', t);
+  for (const t of ['Pay 50000 or I will post your video to all your contacts',
+    'Your son has been arrested, send money urgently',
+    'ফোনে বলছে আমার মেয়ে দুর্ঘটনায় পড়েছে, হাসপাতালে ভর্তি, এখনই টাকা না পাঠালে চিকিৎসা হবে না।',
+    'OTP ta amake din']) assert.equal(R.analyze(t, 'en').risk, 'HIGH', t);
+});
