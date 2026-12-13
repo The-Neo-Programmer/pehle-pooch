@@ -183,7 +183,8 @@ textarea:focus, input:focus { border-color: var(--mor); }
 .fam-name b { overflow-wrap: anywhere; }
 .fam-tag { font-weight: 700; font-size: .875rem; color: #3D5C61; }
 .family-list li.is-elder { background: var(--haldi-pale, #FFF1C2); }
-.fam-view { margin-bottom: 18px; }
+.fam-view { margin-bottom: 18px; display: grid; gap: 8px; }
+.family-list li.fam-resend { background: none; padding: 0; justify-content: flex-start; }
 .fam-btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .fam-edit { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; align-items: center; }
 .fam-edit input { flex: 1 1 140px; min-height: 44px; font: inherit; font-weight: 700; padding: 6px 10px; border: 2px solid var(--mor); border-radius: 10px; }

@@ -331,20 +331,37 @@
       if (!m.length) return false;
       // the protected person's own phone already has the full list
       if (!(me === 0 && state.family.length)) { state.familyView = { m, me, at: Date.now() }; store.set('familyView', state.familyView); }
+      state.famLinkRaw = raw; // kept for this visit only, to hand the same list to Chrome
       return true;
     } catch (e) { return false; }
   }
+  // Telegram opens links in its own browser, which keeps its own storage: offer to move the list to Chrome.
+  const inTelegram = () => /Telegram/i.test(navigator.userAgent || '');
+  const isAndroid = () => /Android/i.test(navigator.userAgent || '');
   function renderFamilyView() {
     const box = $('#fam-view'); if (!box) return;
     const v = state.familyView; box.textContent = '';
-    box.hidden = !v || !v.m || !v.m.length;
-    if (box.hidden) return;
+    if (!v || !v.m || !v.m.length) {
+      // a family member's own phone, before they have opened the link: say how to get the list
+      box.hidden = state.family.length > 0;
+      if (!box.hidden) box.append(h('p', { class: 'help fam-hint', text: t('famViewEmpty') }));
+      return;
+    }
+    box.hidden = false;
     box.append(h('h3', { text: t('famViewTitle', { elder: v.m[0] }) }));
     box.append(h('ul', { class: 'family-list' }, v.m.map((n, i) => h('li', { class: i === 0 ? 'is-elder' : '' }, [
       h('span', { class: 'fam-name' }, [h('b', { text: n }),
         h('small', { class: 'fam-tag', text: [i === 0 ? t('tagProtected') : t('tagFamily'), i === v.me ? t('tagYouToo') : ''].filter(Boolean).join(' · ') })]),
     ]))));
     box.append(h('p', { class: 'help', text: t('famViewHelp', { elder: v.m[0] }) }));
+    if (state.famLinkRaw && inTelegram()) {
+      if (isAndroid()) {
+        // intent: keeps the '#fam=' part (Android reads the intent settings after the last '#')
+        const href = 'intent://' + location.host + '/app/#fam=' + state.famLinkRaw + '#Intent;scheme=https;package=com.android.chrome;end';
+        box.append(h('a', { class: 'btn btn-primary', href, text: t('famOpenChrome') }));
+      }
+      box.append(h('p', { class: 'help', text: t('famInAppHint') }));
+    }
   }
   function renderFamily() {
     renderFamilyView();
@@ -359,6 +376,14 @@
         } }),
       ]),
     ])));
+    if (state.family.length > 1) ul.append(h('li', { class: 'fam-resend' }, [
+      h('button', { type: 'button', class: 'btn btn-small', text: t('famResend'), onclick: async (e) => {
+        const b = e.currentTarget; b.disabled = true;
+        const r = await postJson('/api/pair/roster', { family: famPayload() }, 9000);
+        b.textContent = t(r.ok && r.body && r.body.sent ? 'famResent' : 'testFailed');
+        setTimeout(() => { b.disabled = false; b.textContent = t('famResend'); }, 4000);
+      } }),
+    ]));
     const btn = $('#pair-start');
     btn.textContent = t(state.family.length ? 'pairStart' : 'pairStartSelf');
     btn.disabled = !state.config.features.pairing || state.family.length >= FAMILY_MAX || Boolean(state.pair);
@@ -828,6 +853,8 @@
       if (!document.hidden) resumePairing();
     });
     if (famLink) { openSettings(); selectTab('family'); }
+    // the app may already be open in this tab: then the link only changes the '#' part and the page does not reload
+    window.addEventListener('hashchange', () => { if (takeFamilyView()) { openSettings(); selectTab('family'); renderFamily(); } });
     const net = () => { $('#offline').hidden = navigator.onLine; if (navigator.onLine) refreshConfig(); };
     window.addEventListener('online', net); window.addEventListener('offline', net); $('#offline').hidden = navigator.onLine;
     applyLang(); renderLog();
