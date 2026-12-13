@@ -1,7 +1,7 @@
 /* Abhyas (practice call). Builds on brand.css + app.css; haldi marks practice, sindoor is never used here. */
 .brand-link { text-decoration: none; }
-.practice-banner { margin: 0 0 6px; padding: 8px 14px; border-radius: var(--r-s); background: var(--haldi); color: var(--mor); font-weight: 800; font-size: 1.125rem; text-align: center;
-  border-top: 6px solid transparent; border-image: repeating-linear-gradient(135deg, var(--mor) 0 7px, var(--haldi) 7px 16px) 6; }
+.practice-banner { margin: 0 0 6px; padding: 8px 14px; border-radius: var(--r-s); color: var(--mor); font-weight: 800; font-size: 1.125rem; text-align: center;
+  border-top: 6px solid transparent; background: repeating-linear-gradient(135deg, var(--mor) 0 7px, var(--haldi) 7px 16px) 0 0 / 100% 6px no-repeat border-box, var(--haldi); }
 
 .pick { display: grid; gap: 14px; }
 .scenarios { display: grid; gap: 12px; }
@@ -56,3 +56,9 @@
   .coach:not([hidden])::after { display: none; }
   .said.swap, .coach:not([hidden]), .answer:not([hidden]), .actions:not([hidden]), .call.done .score { animation: fade 140ms linear; }
 }
+
+/* answered from the landing page, but the browser wants one tap before sound */
+.answer-now { position: relative; width: 100%; min-height: 64px; margin-bottom: 18px; background: var(--answer); border-color: var(--answer); color: #fff; font-size: 1.1875rem; gap: 14px; }
+.answer-now-ring { width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 0 rgba(255, 255, 255, .7); animation: answer-ring 1.2s ease-out infinite; }
+@keyframes answer-ring { to { box-shadow: 0 0 0 14px rgba(255, 255, 255, 0); } }
+@media (prefers-reduced-motion: reduce) { .answer-now-ring { animation: none; } }

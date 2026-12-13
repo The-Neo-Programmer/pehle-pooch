@@ -68,8 +68,9 @@
     const age = performance.now() - (box.shownAt || 0);
     box.style.setProperty('--t', fresh ? '0ms' : -Math.round(age) + 'ms');
     box.className = 'answer ' + (key === 'NONE_OF_THESE' ? 'ask' : key.toLowerCase()) + (fresh || age < 600 ? ' stamp' : '');
+    const hadFocus = box.contains(document.activeElement); // the second look rebuilds the card: keep the reader's place
     box.textContent = '';
-    const hearBtn = el('button', { type: 'button', class: 'btn hear', 'aria-pressed': 'false' }, [
+    const hearBtn = el('button', { type: 'button', class: 'btn hear', lang }, [
       document.createRange().createContextualFragment('<svg class="ico" aria-hidden="true"><use href="#i-speaker"/></svg>'), document.createTextNode(lang === 'en' ? 'Hear it' : lang === 'hi' ? 'सुनिए' : 'শুনুন')]);
     hearBtn.addEventListener('click', () => hear(key, why, lang, hearBtn));
     const head = key === 'NONE_OF_THESE' ? { en: 'Okay', hi: 'ठीक है', bn: 'ঠিক আছে' } : HEAD[key];
@@ -98,6 +99,7 @@
     box.append(body);
     choosing(false);
     box.hidden = false;
+    if (!fresh && hadFocus) { const b = box.querySelector('.answer-head b'); if (b) { b.tabIndex = -1; b.focus({ preventScroll: true }); } }
     if (fresh) {
       const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       box.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
@@ -155,14 +157,13 @@
       const r = hero.getBoundingClientRect(), room = r.height - innerHeight;
       return room > 0 ? clamp(-r.top / room) : 0;
     }
+    const heroVals = {};
     function setHero(p) {
       st.p = p;
       const drop = span(p, .1, .36), drop2 = span(p, .15, .41), calm = span(p, .32, .64), settle = span(p, .62, .84), settle2 = span(p, .74, .94);
       st.noise = 1 - span(p, .16, .52); st.calm = calm;
-      const s = hero.style;
-      s.setProperty('--p', p.toFixed(3)); s.setProperty('--drop', drop.toFixed(3)); s.setProperty('--drop2', drop2.toFixed(3));
-      s.setProperty('--noise', st.noise.toFixed(3)); s.setProperty('--calm', calm.toFixed(3));
-      s.setProperty('--settle', settle.toFixed(3)); s.setProperty('--settle2', settle2.toFixed(3));
+      const v = { '--p': p, '--drop': drop, '--drop2': drop2, '--noise': st.noise, '--calm': calm, '--settle': settle, '--settle2': settle2 };
+      for (const k in v) { const x = v[k].toFixed(3); if (heroVals[k] !== x) { heroVals[k] = x; hero.style.setProperty(k, x); } } // unchanged values cost no style work
     }
     // the waveform: jagged and fast while the caller rushes, a slow even line after the pause
     const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
@@ -193,7 +194,8 @@
     function loop(now) {
       raf = 0;
       if (!st.visible) return;
-      if (st.noise < .02 && now - last < 32) { raf = requestAnimationFrame(loop); return; } // calm line: 30 fps is plenty
+      if (document.hidden) return;
+      if (now - last < 32) { raf = requestAnimationFrame(loop); return; } // 30 fps is plenty for this line
       const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
       st.t += dt * (.25 + 1.1 * st.noise);   // the line slows down as it calms
       draw();
@@ -206,6 +208,7 @@
     //    retargets: the previous wipe is finished instantly and the next one starts.
     const beats = Array.from(document.querySelectorAll('.beat')), screens = Array.from(document.querySelectorAll('.scr')), wipe = $('.wipe');
     let shown = 0, scrAnim = null, wipeAnim = null;
+    screens.forEach((s, k) => { s.inert = k !== 0; });
     const WIPE = { duration: 450, easing: 'cubic-bezier(.23, 1, .32, 1)' };
     function showScreen(i) {
       if (i === shown || !screens[i]) return;
@@ -215,6 +218,7 @@
       const prev = screens[shown]; prev.classList.remove('is-on'); prev.classList.add('was-on');
       const next = screens[i]; next.classList.add('is-on');
       beats.forEach((b, k) => b.classList.toggle('is-on', k === i));
+      screens.forEach((s, k) => { s.inert = k !== i; });
       shown = i;
       if (!next.animate) return;
       if (CALM) { scrAnim = next.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 }); return; }
@@ -242,7 +246,7 @@
     }
     function setTab(k) {
       if (k === activeTab) return;
-      tabs.forEach((a, i) => a.setAttribute('aria-current', String(i === k)));
+      tabs.forEach((a, i) => { if (i === k) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
       activeTab = k; placePill();
       const a = tabs[k];
       if (k < 0 && tabBox) tabBox.scrollTo({ left: 0, behavior: CALM ? 'auto' : 'smooth' });
@@ -265,13 +269,14 @@
         const hp = hero ? heroProgress() : 0;
         let best = 0, bestD = Infinity;
         beats.forEach((b, k) => { const r = b.getBoundingClientRect(); const d = Math.abs(r.top + r.height / 2 - mid); if (d < bestD) { bestD = d; best = k; } });
-        const scrubTops = scrubs.map((el) => el.getBoundingClientRect().top);
+        const scrubTops = scrubs.map((el) => (el.querySelector('.track') || el).getBoundingClientRect().top);
         let k = -1;
         secs.forEach((sec, i) => { if (sec && sec.getBoundingClientRect().top <= line) k = i; });
         // writes
         if (hero) { setHero(hp); if (CALM) draw(); }
         showScreen(best);
-        scrubs.forEach((el, i) => el.style.setProperty('--p', CALM ? '1' : ease((vh - scrubTops[i]) / (vh * .75)).toFixed(3)));
+        // linear, from when the timeline itself is 85% down the screen to 35%: it draws while you can see it
+        scrubs.forEach((el, i) => { const x = CALM ? '1' : clamp((vh * .85 - scrubTops[i]) / (vh * .5)).toFixed(3); if (el.dataset.p !== x) { el.dataset.p = x; el.style.setProperty('--p', x); } });
         if (performance.now() > lockUntil) setTab(k);
       });
     }
@@ -285,9 +290,16 @@
       e.target.querySelectorAll('[data-count]').forEach(count);
       if (e.target.hasAttribute('data-count')) count(e.target);
     }), { rootMargin: '0px 0px -14% 0px' });
-    document.querySelectorAll('.rise, .rules, .tg, .pcall, .close, .scale .big, .nums p').forEach((el) => io.observe(el));
+    document.querySelectorAll('.rise, .rules, .tg, .pcall, .ticks, .try, .fam-copy, .close').forEach((el) => io.observe(el));
+    // numbers count once they are well on screen, not at the bottom edge
+    const ioNum = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('in'); ioNum.unobserve(e.target); e.target.querySelectorAll('[data-count]').forEach(count);
+    }), { rootMargin: '0px 0px -32% 0px' });
+    document.querySelectorAll('.scale .big, .nums p').forEach((el) => ioNum.observe(el));
     // the hero waveform only runs while the hero is on screen
     if (hero) new IntersectionObserver((es) => { st.visible = es[0].isIntersecting; if (st.visible) startLoop(); }).observe(hero);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && st.visible) startLoop(); });
 
     // reduced motion: noise, then the pause, then the answer, each held, no travel (opacity fades in CSS)
     if (CALM && hero) {
@@ -316,4 +328,49 @@
     size(); if (hero) setHero(heroProgress()); draw(); startLoop(); onScroll();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(placePill);
   }
+
+  // ---------- the mock incoming calls are real buttons ----------
+  // Green answers: the practice call starts at once. Red hangs up: an angry buzz, then the screen says what to use instead.
+  let buzzCtx = null;
+  function buzz() {
+    if (navigator.vibrate) navigator.vibrate([110, 50, 110, 50, 220]);
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    buzzCtx = buzzCtx || new AC(); if (buzzCtx.state === 'suspended') buzzCtx.resume();
+    const c = buzzCtx, t0 = c.currentTime + 0.02;
+    [[0, 0.11, 123], [0.16, 0.11, 123], [0.32, 0.26, 98]].forEach(([at, len, hz]) => {
+      const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), t = t0 + at;
+      o.type = 'sawtooth'; o.frequency.value = hz; f.type = 'lowpass'; f.frequency.value = 1500;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.012);
+      g.gain.setValueAtTime(0.16, t + len); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.04);
+      o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t + len + 0.06);
+    });
+  }
+  document.querySelectorAll('[data-mock]').forEach((mock) => {
+    let timer = 0;
+    mock.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-call]'); if (!b) return;
+      if (b.dataset.call === 'answer') { location.href = '/abhyas/?call=police&lang=en'; return; }
+      buzz();
+      const shaker = mock.closest('.phone') || mock; // the whole handset shakes, not just its screen
+      shaker.classList.remove('buzzing'); void shaker.offsetWidth; shaker.classList.add('buzzing');
+      let cut = mock.querySelector('.hangup-card');
+      if (!cut) {
+        cut = document.createElement('a'); cut.className = 'hangup-card'; cut.href = '/app/';
+        cut.innerHTML = '<span class="hc-ended">Call ended · 00:07</span><svg aria-hidden="true"><use href="#mark"/></svg><span>Use Pehle Pooch</span>'
+          + '<span class="hc-go">Open the app<svg aria-hidden="true"><use href="#i-arrow"/></svg></span>';
+        cut.addEventListener('pointermove', () => { cut.dataset.hover = '1'; });
+        cut.addEventListener('pointerleave', () => { delete cut.dataset.hover; });
+        cut.addEventListener('focusout', () => { clearTimeout(timer); timer = setTimeout(hide, 1200); });
+        mock.append(cut);
+      } else cut.classList.remove('out');
+      cut.focus({ preventScroll: true });
+      clearTimeout(timer);
+      const hide = () => {
+        if (cut.dataset.hover || cut.matches(':focus-within')) { timer = setTimeout(hide, 1500); return; } // being read or about to be tapped
+        const had = document.activeElement === cut;
+        cut.classList.add('out'); setTimeout(() => { cut.remove(); if (had && b.checkVisibility && b.checkVisibility({ visibilityProperty: true })) b.focus({ preventScroll: true }); }, 320);
+      };
+      timer = setTimeout(hide, 5200);
+    });
+  });
 })();

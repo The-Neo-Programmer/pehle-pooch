@@ -26,7 +26,7 @@
     <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
     <symbol id="i-mic" viewBox="0 0 48 48"><rect x="17" y="5" width="14" height="26" rx="7" fill="currentColor"/><path d="M10 23a14 14 0 0 0 28 0M24 37v7M17 44h14" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/></symbol>
     <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5 9 3l1.6 4-1.8 1.3a11 11 0 0 0 6 6L16 12.5l4 1.6-.5 2.4a2.6 2.6 0 0 1-2.6 2.1A14 14 0 0 1 4.5 6.1 2.6 2.6 0 0 1 6.6 3.5z" fill="currentColor"/></symbol>
-    <symbol id="i-stop" viewBox="0 0 48 48"><path d="M16 4h16l12 12v16L32 44H16L4 32V16z" fill="currentColor"/><path d="M24 13v14" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle fill="#fff" cx="24" cy="35" r="3"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 48 48"><path d="M16 4h16l12 12v16L32 44H16L4 32V16z" fill="currentColor"/><path class="cut" d="M24 13v14" stroke-width="5" stroke-linecap="round"/><circle class="cut-fill" cx="24" cy="35" r="3"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
   </svg>
   <a class="skip" href="#main">Skip to content</a>
@@ -56,6 +56,7 @@
         <div class="hero-copy">
           <h1 id="hero-title"><span class="h1-line">Scammers rush you.</span> <span class="h1-line h1-calm" data-text="Ask first.">Ask first.</span></h1>
           <p class="hero-tr"><span lang="hi">पहले पूछिए।</span> <span lang="bn">আগে জিজ্ঞেস করুন।</span></p>
+          <p class="lede-s">Say what the caller wants. Hear a calm answer, out loud. The family is told.</p>
           <p class="lede">Press one button and say what the caller wants. Pehle Pooch answers out loud in Bengali, Hindi or English, says why, and tells the family.</p>
           <div class="cta">
             <a class="btn btn-ink" href="/app/">Open the app<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
@@ -74,7 +75,7 @@
           </div>
           <div class="pause-bars" aria-hidden="true"><i></i><i></i></div>
           <div class="pause-out" aria-hidden="true">
-            <span class="po-stop"><svg><use href="#i-stop"/></svg><b lang="hi">रुकिए।</b> Hang up. Send nothing.</span>
+            <span class="po-stop"><svg><use href="#i-stop"/></svg><b lang="hi">रुकिए!</b> Hang up. Send nothing.</span>
             <span class="po-fam"><svg class="po-mark"><use href="#mark"/></svg>Rohan has been told · now</span>
           </div>
           <figcaption class="pause-cap"><span class="cap-a">The caller, rushing</span><span class="cap-b">After the pause</span></figcaption>
@@ -91,35 +92,35 @@
       </div>
       <div class="story">
         <div class="phone-col">
-          <div class="phone" aria-hidden="true">
+          <div class="phone">
             <div class="phone-screen">
               <!-- 1 incoming call -->
-              <div class="scr scr-call is-on" data-scr="0">
-                <p class="call-label">Incoming call</p>
-                <p class="call-name">“CBI Cyber Cell”</p>
-                <p class="call-num">+91 98XXX X4410</p>
-                <div class="call-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                <p class="call-quote">“You are under digital arrest. Stay on the line and transfer the money.”</p>
-                <div class="call-btns"><span class="cb cb-end"></span><span class="cb cb-ok"></span></div>
+              <div class="scr scr-call is-on" data-scr="0" data-mock>
+                <p class="call-label" aria-hidden="true">Incoming call</p>
+                <p class="call-name" aria-hidden="true">“CBI Cyber Cell”</p>
+                <p class="call-num" aria-hidden="true">+91 98XXX X4410</p>
+                <div class="call-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <p class="call-quote" aria-hidden="true">“You are under digital arrest. Stay on the line and transfer the money.”</p>
+                <div class="call-btns" role="group" aria-label="Try the call"><button type="button" class="cb cb-end" data-call="end" aria-label="Hang up on the scam call"><svg aria-hidden="true"><use href="#i-phone"/></svg></button><button type="button" class="cb cb-ok" data-call="answer" aria-label="Answer: start a practice scam call"><svg aria-hidden="true"><use href="#i-phone"/></svg></button></div>
               </div>
               <!-- 2 the app listens -->
-              <div class="scr scr-app" data-scr="1">
+              <div class="scr scr-app" data-scr="1" aria-hidden="true">
                 <div class="mini-top"><svg class="mini-mark"><use href="#mark"/></svg><b>Pehle Pooch</b><span>বাংলা · हिंदी · EN</span></div>
                 <div class="mini-mic"><span class="mini-ring"></span><span class="mini-ring r2"></span><span class="mini-disc"><svg><use href="#i-mic"/></svg></span></div>
                 <p class="mini-status">Listening…</p>
                 <p class="mini-heard"><span>I heard</span>पुलिस वाला बोल रहा है डिजिटल अरेस्ट है, पैसे भेजो</p>
               </div>
               <!-- 3 the verdict -->
-              <div class="scr scr-stop" data-scr="2">
+              <div class="scr scr-stop" data-scr="2" aria-hidden="true">
                 <div class="v-head"><svg><use href="#i-stop"/></svg><b>रुकिए!</b></div>
-                <p class="v-reply">यह जाना-पहचाना धोखा है। फ़ोन काट दीजिए। कोई पैसा मत भेजिए।</p>
+                <p class="v-reply">यह एक जानी-पहचानी ठगी जैसा लग रहा है। फ़ोन काट दीजिए। कोई पैसा मत भेजिए।</p>
                 <p class="v-en">This matches a known scam. Hang up. Do not send any money.</p>
                 <p class="v-why">Police never arrest anyone over a phone or video call.</p>
                 <span class="v-btn"><svg><use href="#i-phone"/></svg>Call Rohan</span>
                 <span class="v-btn v-quiet"><svg><use href="#i-phone"/></svg>Call 1930</span>
               </div>
               <!-- 4 the family -->
-              <div class="scr scr-tg" data-scr="3">
+              <div class="scr scr-tg" data-scr="3" aria-hidden="true">
                 <p class="tg-time-top">10:42</p>
                 <div class="tg-note">
                   <div class="tg-note-head"><svg class="tg-mark"><use href="#mark"/></svg><b>Pehle Pooch</b><span>now</span></div>
@@ -191,7 +192,7 @@
       <ol class="track">
         <li><span class="when">Before you answer</span><b>Caller-ID and spam lists</b><span class="what">Know the number, not the lie.</span></li>
         <li><span class="when">During the call</span><b>Phone-maker scam alerts</b><span class="what">A few new phones, mostly English.</span></li>
-        <li class="us"><span class="when">Before you pay</span><b>Pehle Pooch</b><span class="what">Any phone. Three languages. The family is told.</span></li>
+        <li class="us"><svg class="us-mark" aria-hidden="true"><use href="#mark"/></svg><span class="when">Before you pay</span><b>Pehle Pooch</b><span class="what">Any phone. Three languages. The family is told.</span></li>
         <li><span class="when">After the loss</span><b>1930 and cybercrime.gov.in</b><span class="what">Report it, fast. The first hour matters.</span></li>
       </ol>
     </section>
@@ -210,7 +211,7 @@
             <p><b>Dida may be getting a scam call.</b></p>
             <p>Kind: fake police or CBI “digital arrest”.</p>
             <p>Why: Police and CBI never arrest anyone over a phone or video call.</p>
-            <p class="tg-call">Please call Dida now: +91 98XXX XXXXX</p>
+            <p class="tg-call">Please call Dida now: <span class="nw">+91 98XXX XXXXX</span></p>
             <span class="tg-time">10:42</span>
           </div>
         </div>
@@ -220,13 +221,13 @@
 
     <!-- 8. Abhyas: a practice call, on its own page (not linked from the app itself) -->
     <section class="abhyas" id="abhyas" aria-labelledby="abhyas-title">
-      <div class="pcall" aria-hidden="true">
-        <p class="pc-label">Incoming practice call</p>
-        <span class="pc-av"><i></i><i></i><svg><use href="#i-phone"/></svg></span>
-        <p class="pc-name">“Inspector Sharma”</p>
-        <p class="pc-say">“Your Aadhaar is linked to a money-laundering case. Tell me the OTP.”</p>
-        <p class="pc-hint">Answer out loud: what would you say?</p>
-        <div class="pc-btns"><span class="cb cb-end"></span><span class="cb cb-ok"></span></div>
+      <div class="pcall" data-mock>
+        <p class="pc-label" aria-hidden="true">Incoming practice call</p>
+        <span class="pc-av" aria-hidden="true"><i></i><i></i><svg><use href="#i-phone"/></svg></span>
+        <p class="pc-name" aria-hidden="true">“Inspector Sharma”</p>
+        <p class="pc-say" aria-hidden="true">“Your Aadhaar number has been used in a money laundering case.”</p>
+        <p class="pc-hint" aria-hidden="true">Answer out loud: what would you say?</p>
+        <div class="pc-btns" role="group" aria-label="Try the call"><button type="button" class="cb cb-end" data-call="end" aria-label="Hang up on the scam call"><svg aria-hidden="true"><use href="#i-phone"/></svg></button><button type="button" class="cb cb-ok" data-call="answer" aria-label="Answer: start a practice scam call"><svg aria-hidden="true"><use href="#i-phone"/></svg></button></div>
       </div>
       <div class="abhyas-copy">
         <h2 id="abhyas-title" class="rise"><span>Hear the scam once in practice, before it is real.</span></h2>
@@ -244,15 +245,15 @@
     <section class="proof" id="proof" aria-labelledby="proof-title">
       <h2 id="proof-title" class="rise"><span>How it was tested</span></h2>
       <div class="nums">
-        <p><b><span data-count="97">97</span>/100</b>scam calls caught in a public Hinglish dataset never used for tuning, with the AI second look (89 with rules alone). None of its 13 ordinary calls got a <i>Stop</i>.</p>
-        <p><b><span data-count="95">95</span>/95</b>every scam line in our own set, in Bengali, Hindi, English, Hinglish and Banglish. 0 of 30 ordinary lines flagged.</p>
+        <p><b><span data-count="97">97</span>/100</b>Scam calls caught from a public Hinglish set it was never tuned on (89 with rules alone). None of its 13 ordinary calls got a <i>Stop</i>.</p>
+        <p><b><span data-count="95">95</span>/95</b>Scam lines caught in our own set, across Bengali, Hindi, English, Hinglish and Banglish. Ordinary lines flagged: 0 of 30.</p>
       </div>
       <p class="source">Text transcripts, not recorded speech. <code>npm run eval</code>, <code>npm run eval:llm</code>, December 2026; sources in <code>data/SOURCES.md</code>.</p>
     </section>
 
     <!-- 10. Close -->
     <section class="close" aria-labelledby="close-title">
-      <svg class="close-mark" aria-hidden="true"><use href="#mark"/></svg>
+      <svg class="close-mark" viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M30 12H70A20 20 0 0 1 90 32V54A20 20 0 0 1 70 74H43L17 93L25 74A20 20 0 0 1 10 54V32A20 20 0 0 1 30 12Z"/><path class="mark-bars cm-bar" d="M36 26H48L46.5 60H37.5Z"/><path class="mark-bars cm-bar" d="M52 26H64L62.5 60H53.5Z"/></svg>
       <h2 id="close-title" class="rise"><span>Put a pause on the phone.</span></h2>
       <div class="cta">
         <a class="btn btn-ink" href="/app/">Open the app<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>

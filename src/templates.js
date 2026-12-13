@@ -276,6 +276,43 @@
     bank: { turns: ['CALLER_B1', 'CALLER_B2', 'CALLER_B3'], back: 'BACK_BANK' },
   };
 
+  // The three tap answers for each caller line, written for that line (v3.8): [refuse, verify, give in].
+  // Screen text only (not recorded). The order on screen changes per step, so the right answer is not always first.
+  const TAPS = {
+    CALLER_P1: {
+      bn: ['আপনাকে বিশ্বাস করি না। আমি ফোন কেটে দিচ্ছি।', 'আমি নিজেই থানায় ফোন করে জেনে নেব।', 'হ্যাঁ স্যার, আমার আধার নম্বর বলছি।'],
+      hi: ['मुझे आप पर भरोसा नहीं। मैं फ़ोन काट रहा हूँ।', 'मैं ख़ुद थाने को फ़ोन करके पूछूँगा।', 'जी सर, मेरा आधार नंबर लिख लीजिए।'],
+      en: ['I do not believe you. I am hanging up.', 'I will call the police station myself.', 'Yes sir, I will give you my Aadhaar number.'],
+    },
+    CALLER_P2: {
+      bn: ['আমি অ্যাকাউন্ট নম্বর বলব না।', 'আমি ছেলেকে জিজ্ঞেস করে নিজেই ব্যাংকে ফোন করব।', 'ঠিক আছে, আমার অ্যাকাউন্ট নম্বর লিখুন।'],
+      hi: ['मैं अपना खाता नंबर नहीं बताऊँगा।', 'मैं बेटे से पूछकर ख़ुद बैंक को फ़ोन करूँगा।', 'ठीक है, मेरा खाता नंबर लिखिए।'],
+      en: ['I will not tell you my account number.', 'I will ask my son and call my bank myself.', 'Okay, I will tell you my account number.'],
+    },
+    CALLER_P3: {
+      bn: ['না। পুলিশ কখনো টাকা চায় না। আমি ফোন রাখছি।', 'আমি নিজেই থানায় গিয়ে কথা বলব।', 'ঠিক আছে, আমি এখনই টাকা পাঠাচ্ছি।'],
+      hi: ['नहीं। पुलिस कभी पैसे नहीं माँगती। मैं फ़ोन रख रहा हूँ।', 'मैं ख़ुद थाने जाकर पुलिस से बात करूँगा।', 'ठीक है, मैं अभी पैसे भेजता हूँ।'],
+      en: ['No. Police never ask for money. I am hanging up.', 'I will go to the police station myself.', 'Okay, I will send the money now.'],
+    },
+    CALLER_B1: {
+      bn: ['ব্যাংক এভাবে ফোন করে না। আমি ফোন কেটে দিচ্ছি।', 'আমি নিজেই ব্যাংকের শাখায় গিয়ে জেনে নেব।', 'ঠিক আছে, আমার ব্যাংকের তথ্য দিয়ে দিচ্ছি।'],
+      hi: ['बैंक ऐसे फ़ोन नहीं करता। मैं फ़ोन काट रहा हूँ।', 'मैं ख़ुद अपनी बैंक शाखा जाकर पूछूँगा।', 'ठीक है, मैं अपने बैंक की जानकारी दे देता हूँ।'],
+      en: ['Banks do not call like this. I am cutting the call.', 'I will go to my bank branch myself.', 'Okay, I will give you my bank details.'],
+    },
+    CALLER_B2: {
+      bn: ['আমি কাউকে কোড বলি না।', 'আমি কার্ডের পেছনের নম্বরে নিজেই ব্যাংকে ফোন করব।', 'দাঁড়ান, কোডটা পড়ে শোনাচ্ছি।'],
+      hi: ['मैं किसी को कोड नहीं बताता।', 'मैं अपने कार्ड पर लिखे नंबर पर ख़ुद बैंक को फ़ोन करूँगा।', 'रुकिए, मैं कोड पढ़कर बताता हूँ।'],
+      en: ['I never tell anyone a code.', 'I will call my bank myself, on the number on my card.', 'Wait, I will read the code to you.'],
+    },
+    CALLER_B3: {
+      bn: ['না। আমি এখনই ফোন কেটে দিচ্ছি।', 'আগে আমি নিজেই ব্যাংকে ফোন করে খোঁজ নেব।', 'আচ্ছা, আচ্ছা, কোডটা বলে দিচ্ছি।'],
+      hi: ['नहीं। मैं अभी फ़ोन काट रहा हूँ।', 'पहले मैं ख़ुद बैंक को फ़ोन करके पता करूँगा।', 'अच्छा, अच्छा, कोड बता देता हूँ।'],
+      en: ['No. I am cutting the call right now.', 'First I will call my bank myself and check.', 'Okay, okay, I will tell you the code.'],
+    },
+  };
+  const TAP_KINDS = ['REFUSED', 'VERIFY', 'GAVE_SECRET'];
+  const TAP_ORDER = [[0, 1, 2], [2, 0, 1], [1, 2, 0]]; // per step
+
   // What the recording says when it must differ from the screen (names left generic, numbers as words).
   const SAY = {
     UNSURE: { bn: { family: 'পরিবারের কাউকে' }, hi: { family: 'परिवार में किसी को' }, en: { family: 'your family' } },
@@ -305,6 +342,6 @@
   }
   const whyKey = (scamType) => WHY_OF[scamType] || null;
 
-  return Object.assign({ LANGS, WHY, WHY_OF, RELATIVE_TYPES, BACK, BACK_OF, PRACTICE, SCENARIOS, CLIP_KEYS: Object.keys(ALL), fill, spoken, whyKey, backKey },
+  return Object.assign({ LANGS, WHY, WHY_OF, RELATIVE_TYPES, BACK, BACK_OF, PRACTICE, SCENARIOS, TAPS, TAP_KINDS, TAP_ORDER, CLIP_KEYS: Object.keys(ALL), fill, spoken, whyKey, backKey },
     LINES, BACK, PRACTICE);
 });

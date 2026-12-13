@@ -87,3 +87,21 @@ test('abhyas: has its own page, linked from the landing page and never from the 
   const js = read('public/abhyas/abhyas.js');
   assert.doesNotMatch(js, /\/api\/alert|\/api\/check|localStorage\.setItem\('pp\.(log|alerts)/);
 });
+
+test('practice: each caller line has its own three tap answers, scored the same as if they were said out loud', () => {
+  for (const sc of Object.values(T.SCENARIOS)) {
+    for (const key of sc.turns) {
+      const taps = T.TAPS[key];
+      assert.ok(taps, key + ' has tap answers');
+      for (const lang of ['bn', 'hi', 'en']) {
+        assert.equal(taps[lang].length, 3, key + ' ' + lang);
+        taps[lang].forEach((text, i) => {
+          assert.equal(P.classify(text), T.TAP_KINDS[i], `${key} ${lang} "${text}"`);
+          assert.doesNotMatch(text, /\bsafe\b|सुरक्षित|নিরাপদ/i);
+        });
+      }
+    }
+  }
+  // the three steps never show the answers in the same order
+  assert.equal(new Set(T.TAP_ORDER.map((o) => o.join())).size, T.TAP_ORDER.length);
+});

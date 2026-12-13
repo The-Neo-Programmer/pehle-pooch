@@ -27,7 +27,7 @@
   // "Myself" alone is not checking ("my own account number", "I myself will tell the code"): it needs a bank, a phone
   // call, a branch or a police station with it.
   const VERIFY = alt(['call (my|the) bank', 'bank (myself|directly)', 'my bank directly', 'call (you|them) back', 'call back', 'callback',
-    '(go|going|come) to the (bank|branch|police)', '\\bbranch\\b', '1930', 'ask my (son|daughter|family|husband|wife|grandson|granddaughter|children)',
+    '(go|going|come) to the (bank|branch|police)', 'police station', 'call (the|my) police', '\\bbranch\\b', '1930', 'ask my (son|daughter|family|husband|wife|grandson|granddaughter|children)',
     'family (code )?word', 'code word', 'check with (my )?(bank|family|son|daughter)', 'number on (my|the) card',
     '\\bkhud (bank|phone|fon|thane|branch|ja+kar)', 'bank ja+kar', '\\bthane\\b', '\\bbete se\\b', '\\bbeti se\\b', '\\bparivar', '\\bpuchung[ai]\\b',
     '\\bnijei? (bank|phone|fon|thana|branch)', '\\bche?leke\\b', '\\bmeye ke\\b', '\\bjiggesh'],
@@ -36,7 +36,7 @@
     'নিজে ব্যাংক', 'নিজেই ব্যাংক', 'নিজে ফোন', 'নিজেই ফোন', 'নিজে থানা', 'নিজেই থানা', 'নিজে ব্রাঞ্চ', 'নিজেই ব্রাঞ্চ',
     'ব্যাংকে গিয়ে', 'ব্রাঞ্চ', 'শাখায়', 'ছেলেকে', 'মেয়েকে', 'ছেলের সাথে', 'মেয়ের সাথে', 'পরিবার', 'জিজ্ঞেস', 'থানায়', 'গোপন শব্দ']);
 
-  const REFUSE = alt(['\\bno\\b', '\\bnope\\b', 'will not', '\\bwont\\b', 'not (give|giving|tell|telling|share|sharing|send|sending|pay|paying)', '\\bcut',
+  const REFUSE = alt(['\\bno\\b', '\\bnope\\b', 'will not', '\\bwont\\b', 'not (give|giving|tell|telling|share|sharing|send|sending|pay|paying)', 'never (give|tell|share|say|send)', '\\bcut',
     'hang up', 'hanging up', 'disconnect', '\\bbye\\b', 'goodbye', 'fraud', '\\bscam', 'cheat', 'not interested',
     '\\bnahi', '\\bnahin', '\\bmat\\b', '\\bkaat', 'rakhta', 'rakhti', '\\bthag', 'dhokha', 'debo na', 'bolbo na', '\\bkete', 'rakhchi', 'protarok'],
   ['दे नहीं', 'দেব না', 'বলব না', 'দেবো না', 'বলবো না', 'কেটে', 'রাখছি', 'প্রতারক', 'জোচ্চোর']);
@@ -52,7 +52,7 @@
     'bata (deta|deti|dunga|dungi|raha|rahi)', 'bhej (deta|deti|dunga|dungi|raha|rahi|diya)', '\\bde (deta|deti|dunga)',
     'bolchi', 'pathachhi', 'pathiye dichhi', 'bole dichhi'],
   ['बता देता', 'बता देती', 'बता दूंगा', 'बता दूंगी', 'बता रहा', 'बता रही', 'भेज देता', 'भेज देती', 'भेज दूंगा', 'भेज दूंगी', 'भेज रहा',
-    'भेज रही', 'भेज दिया', 'दे देता', 'दे देती', 'दे दूंगा', 'বলছি', 'পাঠাচ্ছি', 'পাঠিয়ে দিচ্ছি', 'বলে দিচ্ছি']);
+    'भेज रही', 'भेज दिया', 'दे देता', 'दे देती', 'दे दूंगा', 'बताता हूं', 'बताती हूं', 'पढ़कर', 'लिख लीजिए', 'नंबर लिखिए', 'শোনাচ্ছি', 'পড়ে শোনা', 'বলছি', 'পাঠাচ্ছি', 'পাঠিয়ে দিচ্ছি', 'বলে দিচ্ছি']);
   // Just going along ("yes", "okay"): counts only when nothing else was said
   const AGREE = alt(['\\b(yes|yeah|ok|okay|sure|alright)\\b', '\\bhaan\\b', '\\bha ji\\b', 'theek hai', 'thik hai', '\\baccha\\b', 'thik ache', 'dichhi'],
     ['हां', 'ठीक है', 'अच्छा', 'হ্যাঁ', 'আচ্ছা', 'ঠিক আছে', 'দিচ্ছি']);
