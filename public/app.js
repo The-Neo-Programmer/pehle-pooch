@@ -37,7 +37,19 @@
   const RISK_CLASS = { HIGH: 'high', UNSURE: 'unsure', ASK: 'ask', RETRY: 'retry', NONE_OF_THESE: 'retry', RECOVERY: 'high' };
   const SR_LANG = { bn: 'bn-IN', hi: 'hi-IN', en: 'en-IN' };
 
-  function person(key) { return (state.settings[key] || state.config.people[key] || '').trim(); }
+  // People come from Telegram pairing: the first person connected is the protected person (this phone's owner),
+  // everyone after is family. Phone numbers are not typed in any more; alerts and calls go through Telegram and 1930.
+  function person(key) {
+    const fam = state.family || [];
+    if (key === 'elderName') return ((fam[0] && fam[0].name) || state.config.people.elderName || '').trim();
+    if (key === 'familyName') return ((fam[1] && fam[1].name) || '').trim();
+    return '';
+  }
+  const guardians = () => (state.family || []).slice(1);
+  const famPayload = (list) => (list || state.family).map((f) => ({ token: f.token, name: f.name }));
+  // the Telegram chat a pairing token belongs to (to spot the same person connecting twice)
+  const chatOf = (tk) => { try { return String(JSON.parse(atob(String(tk).split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).c); } catch (e) { return String(tk); } };
+  const FAMILY_MAX = 4; // the protected person plus three family members
   function familyWord(lang) {
     const name = person('familyName');
     const d = I[lang];
@@ -281,11 +293,10 @@
   const postJson = (path, obj, ms) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) }, ms);
 
   // Alerts go to family members paired from this phone, or else to the chat set up on the server.
-  const alertsOn = () => Boolean(state.config.features.alerts || (state.config.features.pairing && state.family.length));
+  const alertsOn = () => Boolean(state.config.features.alerts || (state.config.features.pairing && guardians().length));
   async function sendAlert(entry, risk, scamType, summary) {
     if (!alertsOn()) { entry.alert = 'off'; return { sent: false, reason: 'off' }; }
-    const r = await postJson('/api/alert', { risk, scamType, summary, elderName: person('elderName'), elderPhone: person('elderPhone'),
-      family: state.family.map((f) => f.token) }, 10000);
+    const r = await postJson('/api/alert', { risk, scamType, summary, elderName: person('elderName'), family: famPayload(guardians()) }, 10000);
     const sent = Boolean(r.ok && r.body && r.body.sent);
     entry.alert = sent ? 'sent' : (r.body && r.body.reason) || 'failed';
     // a short history on this phone only: level, kind and time, never the words
@@ -309,18 +320,42 @@
   // ---------- family pairing (Telegram, QR code) ----------
   function renderFamily() {
     const ul = $('#family-list'); if (!ul) return; ul.textContent = '';
-    state.family.forEach((f, i) => ul.append(h('li', {}, [
-      h('span', { text: f.name }),
-      h('button', { type: 'button', class: 'btn btn-small', text: t('remove'), onclick: () => {
-        const [gone] = state.family.splice(i, 1); store.set('family', state.family); renderFamily();
-        if (gone && gone.token) postJson('/api/pair/roster', { family: state.family.map((f) => f.token), elderName: person('elderName'), removed: gone.token }, 9000);
-      } }),
+    state.family.forEach((f, i) => ul.append(h('li', { class: i === 0 ? 'is-elder' : '' }, [
+      h('span', { class: 'fam-name' }, [h('b', { text: f.name }), h('small', { class: 'fam-tag', text: t(i === 0 ? 'tagElder' : 'tagFamily') })]),
+      h('span', { class: 'fam-btns' }, [
+        h('button', { type: 'button', class: 'btn btn-small', text: t('editName'), 'aria-label': t('editName') + ': ' + f.name, onclick: () => editName(i) }),
+        h('button', { type: 'button', class: 'btn btn-small', text: t('remove'), 'aria-label': t('remove') + ': ' + f.name, onclick: () => {
+          const [gone] = state.family.splice(i, 1); store.set('family', state.family); renderFamily();
+          if (gone && gone.token) postJson('/api/pair/roster', { family: famPayload(), removed: gone.token }, 9000);
+        } }),
+      ]),
     ])));
     const btn = $('#pair-start');
-    btn.disabled = !state.config.features.pairing || state.family.length >= 3 || Boolean(state.pair);
-    if (!state.pair) $('#pair-status').textContent = !state.config.features.pairing ? t('pairOff') : state.family.length >= 3 ? t('pairFull') : '';
+    btn.textContent = t(state.family.length ? 'pairStart' : 'pairStartSelf');
+    btn.disabled = !state.config.features.pairing || state.family.length >= FAMILY_MAX || Boolean(state.pair);
+    if (!state.pair) $('#pair-status').textContent = !state.config.features.pairing ? t('pairOff') : state.family.length >= FAMILY_MAX ? t('pairFull') : '';
     $('#pair-box').hidden = !state.pair && !$('#pair-status').textContent;
     $('#pair-qr').toggleAttribute('hidden', !state.pair); $('#pair-open').hidden = !state.pair; $('#pair-share').hidden = !state.pair || !navigator.share; $('#pair-cancel').hidden = !state.pair;  // the QR is an SVG: it has no .hidden property, so set the attribute
+  }
+  // Anyone's name can be changed here (the protected person's too); everyone connected is told.
+  function editName(i) {
+    const li = $('#family-list').children[i], f = state.family[i]; if (!li || !f) return;
+    const input = h('input', { type: 'text', maxlength: '40', value: f.name, 'aria-label': t('editName') });
+    const save = () => {
+      const v = input.value.replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (v && v !== f.name) {
+        const from = f.name; f.name = v; store.set('family', state.family);
+        if (state.family.length > 1) postJson('/api/pair/roster', { family: famPayload(), renamed: { from, to: v } }, 9000);
+      }
+      renderFamily();
+    };
+    li.textContent = '';
+    li.append(h('form', { class: 'fam-edit', onsubmit: (e) => { e.preventDefault(); save(); } }, [
+      input,
+      h('button', { type: 'submit', class: 'btn btn-small btn-primary', text: t('saveName') }),
+      h('button', { type: 'button', class: 'btn btn-small', text: t('pairCancel'), onclick: renderFamily }),
+    ]));
+    input.focus(); input.select();
   }
   function stopPairing(msg) {
     if (state.pair) clearTimeout(state.pair.timer);
@@ -328,7 +363,7 @@
     if (msg) { $('#pair-box').hidden = false; $('#pair-status').textContent = msg; }
   }
   async function startPairing() {
-    if (state.pair || state.family.length >= 3) return;
+    if (state.pair || state.family.length >= FAMILY_MAX) return;
     const r = await postJson('/api/pair/start', {}, 8000);
     if (!r.ok || !r.body || !r.body.nonce) { stopPairing(t(r.status === 501 ? 'pairOff' : 'pairError')); return; }
     beginPairing({ nonce: r.body.nonce, link: r.body.link, until: Date.now() + 15 * 60000 });
@@ -336,7 +371,7 @@
   // Pairing survives the elder's phone leaving the app (sharing the link on WhatsApp, the screen locking, a reload):
   // the code is kept on this phone for 15 minutes and checked again as soon as the app is back on screen.
   function beginPairing(saved) {
-    if (state.pair || state.family.length >= 3 || !saved || Date.now() > saved.until) return;
+    if (state.pair || state.family.length >= FAMILY_MAX || !saved || Date.now() > saved.until) return;
     const pair = { nonce: saved.nonce, link: saved.link, until: saved.until, timer: 0 };
     state.pair = pair;
     store.set('pairPending', { nonce: pair.nonce, link: pair.link, until: pair.until });
@@ -348,17 +383,20 @@
     svg.append(bg, path);
     $('#pair-open').setAttribute('href', pair.link);
     renderFamily();
-    $('#pair-status').textContent = t('pairWaiting');
+    $('#pair-status').textContent = t(state.family.length ? 'pairWaiting' : 'pairWaitingSelf');
     const poll = async () => {
       if (state.pair !== pair) return;
       if (Date.now() > pair.until) { stopPairing(t('pairExpired')); return; }
-      const c = await postJson('/api/pair/check', { nonce: pair.nonce, elderName: person('elderName') }, 9000);
+      const c = await postJson('/api/pair/check', { nonce: pair.nonce, elderName: person('elderName'), role: state.family.length ? 'family' : 'elder' }, 9000);
       if (state.pair !== pair) return;
       if (c.ok && c.body && c.body.paired && c.body.token) {
-        state.family = state.family.filter((f) => f.name !== c.body.name || f.token !== c.body.token).concat({ name: c.body.name, token: c.body.token, at: Date.now() }).slice(-3);
+        // the same person pressing Start again keeps their place and name; a new person joins at the end
+        const at = state.family.findIndex((f) => chatOf(f.token) === chatOf(c.body.token));
+        if (at >= 0) state.family[at] = Object.assign({}, state.family[at], { token: c.body.token });
+        else state.family = state.family.concat({ name: c.body.name, token: c.body.token, at: Date.now() }).slice(0, FAMILY_MAX);
         store.set('family', state.family);
-        // every guardian gets the family list, so each one knows who else is told
-        postJson('/api/pair/roster', { family: state.family.map((f) => f.token), elderName: person('elderName'), joined: c.body.name }, 9000);
+        // everyone connected, the protected person included, gets the new family list
+        if (at < 0 && state.family.length > 1) postJson('/api/pair/roster', { family: famPayload(), joined: c.body.name }, 9000);
         stopPairing(t('pairDone', { name: c.body.name }));
         cue('stop');
         return;
@@ -669,15 +707,10 @@
       const order = ['family', 'test', 'log']; const cur = order.findIndex((n) => $('#tab-' + n).getAttribute('aria-selected') === 'true');
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const nx = order[(cur + (e.key === 'ArrowRight' ? 1 : 2)) % 3]; selectTab(nx); $('#tab-' + nx).focus(); }
     });
-    ['elderName', 'elderPhone', 'familyName', 'familyPhone'].forEach((k) => {
-      const el = $('#f-' + k); el.value = state.settings[k] || '';
-      el.addEventListener('input', () => { state.settings[k] = el.value.trim(); store.set('settings', state.settings); });
-    });
     $('#test-alert').addEventListener('click', async () => {
       const out = $('#alert-result'); out.textContent = t('sending');
       if (!alertsOn()) { out.textContent = t('testAlertsOff'); return; }
-      const r = await postJson('/api/alert', { risk: 'UNSURE', scamType: 'other', summary: 'This is a test alert from Pehle Pooch.', elderName: person('elderName'), elderPhone: person('elderPhone'),
-        family: state.family.map((f) => f.token) }, 10000);
+      const r = await postJson('/api/alert', { risk: 'UNSURE', scamType: 'other', summary: 'This is a test alert from Pehle Pooch.', elderName: person('elderName'), family: famPayload(guardians()) }, 10000);
       out.textContent = t(r.ok && r.body && r.body.sent ? 'testSent' : r.body && r.body.reason === 'duplicate' ? 'testDuplicate' : 'testFailed');
     });
     $('#show-consent').addEventListener('click', () => showConsent());

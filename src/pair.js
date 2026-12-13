@@ -41,7 +41,16 @@ function createPairing(cfg, fetchFn = fetch, now = Date.now) {
   }
 
   // Looks for "/start <nonce>" among the bot's recent messages.
-  async function check(nonce, elderName) {
+  function tell(chatId, text) {
+    return fetchFn(api('sendMessage'), {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(6000),
+    }).then((r) => r.ok).catch(() => false);
+  }
+
+  // role 'elder': the protected person connecting their own Telegram (always the first one paired on their phone).
+  async function check(nonce, elderName, role) {
     if (!enabled()) return { paired: false, reason: 'not_configured' };
     if (!/^[A-Za-z0-9_-]{8,64}$/.test(String(nonce || ''))) return { paired: false, reason: 'bad_nonce' };
     let updates;
@@ -59,47 +68,52 @@ function createPairing(cfg, fetchFn = fetch, now = Date.now) {
     const chat = hit.message.chat;
     const name = clean(chat.first_name || chat.title || 'Family', 40) || 'Family';
     const elder = clean(elderName, 40) || 'your family member';
-    // a short welcome, so the family member knows it worked; failure here does not undo the pairing
-    fetchFn(api('sendMessage'), {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chat_id: chat.id, disable_web_page_preview: true,
-        text: `You are now connected to ${elder}'s Pehle Pooch.\nIf a call looks like a scam, you will get a message here with a number to call. You will never see what was said.` }),
-      signal: AbortSignal.timeout(6000),
-    }).catch(() => {});
+    // a short welcome, so the person knows it worked; failure here does not undo the pairing
+    const welcome = role === 'elder'
+      ? `Pehle Pooch is set up for you, ${name}.\nNext, add your family from the app. When a call looks like a scam, they get a message here. Nobody sees what was said.`
+      : `You are now connected to ${elder}'s Pehle Pooch.\nIf a call looks like a scam, you will get a message here. You will never see what was said.`;
+    tell(chat.id, welcome);
     return { paired: true, name, token: sign({ v: 1, c: chat.id, n: name, t: Math.floor(now() / 1000) }) };
   }
 
-  function tell(chatId, text) {
-    return fetchFn(api('sendMessage'), {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
-      signal: AbortSignal.timeout(6000),
-    }).then((r) => r.ok).catch(() => false);
+
+  // A family list from the phone: items are tokens or { token, name } (names can be edited on the phone).
+  // Only genuine tokens count; the same chat twice counts once. The first item is the protected person.
+  function members(items, max = 4) {
+    const out = [];
+    for (const it of (Array.isArray(items) ? items : []).slice(0, max)) {
+      const p = verify(typeof it === 'string' ? it : it && it.token);
+      if (!p || out.some((m) => m.chatId === p.chatId)) continue;
+      const nm = it && typeof it === 'object' ? clean(it.name, 40) : '';
+      out.push({ chatId: p.chatId, name: nm || p.name });
+    }
+    return out;
   }
 
-  // Sends the current family list to every paired guardian (only genuine tokens count), and a goodbye to a removed one.
-  async function roster(tokens, elderName, { joined, removed } = {}) {
+  // Sends the family list to everyone paired, the protected person included, and a goodbye to a removed one.
+  async function roster(items, { joined, removed, renamed } = {}) {
     if (!enabled()) return { sent: 0, reason: 'not_configured' };
-    const elder = clean(elderName, 40) || 'your family member';
-    const members = [];
-    for (const tk of (Array.isArray(tokens) ? tokens : []).slice(0, 3)) {
-      const p = verify(tk);
-      if (p && !members.some((m) => m.chatId === p.chatId)) members.push(p);
-    }
-    const gone = verify(removed);
+    const all = members(items);
+    if (!all.length && !removed) return { sent: 0, of: 0 };
+    const elder = all[0] ? all[0].name : 'your family member';
+    const fam = all.slice(1);
+    const gone = removed ? members([removed], 1)[0] : null;
     const jn = clean(joined, 40);
-    const names = members.map((m) => m.name).join(', ');
-    const news = gone ? `${gone.name} was removed.` : jn ? `${jn} just joined.` : '';
-    const text = `${elder}'s family on Pehle Pooch: ${names || 'nobody yet'}.` + (news ? `\n${news}` : '') +
-      (members.length > 1 ? '\nIf an alert comes, all of you get it. Agree who calls first.' : '');
-    const results = await Promise.all(members.map((m) => tell(m.chatId, text)));
-    if (gone && !members.some((m) => m.chatId === gone.chatId)) {
+    const rn = renamed && typeof renamed === 'object' ? { from: clean(renamed.from, 40), to: clean(renamed.to, 40) } : null;
+    const news = gone ? `${gone.name} was removed.` : rn && rn.from && rn.to ? `${rn.from} is now called ${rn.to}.` : jn ? `${jn} just joined.` : '';
+    const lines = [`${elder}'s Pehle Pooch family:`, `• ${elder} (protected)`, ...fam.map((m) => `• ${m.name}`)];
+    if (news) lines.push(news);
+    lines.push(fam.length ? `If a call looks like a scam, ${fam.map((m) => m.name).join(' and ')} get${fam.length === 1 ? 's' : ''} a message here.` + (fam.length > 1 ? ' Agree who calls first.' : '')
+      : 'No family is connected yet. Add them from the app.');
+    const text = lines.join('\n');
+    const results = await Promise.all(all.map((m) => tell(m.chatId, text)));
+    if (gone && !all.some((m) => m.chatId === gone.chatId)) {
       await tell(gone.chatId, `You were removed from ${elder}'s Pehle Pooch. You will not get alerts from that phone any more.`);
     }
-    return { sent: results.filter(Boolean).length, of: members.length };
+    return { sent: results.filter(Boolean).length, of: all.length };
   }
 
-  return { enabled, start, check, verify, sign, roster };
+  return { enabled, start, check, verify, sign, roster, members };
 }
 
 module.exports = { createPairing };

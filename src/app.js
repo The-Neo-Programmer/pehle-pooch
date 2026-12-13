@@ -139,13 +139,15 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
       if (!risk) throw new HttpError(400, 'bad_risk');
       const scamType = Object.prototype.hasOwnProperty.call(rules.SCAM_LABELS, b.scamType) ? b.scamType : 'other';
       // family members paired from this phone: only tokens with a valid signature count
-      const members = (Array.isArray(b.family) ? b.family : []).slice(0, 3).map((tk) => pairing.verify(tk)).filter(Boolean);
-      const chats = members.map((p) => p.chatId);
+      // family members paired from this phone (the protected person is not in this list: they already see the warning)
+      const members = pairing.members(b.family, 3);
+      const paired = members.length > 0;
       const r = await alerts.send({
         risk, scamType, summary: b.summary, family: members.map((p) => p.name),
         elderName: safeName(b.elderName || config.people.elderName, ''),
-        elderPhone: safePhone(b.elderPhone) || safePhone(config.people.elderPhone),
-      }, [...new Set(chats)]);
+        // in paired mode the server's demo number is never used: only a number the phone itself sends
+        elderPhone: safePhone(b.elderPhone) || (paired ? '' : safePhone(config.people.elderPhone)),
+      }, members.map((p) => p.chatId));
       return send(res, 200, r);
     },
 
@@ -160,13 +162,13 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
       if (!limit.pair(clientIp(req))) throw new HttpError(429, 'rate_limited');
       if (!pairing.enabled()) return send(res, 501, { error: 'pairing_off' });
       const b = await readJson(req);
-      return send(res, 200, await pairing.roster(b.family, safeName(b.elderName, ''), { joined: b.joined, removed: b.removed }));
+      return send(res, 200, await pairing.roster(b.family, { joined: b.joined, removed: b.removed, renamed: b.renamed }));
     },
 
     'POST /api/pair/check': async (req, res) => {
       if (!limit.pair(clientIp(req))) throw new HttpError(429, 'rate_limited');
       const b = await readJson(req);
-      return send(res, 200, await pairing.check(b.nonce, safeName(b.elderName, '')));
+      return send(res, 200, await pairing.check(b.nonce, safeName(b.elderName, ''), b.role === 'elder' ? 'elder' : 'family'));
     },
   };
 
