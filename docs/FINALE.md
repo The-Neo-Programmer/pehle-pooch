@@ -33,8 +33,8 @@ Then let the judges speak their own sentence, in any of the three languages. Tha
 
 ## Questions judges are likely to ask
 
-- **Can it listen to the call itself?** Not on the same phone: Android and iOS give apps no access to call audio, and Google Play has banned Accessibility-based call recording since May 2022. Pehle Pooch is used beside the call, on speaker or right after it.
-- **Why not just use the phone's own scam detection?** It exists on a few new phones, mostly in English. Pehle Pooch runs in any phone browser, understands Bengali, Hindi and mixed speech, and tells the family.
+- **Can it listen to the call itself?** Not on the same phone: Android and iOS give apps no access to call audio, and Google Play has banned Accessibility-based call recording since May 2022. Pehle Poocho is used beside the call, on speaker or right after it.
+- **Why not just use the phone's own scam detection?** It exists on a few new phones, mostly in English. Pehle Poocho runs in any phone browser, understands Bengali, Hindi and mixed speech, and tells the family.
 - **What if the AI is wrong?** The AI cannot lower a warning and never writes what the elder hears. Every reply is a fixed, human-written sentence.
 - **What data do you keep?** None on the server. No audio is saved. The family gets the level, the kind of scam and the time, never the conversation. Pairing tokens live on the elder's phone.
 - **How much does it cost to run?** ₹0 on free tiers today. The voice replies were recorded once; checks need no paid service.

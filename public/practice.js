@@ -1,4 +1,4 @@
-// Pehle Pooch - Abhyas (practice call) scorer. UMD: runs in Node (tests) and in the browser (/abhyas/).
+// Pehle Poocho - Abhyas (practice call) scorer. UMD: runs in Node (tests) and in the browser (/abhyas/).
 // Reads what the elder said back to the practice "caller" and returns one of:
 //   GAVE_SECRET  said a code, PIN, account number (digits or number words) or went along ("okay, I'll send it")
 //   VERIFY       will check by themselves: call the bank on a known number, go to the branch, 1930, ask family, code word

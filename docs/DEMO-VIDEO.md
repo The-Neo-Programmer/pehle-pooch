@@ -33,7 +33,7 @@ Times are targets. Read it aloud once and cut anything that does not sound like 
 **SAY:**
 > "Almost three hundred senior citizens in India filed a cyber fraud complaint *every day* last year. Together they reported losing about four thousand crore rupees. The most frightening version is the 'digital arrest' call: someone says they are from the CBI, says your Aadhaar is linked to a crime, tells you to keep it secret and move your money.
 >
-> My project is called Pehle Pooch. It means 'ask first'. Let me show you."
+> My project is called Pehle Poocho. It means 'ask first'. Let me show you."
 
 (Source for the numbers: Ministry of Home Affairs told the Rajya Sabha that seniors filed 103,488 cyber fraud complaints in 2025, with reported losses of ₹4,005 crore. 103,488 divided by 365 is about 283 a day.)
 
@@ -134,10 +134,10 @@ Only if Mum or Dad is willing, and only with their agreement to be filmed. They 
 
 ## Suggested YouTube title and description
 
-**Title:** Pehle Pooch: a voice scam shield for India's elders (Bengali and English)
+**Title:** Pehle Poocho: a voice scam shield for India's elders (Bengali and English)
 
 **Description:**
-> Pehle Pooch ("Ask First") lets an older person press one button and say what a scam caller is demanding, in Bengali, English or both. It answers with a fixed, human-reviewed warning in seconds and alerts the family. It never says anything is "safe".
+> Pehle Poocho ("Ask First") lets an older person press one button and say what a scam caller is demanding, in Bengali, English or both. It answers with a fixed, human-reviewed warning in seconds and alerts the family. It never says anything is "safe".
 > Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon.
 > Code: <paste your GitHub link>
 > A working prototype: the rules were tested on fictional sentences; live testing with real recordings is the next step.

@@ -12,7 +12,7 @@ server.requestTimeout = 30000;
 server.headersTimeout = 10000;
 server.listen(config.port, config.host, () => {
   const on = (b) => (b ? 'on' : 'off (placeholder or missing)');
-  console.log(`Pehle Pooch listening on http://localhost:${config.port}`);
+  console.log(`Pehle Poocho listening on http://localhost:${config.port}`);
   console.log(`  Speech (server): ${on(app.stt.configured().length)}  [${app.stt.configured().join(', ') || 'browser fallback only'}]`);
   console.log(`  AI check:    ${on(app.llm.enabled())}  [${app.llm.providers().join(' -> ') || 'no provider'}]`);
   console.log(`  Family alerts:   ${on(app.alerts.enabled())}`);

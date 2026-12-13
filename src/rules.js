@@ -1,4 +1,4 @@
-// Pehle Pooch - rules layer (UMD: runs in Node and in the browser).
+// Pehle Poocho - rules layer (UMD: runs in Node and in the browser).
 // Reads a transcript (Bengali, Hindi, English, Romanised Bengali/Hindi, or a mix) and returns red flags
 // plus a risk level. It can only ever return HIGH, UNSURE or ASK. It never returns "safe".
 // public/rules.js is a generated copy of this file: run `npm run build:shared` after editing.

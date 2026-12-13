@@ -1,10 +1,10 @@
-# Pehle Pooch ("Ask First")
+# Pehle Poocho ("Ask First")
 
 **A voice scam shield for elders and their families.** When a stranger on the phone claims to be the police, the CBI or a bank, and demands money or an OTP, an older person can press one big button and say, in Bengali, Hindi or English (or a mix), what the caller wants. Within seconds the app answers out loud with a fixed, human-reviewed reply ("This matches a known scam. Hang up. Do not send any money."), says why, and tells the family on Telegram.
 
 It never says anything is "safe". The most reassuring thing it can say about a call it cannot judge is: "I am not sure. Do not send money or share any OTP."
 
-Built for the Scaler × Wispr Flow hackathon "India Runs on Voice". Version 2.0.0-beta.8 (v3.8.1). Live at https://pehle-pooch.vercel.app (landing page), https://pehle-pooch.vercel.app/app/ (the app) and https://pehle-pooch.vercel.app/abhyas/ (a practice call, linked from the landing page).
+Built for the Scaler × Wispr Flow hackathon "India Runs on Voice". Version 2.0.0-beta.8 (v3.8.1). Live at https://pehle-poocho.vercel.app (landing page), https://pehle-poocho.vercel.app/app/ (the app) and https://pehle-poocho.vercel.app/abhyas/ (a practice call, linked from the landing page).
 
 ---
 
@@ -16,7 +16,7 @@ You need **one** of these two things installed: Docker, or Node.js 20 or newer.
 
 ```bash
 git clone <this repository's URL>
-cd pehle-pooch
+cd pehle-poocho
 docker compose up --build
 ```
 
@@ -24,7 +24,7 @@ docker compose up --build
 
 ```bash
 git clone <this repository's URL>
-cd pehle-pooch
+cd pehle-poocho
 node server.js
 ```
 
@@ -193,7 +193,7 @@ Dockerfile, docker-compose.yml, .env.example
 
 ## Changelog
 
-**2.0.0-beta.8 (v3.8.1)** Final polish before v4. The landing page's two pretend incoming calls now work: green answers and starts a practice call on /abhyas/ straight away (one "Answer" tap if the browser blocks sound), red hangs up with an angry buzz and the screen says "Use Pehle Pooch". In practice calls every caller line has its own three tap answers, in a different order at each step (the scorer learned the new phrasings; a test checks all 54). "The gap it fills" draws as you scroll and each moment lights up as the line reaches it; every section now has its own entrance. Fixes from one design critique and one accessibility/performance audit: focus is kept when answers change, hidden phone screens can't be tabbed into, dimmed text stays readable, small phones see the whole first screen, the "How it works" phone shrinks to fit short laptop screens, scroll work only writes values that changed, the service worker caches the practice page and only pages fall back offline.
+**2.0.0-beta.8 (v3.8.1)** Final polish before v4. The landing page's two pretend incoming calls now work: green answers and starts a practice call on /abhyas/ straight away (one "Answer" tap if the browser blocks sound), red hangs up with an angry buzz and the screen says "Use Pehle Poocho". In practice calls every caller line has its own three tap answers, in a different order at each step (the scorer learned the new phrasings; a test checks all 54). "The gap it fills" draws as you scroll and each moment lights up as the line reaches it; every section now has its own entrance. Fixes from one design critique and one accessibility/performance audit: focus is kept when answers change, hidden phone screens can't be tabbed into, dimmed text stays readable, small phones see the whole first screen, the "How it works" phone shrinks to fit short laptop screens, scroll work only writes values that changed, the service worker caches the practice page and only pages fall back offline.
 
 **2.0.0-beta.7 (v3.8)** A new landing page and one motion language. A floating rounded bar with section tabs (a haldi pill slides to the section in view) and the app. The first screen holds still while you scroll: the caller's rushing waveform is stopped by the two haldi bars of the logo (the pause), turns into a calm line, and the answer and the family ping appear. "What happens on a scam call" keeps a phone on screen while four steps scroll past; each screen change, each heading, each answer in the live check, the app's verdict and the practice coach arrive behind the same two-bar sweep (300 ms in the app; it never waits for the voice, and the answer card is no longer rebuilt when the family-alert result comes back, so buttons don't move under a finger). "Where it fits" is now one timeline of four moments. Reduced motion: nothing pinned or travelling; the hero steps through its three states with fades. Two outside critique rounds (design and motion) before release.
 

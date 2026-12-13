@@ -24,16 +24,16 @@ Open the project folder. Make sure there is **no file named `.env`** (a hidden f
 ### A2. Create an empty public repository on GitHub
 
 1. Go to github.com → **New repository**.
-2. Name it `pehle-pooch`. Choose **Public**.
+2. Name it `pehle-poocho`. Choose **Public**.
 3. Do **not** tick "Add a README", ".gitignore" or "licence". The repository must be empty.
-4. Click **Create repository**. Copy the HTTPS address it shows (it looks like `https://github.com/YOUR-NAME/pehle-pooch.git`).
+4. Click **Create repository**. Copy the HTTPS address it shows (it looks like `https://github.com/YOUR-NAME/pehle-poocho.git`).
 
 ### A3. Push the code
 
-If you downloaded `pehle-pooch-v1.2-repo.zip`, it already contains the project history. In a terminal, inside the unzipped `pehle-pooch` folder:
+If you downloaded `pehle-poocho-v1.2-repo.zip`, it already contains the project history. In a terminal, inside the unzipped `pehle-poocho` folder:
 
 ```bash
-git remote add origin https://github.com/YOUR-NAME/pehle-pooch.git
+git remote add origin https://github.com/YOUR-NAME/pehle-poocho.git
 git branch -M main
 git push -u origin main
 ```
@@ -48,7 +48,7 @@ This is the most important check. Do it in a **new empty folder**, not your work
 
 ```bash
 cd ~/Desktop            # or anywhere else
-git clone https://github.com/YOUR-NAME/pehle-pooch.git fresh-test
+git clone https://github.com/YOUR-NAME/pehle-poocho.git fresh-test
 cd fresh-test
 docker compose up --build
 ```
@@ -91,7 +91,7 @@ Open the Round 2 page on the hackathon dashboard and fill in:
 
 | Field | What to paste |
 | --- | --- |
-| Repository link | `https://github.com/YOUR-NAME/pehle-pooch` |
+| Repository link | `https://github.com/YOUR-NAME/pehle-poocho` |
 | Video link | Your public YouTube link |
 | Deck | The exported file or link |
 | Deployed prototype (optional) | Your public `https://` link, if you made one |

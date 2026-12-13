@@ -163,7 +163,8 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
       if (!pairing.enabled()) return send(res, 501, { error: 'pairing_off' });
       const b = await readJson(req);
       const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
-      // only our own hosts go into a link sent to the family (a forged host header never becomes a link)
+      // only our own hosts go into a link sent to the family (a forged host header never becomes a link);
+      // matches both pehle-poocho.vercel.app and the old pehle-pooch.vercel.app
       const origin = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? 'http://' + host : /^pehle-pooch[a-z0-9-]*\.vercel\.app$/i.test(host) ? 'https://' + host : '';
       return send(res, 200, await pairing.roster(b.family, { joined: b.joined, removed: b.removed, renamed: b.renamed, origin }));
     },

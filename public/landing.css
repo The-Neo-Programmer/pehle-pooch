@@ -1,4 +1,4 @@
-/* Pehle Pooch landing page (v3.8). Tokens live in brand.css.
+/* Pehle Poocho landing page (v3.8). Tokens live in brand.css.
    One idea, carried by motion: the haldi pause (the ॥ in the logo) between a caller's rush and an elder's money.
    landing.js sets --p (0..1, scroll progress) on [data-pin] / [data-scrub] sections, .is-on on the active story
    beat and phone screen, and .in on things that have scrolled into view. Without JS, everything is simply shown. */

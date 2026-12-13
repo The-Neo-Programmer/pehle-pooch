@@ -1,5 +1,5 @@
 // A small QR code maker (byte mode, error correction level M, versions 1-10: up to 213 bytes).
-// Written for Pehle Pooch so the family-pairing link can be scanned without any outside library or service.
+// Written for Pehle Poocho so the family-pairing link can be scanned without any outside library or service.
 // Follows ISO/IEC 18004; the structure mirrors Project Nayuki's reference implementation (MIT).
 // UMD: window.PP_QR in the browser, require() in tests.
 (function (root, factory) {

@@ -12,7 +12,7 @@ const b64u = (buf) => Buffer.from(buf).toString('base64url');
 
 function createPairing(cfg, fetchFn = fetch, now = Date.now) {
   // The signing secret: PAIR_SECRET if set, otherwise derived from the bot token (rotating the token unpairs everyone).
-  const secret = cfg.pairSecret || (cfg.token ? crypto.createHmac('sha256', cfg.token).update('pehle-pooch-pairing').digest() : null);
+  const secret = cfg.pairSecret || (cfg.token ? crypto.createHmac('sha256', cfg.token).update('pehle-poocho-pairing').digest() : null);
   const enabled = () => Boolean(cfg.token && secret);
   const api = (method) => `https://api.telegram.org/bot${cfg.token}/${method}`;
 
@@ -70,8 +70,8 @@ function createPairing(cfg, fetchFn = fetch, now = Date.now) {
     const elder = clean(elderName, 40) || 'your family member';
     // a short welcome, so the person knows it worked; failure here does not undo the pairing
     const welcome = role === 'elder'
-      ? `Pehle Pooch is set up for you, ${name}.\nNext, add your family from the app. When a call looks like a scam, they get a message here. Nobody sees what was said.`
-      : `You are now connected to ${elder}'s Pehle Pooch.\nIf a call looks like a scam, you will get a message here. You will never see what was said.`;
+      ? `Pehle Poocho is set up for you, ${name}.\nNext, add your family from the app. When a call looks like a scam, they get a message here. Nobody sees what was said.`
+      : `You are now connected to ${elder}'s Pehle Poocho.\nIf a call looks like a scam, you will get a message here. You will never see what was said.`;
     tell(chat.id, welcome);
     return { paired: true, name, token: sign({ v: 1, c: chat.id, n: name, t: Math.floor(now() / 1000) }) };
   }
@@ -101,7 +101,7 @@ function createPairing(cfg, fetchFn = fetch, now = Date.now) {
     const jn = clean(joined, 40);
     const rn = renamed && typeof renamed === 'object' ? { from: clean(renamed.from, 40), to: clean(renamed.to, 40) } : null;
     const news = gone ? `${gone.name} was removed.` : rn && rn.from && rn.to ? `${rn.from} is now called ${rn.to}.` : jn ? `${jn} just joined.` : '';
-    const lines = [`${elder}'s Pehle Pooch family:`, `• ${elder} (protected)`, ...fam.map((m) => `• ${m.name}`)];
+    const lines = [`${elder}'s Pehle Poocho family:`, `• ${elder} (protected)`, ...fam.map((m) => `• ${m.name}`)];
     if (news) lines.push(news);
     lines.push(fam.length ? `If a call looks like a scam, ${fam.map((m) => m.name).join(' and ')} get${fam.length === 1 ? 's' : ''} a message here.` + (fam.length > 1 ? ' Agree who calls first.' : '')
       : 'No family is connected yet. Add them from the app.');
@@ -119,7 +119,7 @@ function createPairing(cfg, fetchFn = fetch, now = Date.now) {
         .then((ok) => ok || tell(m.chatId, text));
     }));
     if (gone && !all.some((m) => m.chatId === gone.chatId)) {
-      await tell(gone.chatId, `You were removed from ${elder}'s Pehle Pooch. You will not get alerts from that phone any more.`);
+      await tell(gone.chatId, `You were removed from ${elder}'s Pehle Poocho. You will not get alerts from that phone any more.`);
     }
     return { sent: results.filter(Boolean).length, of: all.length };
   }

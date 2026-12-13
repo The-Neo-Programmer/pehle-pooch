@@ -1,4 +1,4 @@
-// Pehle Pooch - Abhyas: a practice scam call (v3.7). Reached only from the landing page, never from the app.
+// Pehle Poocho - Abhyas: a practice scam call (v3.7). Reached only from the landing page, never from the app.
 // A made-up caller (recorded voice) says three lines; the elder picks one of three answers written for that line; a fixed, offline
 // scorer (practice.js) decides, and a coach line is spoken. Nothing is stored, nothing goes to the family,
 // and no microphone is used.
