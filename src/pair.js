@@ -91,7 +91,7 @@ function createPairing(cfg, fetchFn = fetch, now = Date.now) {
   }
 
   // Sends the family list to everyone paired, the protected person included, and a goodbye to a removed one.
-  async function roster(items, { joined, removed, renamed } = {}) {
+  async function roster(items, { joined, removed, renamed, origin } = {}) {
     if (!enabled()) return { sent: 0, reason: 'not_configured' };
     const all = members(items);
     if (!all.length && !removed) return { sent: 0, of: 0 };
@@ -106,7 +106,11 @@ function createPairing(cfg, fetchFn = fetch, now = Date.now) {
     lines.push(fam.length ? `If a call looks like a scam, ${fam.map((m) => m.name).join(' and ')} get${fam.length === 1 ? 's' : ''} a message here.` + (fam.length > 1 ? ' Agree who calls first.' : '')
       : 'No family is connected yet. Add them from the app.');
     const text = lines.join('\n');
-    const results = await Promise.all(all.map((m) => tell(m.chatId, text)));
+    // each person also gets a link that shows this family in the app on their own phone (names only, in the # part,
+    // so it never reaches a server)
+    const view = (i) => origin ? `\nSee the family in the app: ${origin}/app/#fam=` +
+      b64u(JSON.stringify({ v: 1, m: all.map((m) => m.name), me: i })) : '';
+    const results = await Promise.all(all.map((m, i) => tell(m.chatId, text + view(i))));
     if (gone && !all.some((m) => m.chatId === gone.chatId)) {
       await tell(gone.chatId, `You were removed from ${elder}'s Pehle Pooch. You will not get alerts from that phone any more.`);
     }

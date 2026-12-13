@@ -162,7 +162,10 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
       if (!limit.pair(clientIp(req))) throw new HttpError(429, 'rate_limited');
       if (!pairing.enabled()) return send(res, 501, { error: 'pairing_off' });
       const b = await readJson(req);
-      return send(res, 200, await pairing.roster(b.family, { joined: b.joined, removed: b.removed, renamed: b.renamed }));
+      const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+      // only our own hosts go into a link sent to the family (a forged host header never becomes a link)
+      const origin = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? 'http://' + host : /^pehle-pooch[a-z0-9-]*\.vercel\.app$/i.test(host) ? 'https://' + host : '';
+      return send(res, 200, await pairing.roster(b.family, { joined: b.joined, removed: b.removed, renamed: b.renamed, origin }));
     },
 
     'POST /api/pair/check': async (req, res) => {
