@@ -149,7 +149,7 @@
       actions.append(h('a', { class: fam ? 'btn' : 'btn btn-primary', href: 'tel:1930' }, [icon('i-phone'), t('call1930')]));
       actions.append(h('p', { class: 'note', text: t('note1930') }));
     }
-    if (opts.alert) actions.append(h('p', { class: 'note', text: opts.alert }));
+    if (opts.alert) actions.append(h('p', { class: 'note alert-note', text: opts.alert }));
     // the two "again" buttons are smaller and side by side; the main action stays the biggest thing
     actions.append(h('div', { class: 'again-row' }, [
       h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => speakSeq(sequence(key, opts), true) }, [icon('i-speaker'), t('hearAgain')]),
@@ -162,13 +162,23 @@
     updateGuide();
     $('#elder').classList.add('has-verdict'); // the mic hides while a verdict is up; "Say again" brings it back
     if (key !== 'RETRY') store.set('used', 1);
-    v.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (fresh) v.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
+  // The family-alert result arrives a moment after the answer, often just as the elder reaches for "Call family".
+  // Change only that line, never rebuild the card under their finger.
   function patchVerdictNote(text) {
     if (!state.current) return;
     state.current.opts.alert = text;
     state.current.opts.checking = false;
-    renderVerdict(state.current.key, state.current.opts);
+    const v = $('#verdict');
+    const checking = v.querySelector('.checking'); if (checking) checking.remove();
+    let note = v.querySelector('.alert-note');
+    if (!text) { if (note) note.remove(); return; }
+    if (!note) {
+      const row = v.querySelector('.again-row'); if (!row) return;
+      note = h('p', { class: 'note alert-note' }); row.parentNode.insertBefore(note, row);
+    }
+    note.textContent = text;
   }
 
   // ---------- small cues: beep, buzz, keep the screen awake ----------

@@ -88,21 +88,19 @@ button, input, textarea { font: inherit; color: inherit; }
 .actions { display: grid; gap: 10px; margin-top: 6px; }
 .note { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 .checking { margin: 0; font-size: 1.0625rem; color: var(--ink-soft); }
-/* a new answer arrives behind the pause: two haldi bars (the ॥ of the logo) sweep across the head and reveal it.
-   Under half a second, and the words are readable as the bars pass; the voice starts at the same time. */
-.verdict { animation: verdict-in .46s var(--ease); }
+/* a new answer arrives behind the pause: a cover the colour of the head slides off it, led by two haldi bars (the ॥ of
+   the logo), so the bars are the edge that reveals the words. 300 ms; the voice starts at the same time and nothing
+   waits for it. A quick re-render (the alert note arriving) continues the same sweep through --t. */
+.verdict { animation: verdict-in .2s var(--ease); }
 .verdict.settled { animation: none; }
-.verdict-head { position: relative; --wipe: var(--haldi); }
-.verdict.unsure .verdict-head { --wipe: var(--mor); }
+.verdict-head { position: relative; --wipe: var(--haldi); --head-bg: var(--mor); }
+.verdict.high .verdict-head { --head-bg: var(--sindoor); }
+.verdict.unsure .verdict-head { --wipe: var(--mor); --head-bg: var(--haldi); }
 .verdict:not(.settled) .verdict-head::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(90deg, var(--wipe) 0 10px, transparent 10px 16px, var(--wipe) 16px 26px) right / 26px 100% no-repeat;
-  animation: bars-across .46s var(--ease) var(--t, 0s) both; }
-.verdict:not(.settled) .verdict-head > * { animation: head-in .46s var(--ease) var(--t, 0s) both; }
-.verdict.high:not(.settled) .verdict-head h2 { animation: head-in .46s var(--ease) var(--t, 0s) both, stamp .42s var(--ease) calc(.12s + var(--t, 0s)) both; }
-@keyframes verdict-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes bars-across { from { transform: translateX(-100%); } 85% { opacity: 1; } to { transform: translateX(0); opacity: 0; } }
-@keyframes head-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes stamp { from { transform: scale(1.18); } to { transform: none; } }
+  background: linear-gradient(90deg, var(--wipe) 0 10px, transparent 10px 16px, var(--wipe) 16px 26px, var(--head-bg) 26px);
+  animation: uncover var(--dur-wipe) var(--ease) var(--t, 0s) both; }
+@keyframes verdict-in { from { transform: translateY(6px); } to { transform: none; } }
+@keyframes uncover { from { transform: translateX(0); } to { transform: translateX(101%); } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* reason line, reassurance, recovery steps */
@@ -217,7 +215,7 @@ body:has([aria-busy="true"]) .brand-mark .mark-bars { animation: think 1.1s ease
 @media (prefers-reduced-motion: reduce) {
   .verdict { animation: fade .2s linear; }
   .verdict:not(.settled) .verdict-head::after { display: none; }
-  .verdict:not(.settled) .verdict-head > *, .verdict.high:not(.settled) .verdict-head h2, .miczone .mic, .miczone .mic-label { animation: fade .2s linear both; }
+  .miczone .mic, .miczone .mic-label { animation: fade .2s linear both; }
   .mic[aria-pressed="true"] .ring-stitch { animation: listen 2.4s ease-in-out infinite; }
   .mic-disc, .ring-stitch, .btn { transition: none; }
   .btn:active { transform: none; }

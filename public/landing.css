@@ -18,7 +18,7 @@ p { margin: 0; }
 section { position: relative; }
 .ico { width: 20px; height: 20px; flex: none; }
 ::-webkit-scrollbar { width: 12px; height: 8px; } ::-webkit-scrollbar-thumb { background: var(--mor-2); border-radius: 8px; border: 3px solid var(--white); } ::-webkit-scrollbar-track { background: var(--white); }
-:root { --pad: clamp(20px, 5vw, 72px); --sec: clamp(72px, 10vw, 144px); --ease-out: cubic-bezier(.23, 1, .32, 1); }
+:root { --pad: clamp(20px, 5vw, 72px); --sec: clamp(72px, 10vw, 144px); --ease-out: var(--ease); }
 
 /* buttons */
 .btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 12px 22px; border-radius: 999px; border: 2px solid var(--mor);
@@ -48,8 +48,9 @@ section { position: relative; }
 .tab[aria-current="true"] { color: var(--mor); }
 @media (hover: hover) and (pointer: fine) { .tab:hover { color: var(--mor); } }
 /* the haldi pill slides under the tab of the section in view (landing.js sets --x and --w) */
-.tab-pill { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; width: var(--w, 0); border-radius: 999px; background: var(--haldi);
-  transform: translateX(var(--x, 0)); opacity: var(--on, 0); transition: transform .5s var(--ease-out), width .5s var(--ease-out), opacity .3s; box-shadow: 0 2px 6px -2px rgba(9, 52, 58, .35); }
+.tab-pill { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; width: var(--sw, 100%); background: var(--haldi);
+  clip-path: inset(0 calc(var(--sw, 100%) - var(--x, 0px) - var(--w, 0px)) 0 var(--x, 0px) round 999px);
+  opacity: var(--on, 0); transition: clip-path .3s var(--ease-out), opacity .2s; }
 .btn-app { min-height: 46px; padding: 8px 16px 8px 20px; }
 .btn-app .short { display: none; }
 
@@ -77,7 +78,7 @@ section { position: relative; }
 .pause-chips { position: absolute; inset: 0; }
 .chip { position: absolute; padding: 9px 14px; border-radius: 16px 16px 16px 4px; background: var(--white); color: var(--mor); font-weight: 700; font-size: clamp(.875rem, 1.15vw, 1rem); white-space: nowrap;
   box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .55);
-  opacity: calc(1 - var(--calm, 0) * 1.4); filter: blur(calc(var(--calm, 0) * 10px));
+  opacity: calc(1 - var(--calm, 0) * 1.4); filter: blur(calc(min(var(--calm, 0) * 1.4, 1) * 4px));
   transform: translate(calc(var(--dx) * (1 - var(--noise, 1)) * 80px), calc(var(--dy) * (1 - var(--noise, 1)) * 40px)) scale(calc(1 - var(--calm, 0) * .12)); }
 .c1 { left: 6%; top: 10%; --dx: -1; --dy: -1; } .c2 { right: 7%; top: 24%; --dx: 1; --dy: -.4; border-radius: 16px 16px 4px 16px; }
 .c3 { left: 9%; bottom: 22%; --dx: -1; --dy: .6; } .c4 { right: 10%; bottom: 9%; --dx: 1; --dy: 1; border-radius: 16px 16px 4px 16px; }
@@ -117,10 +118,10 @@ section { position: relative; }
 .rise { position: relative; width: fit-content; max-width: 100%; overflow: clip; padding-bottom: .08em; }
 .rise > span { display: block; }
 .js .rise > span { clip-path: inset(0 100% 0 0); }
-.js .rise.in > span { animation: wipe-in .8s var(--ease-out) both; }
+.js .rise.in > span { animation: wipe-in var(--dur-wipe-lg) var(--ease) both; }
 .js .rise::after { content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-100%);
   background: linear-gradient(90deg, var(--haldi) 0 14px, transparent 14px 22px, var(--haldi) 22px 36px) right / 36px 100% no-repeat; }
-.js .rise.in::after { animation: bars-across .8s var(--ease-out) both; }
+.js .rise.in::after { animation: bars-across var(--dur-wipe-lg) var(--ease) both; }
 @keyframes bars-across { from { transform: translateX(-100%); } 88% { opacity: 1; } to { transform: translateX(0); opacity: 0; } }
 .sub { margin-top: 14px; font-size: clamp(1.125rem, 1.5vw, 1.375rem); color: var(--ink-soft); font-weight: 500; max-width: 32em; }
 .how h2, .try-sec h2, .trust h2, .fit h2, .proof h2 { font-size: clamp(2.25rem, 5vw, 4.25rem); line-height: .98; font-stretch: var(--wide); }
@@ -135,13 +136,11 @@ section { position: relative; }
 .scr { position: absolute; inset: 0; background: var(--white); padding: 56px 20px 24px; display: grid; align-content: start; gap: 12px; opacity: 0; z-index: 0; }
 .scr.was-on { opacity: 1; z-index: 1; }
 .scr.is-on { opacity: 1; z-index: 2; }
-.scr.is-on.go { animation: wipe-in .62s var(--ease-out) both; }
 @keyframes wipe-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 /* the leading edge of every screen change is the ॥: two haldi bars sweep across */
 .wipe { position: absolute; z-index: 3; top: 0; bottom: 0; left: 0; width: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; pointer-events: none; transform: translateX(-40px); }
 .wipe i { background: var(--haldi); border-radius: 3px; }
-.wipe.go { animation: wipe-bars .62s var(--ease-out) both; }
-@keyframes wipe-bars { from { transform: translateX(-40px); } 92% { opacity: 1; } to { transform: translateX(300px); opacity: 0; } }
+
 
 .scr-call { background: linear-gradient(180deg, #0E4148, var(--mor) 70%); color: var(--white); justify-items: center; text-align: center; padding-top: 80px; }
 .call-label { font-size: .875rem; opacity: .75; font-weight: 600; }
@@ -235,7 +234,15 @@ section { position: relative; }
 .hear { min-height: 44px; padding: 6px 14px; font-size: 1rem; border-color: currentColor; background: transparent; color: inherit; }
 @media (hover: hover) and (pointer: fine) { .hear:hover { background: rgba(255, 255, 255, .16); } }
 /* each new answer is revealed by the same ॥ wipe as the phone screens */
-.answer.stamp { animation: wipe-in .55s var(--ease-out) both; }
+.answer-head { position: relative; --head-bg: var(--mor); }
+.answer.high .answer-head { --head-bg: var(--sindoor); } .answer.unsure .answer-head { --head-bg: var(--haldi); }
+.answer.stamp .answer-head::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, var(--haldi) 0 10px, transparent 10px 16px, var(--haldi) 16px 26px, var(--head-bg) 26px);
+  animation: uncover var(--dur-wipe-lg) var(--ease) both; }
+.answer.unsure.stamp .answer-head::after { background: linear-gradient(90deg, var(--mor) 0 10px, transparent 10px 16px, var(--mor) 16px 26px, var(--head-bg) 26px); }
+.answer.stamp { animation: lift .3s var(--ease) both; }
+@keyframes uncover { from { transform: translateX(0); } to { transform: translateX(101%); } }
+@keyframes lift { from { transform: translateY(6px); } }
 
 /* ---------- 4. scale ---------- */
 .scale { background: var(--mor); color: var(--white); padding: var(--sec) var(--pad); display: grid; gap: clamp(14px, 2vw, 24px); }
@@ -288,7 +295,7 @@ section { position: relative; }
 .tg-time { position: absolute; right: 14px; bottom: 8px; font-size: .8125rem; color: var(--ink-soft); }
 .tg figcaption { font-size: .9375rem; color: var(--ink-soft); text-align: center; }
 /* when it scrolls in, the phone buzzes once and the message lands */
-.js .tg.in .tg-phone { animation: buzz .5s ease-in-out .15s 2; }
+.js .tg.in .tg-phone { animation: buzz .5s ease-in-out .15s 1; }
 .js .tg-msg { opacity: 0; transform: translateY(18px) scale(.96); filter: blur(6px); transition: opacity .6s var(--ease-out) .35s, transform .7s var(--ease-out) .35s, filter .6s var(--ease-out) .35s; }
 .js .tg.in .tg-msg { opacity: 1; transform: none; filter: none; }
 @keyframes buzz { 0%, 100% { transform: none; } 20% { transform: translateX(-4px) rotate(-1deg); } 40% { transform: translateX(4px) rotate(1deg); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
@@ -302,8 +309,8 @@ section { position: relative; }
 .pc-av { position: relative; width: 88px; height: 88px; margin: 8px 0; border-radius: 50%; background: var(--haldi); color: var(--mor); display: grid; place-items: center; }
 .pc-av svg { width: 38px; height: 38px; }
 .pc-av i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--haldi); opacity: 0; }
-.js .pcall.in .pc-av i { animation: ring-wave 2.4s var(--ease-out) infinite; } .js .pcall.in .pc-av i + i { animation-delay: 1.2s; }
-.js .pcall.in .pc-av svg { animation: shake 2.4s ease-in-out infinite; }
+.js .pcall.in .pc-av i { animation: ring-wave 2.4s var(--ease-out) 4; } .js .pcall.in .pc-av i + i { animation-delay: 1.2s; }
+.js .pcall.in .pc-av svg { animation: shake 2.4s ease-in-out 4; }
 @keyframes ring-wave { from { transform: scale(1); opacity: .9; } to { transform: scale(1.9); opacity: 0; } }
 @keyframes shake { 0%, 30%, 100% { transform: none; } 5%, 15%, 25% { transform: rotate(-12deg); } 10%, 20% { transform: rotate(12deg); } }
 .pc-name { font-size: 1.5rem; font-weight: 800; }
@@ -404,8 +411,8 @@ code { font-size: .9em; }
   html { scroll-behavior: auto; }
   .js .hero-copy > *, .js .pause { animation: fade .4s linear both; }
   .js .rules li { transform: none; }
-  .scr.is-on.go { animation: fade .3s linear both; }
-  .wipe.go, .answer.stamp { animation: fade .25s linear both; }
+  .answer.stamp { animation: fade .25s linear both; }
+  .answer.stamp .answer-head::after { display: none; }
   .wipe { display: none; }
   .scr-call.is-on .call-wave i, .scr-app.is-on .mini-ring, .scr-call.is-on .cb-ok, .scroll-cue span::after,
   .js .pcall.in .pc-av i, .js .pcall.in .pc-av svg, .js .tg.in .tg-phone { animation: none; }

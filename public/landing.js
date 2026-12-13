@@ -54,7 +54,7 @@
   // While an answer shows, the sample lines and the box step aside, so the card does not grow off the screen.
   function choosing(on) {
     $('#lines').hidden = !on; $('#ask').hidden = !on; $('#try-help').hidden = !on;
-    if (on) { $('#answer').hidden = true; $('#answer').textContent = ''; stopAudio(); }
+    if (on) { $('#answer').hidden = true; $('#answer').textContent = ''; delete $('#answer').dataset.shown; stopAudio(); }
   }
 
   function render(risk, scamType, lang, checking, key) {
@@ -92,8 +92,9 @@
     box.append(body);
     choosing(false);
     box.hidden = false;
-    // restart the stamp animation on every new answer, and keep the answer in view
-    box.classList.remove('stamp'); void box.offsetWidth; box.classList.add('stamp');
+    // a new answer arrives behind the ॥ sweep; the AI's second look updating the same answer does not replay it
+    const fresh = box.dataset.shown !== key; box.dataset.shown = key;
+    if (fresh) { box.classList.remove('stamp'); void box.offsetWidth; box.classList.add('stamp'); }
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     box.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
   }
@@ -168,24 +169,24 @@
       if (!ctx || !cw) return;
       ctx.clearRect(0, 0, cw, ch);
       const n = st.noise, gap = cw < 420 ? 6 : 8, w = gap - 3, count = Math.ceil(cw / gap), mid = ch * .5, t = st.t;
+      ctx.globalAlpha = .28 + .55 * n + .25 * (1 - n);
+      ctx.fillStyle = n > .5 ? '#FFFFFF' : '#FFF1C2';
+      ctx.beginPath();
       for (let i = 0; i < count; i++) {
         const x = i * gap;
         const jag = Math.abs(Math.sin(i * .37 + t * 3.1) * Math.sin(i * .11 - t * 1.7)) * (.55 + .45 * Math.abs(Math.sin(i * 1.7 + t * 5)));
         const even = .06 + .035 * Math.sin(i * .16 - t * .9);
-        const a = (jag * .82 + .05) * n + even * (1 - n);
-        const h = Math.max(3, a * ch * .78);
-        ctx.globalAlpha = .28 + .55 * n + .25 * (1 - n);
-        ctx.fillStyle = n > .5 ? '#FFFFFF' : '#FFF1C2';
-        ctx.beginPath();
+        const h = Math.max(3, ((jag * .82 + .05) * n + even * (1 - n)) * ch * .78);
         if (ctx.roundRect) ctx.roundRect(x, mid - h / 2, w, h, w / 2); else ctx.rect(x, mid - h / 2, w, h);
-        ctx.fill();
       }
+      ctx.fill();
       ctx.globalAlpha = 1;
     }
     let last = 0, raf = 0;
     function loop(now) {
       raf = 0;
       if (!st.visible) return;
+      if (st.noise < .02 && now - last < 32) { raf = requestAnimationFrame(loop); return; } // calm line: 30 fps is plenty
       const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
       st.t += dt * (.25 + 1.1 * st.noise);   // the line slows down as it calms
       draw();
@@ -193,67 +194,77 @@
     }
     function startLoop() { if (!raf && !CALM) { last = 0; raf = requestAnimationFrame(loop); } }
 
-    // 2. the sticky phone: the beat in the middle of the screen picks the phone screen; each change is the ॥ wipe
+    // 2. the sticky phone: the beat nearest the middle of the screen picks the phone screen; each change is the ॥ wipe,
+    //    left to right going down the page and right to left going back up. Web Animations, so a fast scroll just
+    //    retargets: the previous wipe is finished instantly and the next one starts.
     const beats = Array.from(document.querySelectorAll('.beat')), screens = Array.from(document.querySelectorAll('.scr')), wipe = $('.wipe');
-    let shown = 0;
+    let shown = 0, scrAnim = null, wipeAnim = null;
+    const WIPE = { duration: 450, easing: 'cubic-bezier(.23, 1, .32, 1)' };
     function showScreen(i) {
       if (i === shown || !screens[i]) return;
+      const down = i > shown;
+      if (scrAnim) scrAnim.finish(); if (wipeAnim) wipeAnim.cancel();
       screens.forEach((s) => s.classList.remove('was-on'));
-      const prev = screens[shown]; prev.classList.remove('is-on', 'go'); prev.classList.add('was-on');
-      const next = screens[i]; next.classList.remove('go'); void next.offsetWidth; next.classList.add('is-on', 'go');
-      if (wipe) { wipe.classList.remove('go'); void wipe.offsetWidth; wipe.classList.add('go'); }
+      const prev = screens[shown]; prev.classList.remove('is-on'); prev.classList.add('was-on');
+      const next = screens[i]; next.classList.add('is-on');
       beats.forEach((b, k) => b.classList.toggle('is-on', k === i));
       shown = i;
-    }
-    function pickBeat() {
-      const mid = innerHeight * .55;
-      let best = 0, bestD = Infinity;
-      beats.forEach((b, k) => { const r = b.getBoundingClientRect(); const d = Math.abs(r.top + r.height / 2 - mid); if (d < bestD) { bestD = d; best = k; } });
-      showScreen(best);
+      if (!next.animate) return;
+      if (CALM) { scrAnim = next.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 }); return; }
+      scrAnim = next.animate([{ clipPath: down ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0)' }], WIPE);
+      if (wipe) {
+        const w = wipe.parentNode.clientWidth;
+        const from = down ? -40 : w + 10, to = down ? w + 10 : -40;
+        wipeAnim = wipe.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], WIPE);
+      }
     }
 
     // 3. scrubbed sections (the gap-it-fills line): --p from entering the screen to its middle
     const scrubs = Array.from(document.querySelectorAll('[data-scrub]'));
-    function setScrubs() {
-      scrubs.forEach((el) => {
-        if (CALM) { el.style.setProperty('--p', '1'); return; }
-        const r = el.getBoundingClientRect();
-        el.style.setProperty('--p', ease((innerHeight - r.top) / (innerHeight * .75)).toFixed(3));
-      });
-    }
 
-    // 4. the tabs: the haldi pill slides under the section in view
+    // 4. the tabs: the haldi pill slides under the section in view (a clip, not a width change)
     const tabs = Array.from(document.querySelectorAll('.tab')), pill = $('.tab-pill'), tabBox = $('.tabs');
     const secs = tabs.map((a) => document.querySelector(a.getAttribute('href')));
-    let activeTab = -1;
+    let activeTab = -1, lockUntil = 0;
     function placePill() {
       if (!pill) return;
       const a = tabs[activeTab];
       if (!a) { pill.style.setProperty('--on', '0'); return; }
+      pill.style.setProperty('--sw', tabBox.scrollWidth + 'px');
       pill.style.setProperty('--x', a.offsetLeft + 'px'); pill.style.setProperty('--w', a.offsetWidth + 'px'); pill.style.setProperty('--on', '1');
     }
-    function pickTab() {
-      const line = innerHeight * .35;
-      let k = -1;
-      secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= line) k = i; });
+    function setTab(k) {
       if (k === activeTab) return;
       tabs.forEach((a, i) => a.setAttribute('aria-current', String(i === k)));
       activeTab = k; placePill();
       const a = tabs[k];
       if (a && tabBox && tabBox.scrollWidth > tabBox.clientWidth) { // keep the active tab visible in the scrolling row
-        const want = a.offsetLeft - (tabBox.clientWidth - a.offsetWidth) / 2;
-        tabBox.scrollTo({ left: want, behavior: CALM ? 'auto' : 'smooth' });
+        tabBox.scrollTo({ left: a.offsetLeft - (tabBox.clientWidth - a.offsetWidth) / 2, behavior: CALM ? 'auto' : 'smooth' });
       }
     }
+    // a tab click moves the pill at once and holds it there while the page scrolls to the section
+    tabs.forEach((a, i) => a.addEventListener('click', () => { setTab(i); lockUntil = performance.now() + 1500; }));
+    if ('onscrollend' in window) addEventListener('scrollend', () => { lockUntil = 0; onScroll(); });
 
-    // one scroll handler, one frame at a time
+    // one scroll handler, one frame at a time: read every position first, then write
     let ticking = false;
     function onScroll() {
       if (ticking) return; ticking = true;
       requestAnimationFrame(() => {
         ticking = false;
-        if (hero) { setHero(heroProgress()); if (CALM) draw(); }
-        pickBeat(); setScrubs(); pickTab();
+        const vh = innerHeight, mid = vh * .55, line = vh * .35;
+        // reads
+        const hp = hero ? heroProgress() : 0;
+        let best = 0, bestD = Infinity;
+        beats.forEach((b, k) => { const r = b.getBoundingClientRect(); const d = Math.abs(r.top + r.height / 2 - mid); if (d < bestD) { bestD = d; best = k; } });
+        const scrubTops = scrubs.map((el) => el.getBoundingClientRect().top);
+        let k = -1;
+        secs.forEach((sec, i) => { if (sec && sec.getBoundingClientRect().top <= line) k = i; });
+        // writes
+        if (hero) { setHero(hp); if (CALM) draw(); }
+        showScreen(best);
+        scrubs.forEach((el, i) => el.style.setProperty('--p', CALM ? '1' : ease((vh - scrubTops[i]) / (vh * .75)).toFixed(3)));
+        if (performance.now() > lockUntil) setTab(k);
       });
     }
     addEventListener('scroll', onScroll, { passive: true });
