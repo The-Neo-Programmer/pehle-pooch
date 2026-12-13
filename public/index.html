@@ -91,26 +91,26 @@
       </div>
       <div class="story">
         <div class="phone-col">
-          <div class="phone" aria-hidden="true">
+          <div class="phone">
             <div class="phone-screen">
               <!-- 1 incoming call -->
-              <div class="scr scr-call is-on" data-scr="0">
-                <p class="call-label">Incoming call</p>
-                <p class="call-name">“CBI Cyber Cell”</p>
-                <p class="call-num">+91 98XXX X4410</p>
-                <div class="call-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                <p class="call-quote">“You are under digital arrest. Stay on the line and transfer the money.”</p>
-                <div class="call-btns"><span class="cb cb-end"><svg><use href="#i-phone"/></svg></span><span class="cb cb-ok"><svg><use href="#i-phone"/></svg></span></div>
+              <div class="scr scr-call is-on" data-scr="0" data-mock>
+                <p class="call-label" aria-hidden="true">Incoming call</p>
+                <p class="call-name" aria-hidden="true">“CBI Cyber Cell”</p>
+                <p class="call-num" aria-hidden="true">+91 98XXX X4410</p>
+                <div class="call-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <p class="call-quote" aria-hidden="true">“You are under digital arrest. Stay on the line and transfer the money.”</p>
+                <div class="call-btns" role="group" aria-label="Try the call"><button type="button" class="cb cb-end" data-call="end" aria-label="Hang up on the scam call"><svg aria-hidden="true"><use href="#i-phone"/></svg></button><button type="button" class="cb cb-ok" data-call="answer" aria-label="Answer: start a practice scam call"><svg aria-hidden="true"><use href="#i-phone"/></svg></button></div>
               </div>
               <!-- 2 the app listens -->
-              <div class="scr scr-app" data-scr="1">
+              <div class="scr scr-app" data-scr="1" aria-hidden="true">
                 <div class="mini-top"><svg class="mini-mark"><use href="#mark"/></svg><b>Pehle Pooch</b><span>বাংলা · हिंदी · EN</span></div>
                 <div class="mini-mic"><span class="mini-ring"></span><span class="mini-ring r2"></span><span class="mini-disc"><svg><use href="#i-mic"/></svg></span></div>
                 <p class="mini-status">Listening…</p>
                 <p class="mini-heard"><span>I heard</span>पुलिस वाला बोल रहा है डिजिटल अरेस्ट है, पैसे भेजो</p>
               </div>
               <!-- 3 the verdict -->
-              <div class="scr scr-stop" data-scr="2">
+              <div class="scr scr-stop" data-scr="2" aria-hidden="true">
                 <div class="v-head"><svg><use href="#i-stop"/></svg><b>रुकिए!</b></div>
                 <p class="v-reply">यह जाना-पहचाना धोखा है। फ़ोन काट दीजिए। कोई पैसा मत भेजिए।</p>
                 <p class="v-en">This matches a known scam. Hang up. Do not send any money.</p>
@@ -119,7 +119,7 @@
                 <span class="v-btn v-quiet"><svg><use href="#i-phone"/></svg>Call 1930</span>
               </div>
               <!-- 4 the family -->
-              <div class="scr scr-tg" data-scr="3">
+              <div class="scr scr-tg" data-scr="3" aria-hidden="true">
                 <p class="tg-time-top">10:42</p>
                 <div class="tg-note">
                   <div class="tg-note-head"><svg class="tg-mark"><use href="#mark"/></svg><b>Pehle Pooch</b><span>now</span></div>
@@ -220,13 +220,13 @@
 
     <!-- 8. Abhyas: a practice call, on its own page (not linked from the app itself) -->
     <section class="abhyas" id="abhyas" aria-labelledby="abhyas-title">
-      <div class="pcall" aria-hidden="true">
-        <p class="pc-label">Incoming practice call</p>
-        <span class="pc-av"><i></i><i></i><svg><use href="#i-phone"/></svg></span>
-        <p class="pc-name">“Inspector Sharma”</p>
-        <p class="pc-say">“Your Aadhaar is linked to a money-laundering case. Tell me the OTP.”</p>
-        <p class="pc-hint">Answer out loud: what would you say?</p>
-        <div class="pc-btns"><span class="cb cb-end"><svg><use href="#i-phone"/></svg></span><span class="cb cb-ok"><svg><use href="#i-phone"/></svg></span></div>
+      <div class="pcall" data-mock>
+        <p class="pc-label" aria-hidden="true">Incoming practice call</p>
+        <span class="pc-av" aria-hidden="true"><i></i><i></i><svg><use href="#i-phone"/></svg></span>
+        <p class="pc-name" aria-hidden="true">“Inspector Sharma”</p>
+        <p class="pc-say" aria-hidden="true">“Your Aadhaar is linked to a money-laundering case. Tell me the OTP.”</p>
+        <p class="pc-hint" aria-hidden="true">Answer out loud: what would you say?</p>
+        <div class="pc-btns" role="group" aria-label="Try the call"><button type="button" class="cb cb-end" data-call="end" aria-label="Hang up on the scam call"><svg aria-hidden="true"><use href="#i-phone"/></svg></button><button type="button" class="cb cb-ok" data-call="answer" aria-label="Answer: start a practice scam call"><svg aria-hidden="true"><use href="#i-phone"/></svg></button></div>
       </div>
       <div class="abhyas-copy">
         <h2 id="abhyas-title" class="rise"><span>Hear the scam once in practice, before it is real.</span></h2>

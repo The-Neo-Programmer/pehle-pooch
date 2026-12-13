@@ -23,7 +23,7 @@
       ringing: 'ফোন বাজছে…', speaking: 'কথা বলছে…', yourTurn: 'এবার আপনার উত্তর', listening: 'শুনছি… বলা শেষ হলে চুপ করুন', working: 'বুঝে নিচ্ছি…',
       speak: 'বলে উত্তর দিন', orTap: 'অথবা একটা বেছে নিন:',
       stop: 'অভ্যাস বন্ধ করুন', again: 'আবার চেষ্টা করুন', other: 'অন্য কলটা অভ্যাস করুন', home: 'মূল পাতায় ফিরুন', you: 'আপনি বললেন:',
-      score: '3-এর মধ্যে {n} ধাপ ঠিক', remember: 'মনে রাখার কথা:', slow: 'ধীরে শুনুন', turn: 'ধাপ {n} / 3', micFail: 'মাইক চালু হল না। নিচের একটা উত্তর বেছে নিন।', sttFail: 'শুনতে পেলাম না। আবার বলুন, বা একটা বেছে নিন।',
+      score: '3-এর মধ্যে {n} ধাপ ঠিক', remember: 'মনে রাখার কথা:', slow: 'ধীরে শুনুন', turn: 'ধাপ {n} / 3', answerCall: '{n} ফোন করছে · ফোন ধরুন', micFail: 'মাইক চালু হল না। নিচের একটা উত্তর বেছে নিন।', sttFail: 'শুনতে পেলাম না। আবার বলুন, বা একটা বেছে নিন।',
     },
     hi: {
       banner: 'अभ्यास। यह असली कॉल नहीं है।', title: 'एक अभ्यास कॉल करके देखिए', intro: 'एक नकली कॉलर तीन बार कुछ माँगेगा। जैसे असली कॉल पर जवाब देते, वैसे ही दीजिए।',
@@ -32,7 +32,7 @@
       ringing: 'फ़ोन बज रहा है…', speaking: 'बोल रहा है…', yourTurn: 'अब आपका जवाब', listening: 'सुन रहे हैं… बोलकर रुक जाइए', working: 'समझ रहे हैं…',
       speak: 'बोलकर जवाब दीजिए', orTap: 'या एक चुनिए:',
       stop: 'अभ्यास बंद कीजिए', again: 'फिर से कोशिश कीजिए', other: 'दूसरी कॉल का अभ्यास कीजिए', home: 'मुख्य पेज पर जाइए', you: 'आपने कहा:',
-      score: '3 में से {n} क़दम सही', remember: 'याद रखने की बात:', slow: 'धीरे सुनिए', turn: 'क़दम {n} / 3', micFail: 'माइक चालू नहीं हुआ। नीचे से एक जवाब चुनिए।', sttFail: 'सुनाई नहीं दिया। फिर से बोलिए, या एक चुनिए।',
+      score: '3 में से {n} क़दम सही', remember: 'याद रखने की बात:', slow: 'धीरे सुनिए', turn: 'क़दम {n} / 3', answerCall: '{n} का फ़ोन आ रहा है · फ़ोन उठाइए', micFail: 'माइक चालू नहीं हुआ। नीचे से एक जवाब चुनिए।', sttFail: 'सुनाई नहीं दिया। फिर से बोलिए, या एक चुनिए।',
     },
     en: {
       banner: 'Practice. This is not a real call.', title: 'Try a practice call', intro: 'A pretend caller will ask for something three times. Answer the way you would on a real call.',
@@ -41,7 +41,7 @@
       ringing: 'Ringing…', speaking: 'Speaking…', yourTurn: 'Your answer', listening: 'Listening… stop talking when you are done', working: 'Understanding…',
       speak: 'Answer by speaking', orTap: 'Or pick one:',
       stop: 'Stop practice', again: 'Try again', other: 'Practise the other call', home: 'Back to the main page', you: 'You said:',
-      score: '{n} of 3 steps right', remember: 'Remember:', slow: 'Hear it slowly', turn: 'Step {n} of 3', micFail: 'The microphone did not start. Pick an answer below.', sttFail: 'I did not hear that. Say it again, or pick one.',
+      score: '{n} of 3 steps right', remember: 'Remember:', slow: 'Hear it slowly', turn: 'Step {n} of 3', answerCall: '{n} is calling · Answer', micFail: 'The microphone did not start. Pick an answer below.', sttFail: 'I did not hear that. Say it again, or pick one.',
     },
   };
 
@@ -317,6 +317,26 @@
     try { rec.start(); setListening(true); } catch (e) { state.recording = null; $('#caller-state').textContent = t('micFail'); }
   }
 
+  // ---------- answered from the landing page's mock phone ----------
+  // /abhyas/?call=police starts the call at once. If the browser still wants a tap before it plays sound,
+  // the call rings on screen and one tap on "Answer" starts it.
+  function autoStart() {
+    const q = new URLSearchParams(location.search), name = q.get('call'), lang = q.get('lang');
+    if (name !== 'police' && name !== 'bank') return;
+    // the landing page is in English: start in English unless a language was already chosen here
+    if (I[lang] && store.get('lang', null) == null) { state.lang = lang; applyLang(); }
+    history.replaceState(null, '', location.pathname);
+    const c = ctx();
+    const go = () => { const b = $('.answer-now'); if (b) b.remove(); start(name); };
+    const ask = () => {
+      const b = h('button', { type: 'button', class: 'btn btn-primary answer-now', onclick: go }, [h('span', { class: 'answer-now-ring', 'aria-hidden': 'true' }), t('answerCall', t(name === 'police' ? 'callerPolice' : 'callerBank'))]);
+      $('#pick').prepend(b); b.focus({ preventScroll: true });
+    };
+    if (!c) return go();
+    Promise.race([c.resume().then(() => c.state === 'running'), new Promise((r) => setTimeout(() => r(false), 500))])
+      .then((ok) => (ok ? go() : ask()), ask);
+  }
+
   // ---------- start ----------
   let configReady = Promise.resolve();
   function init() {
@@ -331,6 +351,7 @@
     $('#answer-mic').addEventListener('click', listen);
     $('#hangup').addEventListener('click', stopAll);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#call').hidden) stopAll(); });
+    autoStart();
     configReady = Promise.race([
       fetch('/api/config').then((r) => r.json()).then((c) => { state.stt = Boolean(c && c.features && c.features.stt); }).catch(() => {}),
       new Promise((r) => setTimeout(r, 4000)),

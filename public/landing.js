@@ -316,4 +316,45 @@
     size(); if (hero) setHero(heroProgress()); draw(); startLoop(); onScroll();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(placePill);
   }
+
+  // ---------- the mock incoming calls are real buttons ----------
+  // Green answers: the practice call starts at once. Red hangs up: an angry buzz, then the screen says what to use instead.
+  let buzzCtx = null;
+  function buzz() {
+    if (navigator.vibrate) navigator.vibrate([110, 50, 110, 50, 220]);
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    buzzCtx = buzzCtx || new AC(); if (buzzCtx.state === 'suspended') buzzCtx.resume();
+    const c = buzzCtx, t0 = c.currentTime + 0.02;
+    [[0, 0.11, 123], [0.16, 0.11, 123], [0.32, 0.26, 98]].forEach(([at, len, hz]) => {
+      const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), t = t0 + at;
+      o.type = 'sawtooth'; o.frequency.value = hz; f.type = 'lowpass'; f.frequency.value = 1500;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.012);
+      g.gain.setValueAtTime(0.16, t + len); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.04);
+      o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t + len + 0.06);
+    });
+  }
+  document.querySelectorAll('[data-mock]').forEach((mock) => {
+    let timer = 0;
+    mock.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-call]'); if (!b) return;
+      if (b.dataset.call === 'answer') { location.href = '/abhyas/?call=police&lang=en'; return; }
+      buzz();
+      const shaker = mock.closest('.phone') || mock; // the whole handset shakes, not just its screen
+      shaker.classList.remove('buzzing'); void shaker.offsetWidth; shaker.classList.add('buzzing');
+      let cut = mock.querySelector('.cut');
+      if (!cut) {
+        cut = document.createElement('a'); cut.className = 'cut'; cut.href = '/app/';
+        cut.innerHTML = '<svg aria-hidden="true"><use href="#mark"/></svg><span>Use Pehle Pooch</span><small>Ask first, before you pay</small>';
+        mock.append(cut);
+      } else cut.classList.remove('out');
+      cut.focus({ preventScroll: true });
+      clearTimeout(timer);
+      const hide = () => {
+        if (cut.matches(':hover')) { timer = setTimeout(hide, 1500); return; } // still being read or about to be tapped
+        const had = document.activeElement === cut;
+        cut.classList.add('out'); setTimeout(() => { cut.remove(); if (had) b.focus({ preventScroll: true }); }, 320);
+      };
+      timer = setTimeout(hide, 5200);
+    });
+  });
 })();

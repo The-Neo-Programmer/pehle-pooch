@@ -156,6 +156,27 @@ section { position: relative; }
 .cb { width: 58px; height: 58px; border-radius: 50%; background: var(--sindoor); color: var(--white); display: grid; place-items: center; } .cb-ok { background: #1E9E63; }
 .cb svg { width: 46%; height: 46%; }
 .cb-end svg { transform: rotate(135deg); } /* the handset turned down: hang up */
+/* the mock call buttons work: answer starts a practice call, hang up buzzes */
+button.cb { position: relative; border: 0; padding: 0; cursor: pointer; font: inherit; transition: transform var(--dur-press) var(--ease), filter var(--dur-press); }
+button.cb::before { content: ""; position: absolute; inset: -12px; border-radius: 50%; } /* a bigger tap area on the small phone */
+button.cb:active { transform: scale(.9); }
+@media (hover: hover) and (pointer: fine) { button.cb:hover { filter: brightness(1.12); } }
+button.cb:focus-visible { outline: 3px solid var(--haldi); outline-offset: 4px; }
+.scr:not(.is-on):not(.was-on) .cb { visibility: hidden; } .scr.was-on .cb { pointer-events: none; }
+.pcall[data-mock] { position: relative; }
+.cut { position: absolute; inset: 0; z-index: 5; border-radius: inherit; background: var(--mor); color: var(--white); display: grid; place-content: center; justify-items: center; gap: 14px;
+  padding: 24px; text-align: center; text-decoration: none; font-weight: 800; font-size: 1.375rem; line-height: 1.15; font-stretch: var(--wide);
+  animation: cut-in var(--dur-wipe-lg) var(--ease) both; }
+.cut svg { width: 76px; height: 76px; color: var(--haldi); --bars: var(--mor); animation: cut-mark 600ms cubic-bezier(.34, 1.5, .64, 1) 120ms both; }
+.cut small { font-size: .8125rem; font-weight: 600; font-stretch: normal; color: var(--haldi); }
+.cut:focus-visible { outline: 3px solid var(--haldi); outline-offset: -6px; }
+.cut.out { animation: cut-out 300ms var(--ease) forwards; }
+@keyframes cut-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes cut-mark { from { transform: scale(.3) rotate(-25deg); opacity: 0; } }
+@keyframes cut-out { to { opacity: 0; } }
+.buzzing { animation: buzz 360ms linear; }
+@keyframes buzz { 0%, 100% { translate: 0; } 15%, 55% { translate: -7px 0; } 35%, 75% { translate: 7px 0; } 90% { translate: -3px 0; } }
+.pcall .cut { border-radius: 36px; }
 .scr-call.is-on .cb-ok { animation: nudge 1.2s var(--ease-out) infinite; }
 @keyframes nudge { 0%, 100% { transform: none; } 30% { transform: translateY(-6px); } 45% { transform: none; } }
 
@@ -464,5 +485,6 @@ code { font-size: .9em; }
   .js .try .lines li, .js .pcall, .js .ticks li, .js .fam-copy p { transform: none; transition: opacity .4s linear; }
   .js .big b::after, .js .nums p::before { transform: none; transition: none; }
 }
+@media (prefers-reduced-motion: reduce) { .cut, .cut svg { animation: fade .25s linear both; } .buzzing { animation: none; } }
 @keyframes fade { from { opacity: 0; } }
 @media (forced-colors: active) { .btn, .line, .answer, .try, .bar-in, .tab-pill { border: 2px solid CanvasText; } }
