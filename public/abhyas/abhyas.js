@@ -143,6 +143,7 @@
 
   async function start(name) {
     const run = ++state.run;
+    const an = $('.answer-now'); if (an) an.remove();
     state.scenario = name; state.turn = 0; state.passed = 0;
     show('#pick', false); show('#call', true); show('#coach', false); show('#answer', false); show('#end-actions', false); show('#heard', false);
     $('#call').classList.remove('done');
@@ -181,6 +182,7 @@
     const coachKey = P.COACH[kind];
     const coach = $('#coach'); coach.hidden = true; void coach.offsetWidth; // each new coach line gets its own sweep
     coach.hidden = false; coach.className = 'coach ' + kind.toLowerCase(); coach.textContent = line(coachKey); coach.lang = state.lang;
+    coach.focus({ preventScroll: true }); // the tapped answer is gone: focus goes to what the coach says, not to <body>
     if (kind === 'GAVE_SECRET') {
       coach.append(h('p', { class: 'coach-fail', text: line('PRAC_FAIL') }));
       const ok = await say([coachKey, 'PRAC_FAIL']); if (!ok || run !== state.run) return;
@@ -215,6 +217,7 @@
     box.append(h('button', { type: 'button', class: 'btn btn-primary', text: t('again'), onclick: () => start(state.scenario) }));
     box.append(h('button', { type: 'button', class: 'btn', text: t('other'), onclick: () => start(state.scenario === 'police' ? 'bank' : 'police') }));
     box.append(h('a', { class: 'btn btn-quiet', href: '/', text: t('home') }));
+    const score = box.querySelector('.score'); score.tabIndex = -1; score.focus({ preventScroll: true });
     if (passed) await say(['PRAC_PASS', 'BACK_INTRO', sc.back]);
   }
 
@@ -252,7 +255,10 @@
     const run = state.run;
     let stream;
     state.opening = true;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+    try {
+      stream = await Promise.race([navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }),
+        new Promise((_, no) => setTimeout(() => no(new Error('mic timeout')), 10000))]); // an ignored permission prompt must not lock the mic button
+    }
     catch (e) { state.opening = false; if (run === state.run && !$('#answer').hidden) $('#caller-state').textContent = t('micFail'); return; }
     state.opening = false;
     if (run !== state.run || $('#answer').hidden) { stream.getTracks().forEach((tr) => tr.stop()); return; } // answered by a tap meanwhile
@@ -289,8 +295,8 @@
       try {
         const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 20000);
         const res = await fetch('/api/transcribe?lang=' + state.lang, { method: 'POST', headers: { 'Content-Type': blob.type || 'audio/webm' }, body: blob, signal: ctl.signal });
-        clearTimeout(timer);
         const body = await res.json().catch(() => null);
+        clearTimeout(timer);
         text = (res.ok && body && body.transcript) || '';
       } catch (e) { text = ''; }
       if (run !== state.run || $('#answer').hidden) return; // a tap answered meanwhile
@@ -344,6 +350,7 @@
     $$('.seg-btn[data-lang]').forEach((b) => b.addEventListener('click', () => {
       if (state.lang === b.dataset.lang) return;
       state.lang = b.dataset.lang; store.set('lang', state.lang); applyLang();
+      const an = $('.answer-now'); if (an) an.remove();
       if (!$('#call').hidden) stopAll(); // a call in another language starts over
     }));
     $$('.scenario').forEach((b) => b.addEventListener('click', () => start(b.dataset.scenario)));

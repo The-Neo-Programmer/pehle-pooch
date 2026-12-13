@@ -1,7 +1,7 @@
 'use strict';
 // Keeps the app shell available offline. Calls to /api are never cached.
-const CACHE = 'pp-shell-v2.6';
-const SHELL = ['/', '/brand.css', '/landing.css', '/landing.js', '/app/', '/app.css', '/fonts/anek-latin.woff2', '/fonts/anek-bangla-500.woff2', '/fonts/anek-bangla-700.woff2', '/fonts/anek-devanagari-500.woff2', '/fonts/anek-devanagari-700.woff2', '/qr.js', '/app.js', '/i18n.js', '/rules.js', '/templates.js', '/practice.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png', '/audio/manifest.json'];
+const CACHE = 'pp-shell-v2.7';
+const SHELL = ['/', '/brand.css', '/landing.css', '/landing.js', '/app/', '/app.css', '/fonts/anek-latin.woff2', '/fonts/anek-bangla-500.woff2', '/fonts/anek-bangla-700.woff2', '/fonts/anek-devanagari-500.woff2', '/fonts/anek-devanagari-700.woff2', '/qr.js', '/app.js', '/i18n.js', '/rules.js', '/templates.js', '/practice.js', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png', '/audio/manifest.json', '/abhyas/', '/abhyas/abhyas.js', '/abhyas/abhyas.css'];
 // Voice clips (/audio/<lang>/<KEY>.mp3) are stored as they are fetched; the app fetches the main verdicts for the
 // chosen language at start, so warnings are still spoken offline.
 
@@ -25,6 +25,7 @@ self.addEventListener('fetch', (e) => {
     fetch(e.request).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
       return res;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || caches.match(url.pathname.startsWith('/app') ? '/app/' : url.pathname.startsWith('/abhyas') ? '/abhyas/' : '/').then((page) => page || caches.match('/'))))
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || (e.request.mode !== 'navigate' ? Response.error() // only pages fall back to a page
+      : caches.match(url.pathname.startsWith('/app') ? '/app/' : url.pathname.startsWith('/abhyas') ? '/abhyas/' : '/').then((page) => page || caches.match('/')))))
   );
 });
