@@ -7,7 +7,7 @@ const T = require('./templates');
 function safeName(s, fallback) { return clean(s, 40) || fallback; }
 function safePhone(s) { return /^\+?[0-9 ]{6,16}$/.test(String(s || '').trim()) ? String(s).trim() : ''; }
 
-function buildAlertText({ risk, scamType, summary, elderName, elderPhone, when }) {
+function buildAlertText({ risk, scamType, summary, elderName, elderPhone, when, family }) {
   const elder = safeName(elderName, 'Your family member');
   const phone = safePhone(elderPhone);
   const head = risk === 'HIGH'
@@ -21,6 +21,9 @@ function buildAlertText({ risk, scamType, summary, elderName, elderPhone, when }
   if (s) lines.push(`Summary: ${s}`);
   const who = safeName(elderName, '') || 'them';
   lines.push(phone ? `Call ${elder} now: ${phone}` : `Please call ${who} now.`);
+  // every guardian sees who else got this, so they can agree who calls first
+  const told = [...new Set((Array.isArray(family) ? family : []).map((n) => safeName(n, '')).filter(Boolean))].slice(0, 3);
+  if (told.length > 1) lines.push(`Family told: ${told.join(', ')}`);
   lines.push(`Time: ${when}`);
   return lines.join('\n');
 }

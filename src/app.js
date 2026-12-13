@@ -139,9 +139,10 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
       if (!risk) throw new HttpError(400, 'bad_risk');
       const scamType = Object.prototype.hasOwnProperty.call(rules.SCAM_LABELS, b.scamType) ? b.scamType : 'other';
       // family members paired from this phone: only tokens with a valid signature count
-      const chats = (Array.isArray(b.family) ? b.family : []).slice(0, 3).map((tk) => pairing.verify(tk)).filter(Boolean).map((p) => p.chatId);
+      const members = (Array.isArray(b.family) ? b.family : []).slice(0, 3).map((tk) => pairing.verify(tk)).filter(Boolean);
+      const chats = members.map((p) => p.chatId);
       const r = await alerts.send({
-        risk, scamType, summary: b.summary,
+        risk, scamType, summary: b.summary, family: members.map((p) => p.name),
         elderName: safeName(b.elderName || config.people.elderName, ''),
         elderPhone: safePhone(b.elderPhone) || safePhone(config.people.elderPhone),
       }, [...new Set(chats)]);
@@ -152,6 +153,14 @@ function createApp({ config, fetch: fetchFn = fetch, now = Date.now, log = () =>
       if (!limit.pair(clientIp(req))) throw new HttpError(429, 'rate_limited');
       if (!pairing.enabled()) return send(res, 501, { error: 'pairing_off' });
       return send(res, 200, pairing.start());
+    },
+
+    // Tells every paired guardian who else is in the family, when someone joins or is removed. Nothing is stored.
+    'POST /api/pair/roster': async (req, res) => {
+      if (!limit.pair(clientIp(req))) throw new HttpError(429, 'rate_limited');
+      if (!pairing.enabled()) return send(res, 501, { error: 'pairing_off' });
+      const b = await readJson(req);
+      return send(res, 200, await pairing.roster(b.family, safeName(b.elderName, ''), { joined: b.joined, removed: b.removed }));
     },
 
     'POST /api/pair/check': async (req, res) => {

@@ -312,7 +312,8 @@
     state.family.forEach((f, i) => ul.append(h('li', {}, [
       h('span', { text: f.name }),
       h('button', { type: 'button', class: 'btn btn-small', text: t('remove'), onclick: () => {
-        state.family.splice(i, 1); store.set('family', state.family); renderFamily();
+        const [gone] = state.family.splice(i, 1); store.set('family', state.family); renderFamily();
+        if (gone && gone.token) postJson('/api/pair/roster', { family: state.family.map((f) => f.token), elderName: person('elderName'), removed: gone.token }, 9000);
       } }),
     ])));
     const btn = $('#pair-start');
@@ -349,6 +350,8 @@
       if (c.ok && c.body && c.body.paired && c.body.token) {
         state.family = state.family.filter((f) => f.name !== c.body.name || f.token !== c.body.token).concat({ name: c.body.name, token: c.body.token, at: Date.now() }).slice(-3);
         store.set('family', state.family);
+        // every guardian gets the family list, so each one knows who else is told
+        postJson('/api/pair/roster', { family: state.family.map((f) => f.token), elderName: person('elderName'), joined: c.body.name }, 9000);
         stopPairing(t('pairDone', { name: c.body.name }));
         cue('stop');
         return;

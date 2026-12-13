@@ -69,7 +69,37 @@ function createPairing(cfg, fetchFn = fetch, now = Date.now) {
     return { paired: true, name, token: sign({ v: 1, c: chat.id, n: name, t: Math.floor(now() / 1000) }) };
   }
 
-  return { enabled, start, check, verify, sign };
+  function tell(chatId, text) {
+    return fetchFn(api('sendMessage'), {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+      signal: AbortSignal.timeout(6000),
+    }).then((r) => r.ok).catch(() => false);
+  }
+
+  // Sends the current family list to every paired guardian (only genuine tokens count), and a goodbye to a removed one.
+  async function roster(tokens, elderName, { joined, removed } = {}) {
+    if (!enabled()) return { sent: 0, reason: 'not_configured' };
+    const elder = clean(elderName, 40) || 'your family member';
+    const members = [];
+    for (const tk of (Array.isArray(tokens) ? tokens : []).slice(0, 3)) {
+      const p = verify(tk);
+      if (p && !members.some((m) => m.chatId === p.chatId)) members.push(p);
+    }
+    const gone = verify(removed);
+    const jn = clean(joined, 40);
+    const names = members.map((m) => m.name).join(', ');
+    const news = gone ? `${gone.name} was removed.` : jn ? `${jn} just joined.` : '';
+    const text = `${elder}'s family on Pehle Pooch: ${names || 'nobody yet'}.` + (news ? `\n${news}` : '') +
+      (members.length > 1 ? '\nIf an alert comes, all of you get it. Agree who calls first.' : '');
+    const results = await Promise.all(members.map((m) => tell(m.chatId, text)));
+    if (gone && !members.some((m) => m.chatId === gone.chatId)) {
+      await tell(gone.chatId, `You were removed from ${elder}'s Pehle Pooch. You will not get alerts from that phone any more.`);
+    }
+    return { sent: results.filter(Boolean).length, of: members.length };
+  }
+
+  return { enabled, start, check, verify, sign, roster };
 }
 
 module.exports = { createPairing };
