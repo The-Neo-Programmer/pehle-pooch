@@ -363,7 +363,8 @@
         cut.addEventListener('focusout', () => { clearTimeout(timer); timer = setTimeout(hide, 1200); });
         mock.append(cut);
       } else cut.classList.remove('out');
-      cut.focus({ preventScroll: true });
+      // keyboard and screen-reader users (no pointer: detail 0) get focus on the card and it waits for them; a tap leaves focus alone
+      if (e.detail === 0) cut.focus({ preventScroll: true });
       clearTimeout(timer);
       const hide = () => {
         if (cut.dataset.hover || cut.matches(':focus-within')) { timer = setTimeout(hide, 1500); return; } // being read or about to be tapped
