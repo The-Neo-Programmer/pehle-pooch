@@ -82,7 +82,8 @@ button, input, textarea { font: inherit; color: inherit; }
 .verdict.high { border-color: var(--sindoor); }
 .verdict.high .verdict-head { background: var(--sindoor); }
 .verdict.unsure { border-color: var(--haldi-deep); }
-.verdict.unsure .verdict-head { background: var(--haldi); color: var(--mor); border-top: 10px solid transparent; border-image: repeating-linear-gradient(135deg, var(--mor) 0 7px, var(--haldi) 7px 16px) 10; }
+.verdict.unsure .verdict-head { color: var(--mor); border-top: 10px solid transparent; background: repeating-linear-gradient(135deg, var(--mor) 0 7px, var(--haldi) 7px 16px) 0 0 / 100% 10px no-repeat border-box, var(--haldi); }
+.verdict { scroll-margin-top: 12px; }
 .verdict.ask .verdict-head, .verdict.retry .verdict-head { background: var(--mor); }
 .verdict-ico use { color: inherit; }
 .actions { display: grid; gap: 10px; margin-top: 6px; }

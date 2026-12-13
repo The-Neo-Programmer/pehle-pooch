@@ -147,7 +147,7 @@
     show('#pick', false); show('#call', true); show('#coach', false); show('#answer', false); show('#end-actions', false); show('#heard', false);
     $('#call').classList.remove('done');
     $('#caller-name').textContent = t(name === 'police' ? 'callerPolice' : 'callerBank');
-    $('#said').textContent = ''; setTurns();
+    $('#said').textContent = ''; $('#turns').textContent = ''; // the step count appears when the caller first speaks
     window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
     // first time only: the coach explains that this is practice, then the phone rings
     if (!state.introDone) {
@@ -199,7 +199,7 @@
   }
 
   async function finish(passed) {
-    $('#call').classList.add('done'); setCaller(null);
+    $('#call').classList.add('done'); setCaller(null); $('#turns').textContent = '';
     const sc = T.SCENARIOS[state.scenario];
     const box = $('#end-actions'); box.textContent = ''; box.hidden = false;
     box.append(h('p', { class: 'score', text: t('score', state.passed) }));

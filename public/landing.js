@@ -265,13 +265,14 @@
         const hp = hero ? heroProgress() : 0;
         let best = 0, bestD = Infinity;
         beats.forEach((b, k) => { const r = b.getBoundingClientRect(); const d = Math.abs(r.top + r.height / 2 - mid); if (d < bestD) { bestD = d; best = k; } });
-        const scrubTops = scrubs.map((el) => el.getBoundingClientRect().top);
+        const scrubTops = scrubs.map((el) => (el.querySelector('.track') || el).getBoundingClientRect().top);
         let k = -1;
         secs.forEach((sec, i) => { if (sec && sec.getBoundingClientRect().top <= line) k = i; });
         // writes
         if (hero) { setHero(hp); if (CALM) draw(); }
         showScreen(best);
-        scrubs.forEach((el, i) => el.style.setProperty('--p', CALM ? '1' : ease((vh - scrubTops[i]) / (vh * .85)).toFixed(3)));
+        // linear, from when the timeline itself is 85% down the screen to 35%: it draws while you can see it
+        scrubs.forEach((el, i) => el.style.setProperty('--p', CALM ? '1' : clamp((vh * .85 - scrubTops[i]) / (vh * .5)).toFixed(3)));
         if (performance.now() > lockUntil) setTab(k);
       });
     }
@@ -285,7 +286,13 @@
       e.target.querySelectorAll('[data-count]').forEach(count);
       if (e.target.hasAttribute('data-count')) count(e.target);
     }), { rootMargin: '0px 0px -14% 0px' });
-    document.querySelectorAll('.rise, .rules, .tg, .pcall, .ticks, .try, .fam-copy, .close, .scale .big, .nums p').forEach((el) => io.observe(el));
+    document.querySelectorAll('.rise, .rules, .tg, .pcall, .ticks, .try, .fam-copy, .close').forEach((el) => io.observe(el));
+    // numbers count once they are well on screen, not at the bottom edge
+    const ioNum = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('in'); ioNum.unobserve(e.target); e.target.querySelectorAll('[data-count]').forEach(count);
+    }), { rootMargin: '0px 0px -32% 0px' });
+    document.querySelectorAll('.scale .big, .nums p').forEach((el) => ioNum.observe(el));
     // the hero waveform only runs while the hero is on screen
     if (hero) new IntersectionObserver((es) => { st.visible = es[0].isIntersecting; if (st.visible) startLoop(); }).observe(hero);
 
@@ -341,16 +348,19 @@
       buzz();
       const shaker = mock.closest('.phone') || mock; // the whole handset shakes, not just its screen
       shaker.classList.remove('buzzing'); void shaker.offsetWidth; shaker.classList.add('buzzing');
-      let cut = mock.querySelector('.cut');
+      let cut = mock.querySelector('.hangup-card');
       if (!cut) {
-        cut = document.createElement('a'); cut.className = 'cut'; cut.href = '/app/';
-        cut.innerHTML = '<svg aria-hidden="true"><use href="#mark"/></svg><span>Use Pehle Pooch</span><small>Ask first, before you pay</small>';
+        cut = document.createElement('a'); cut.className = 'hangup-card'; cut.href = '/app/';
+        cut.innerHTML = '<span class="hc-ended">Call ended · 00:07</span><svg aria-hidden="true"><use href="#mark"/></svg><span>Use Pehle Pooch</span>'
+          + '<span class="hc-go">Open the app<svg aria-hidden="true"><use href="#i-arrow"/></svg></span>';
+        cut.addEventListener('pointermove', () => { cut.dataset.hover = '1'; });
+        cut.addEventListener('pointerleave', () => { delete cut.dataset.hover; });
         mock.append(cut);
       } else cut.classList.remove('out');
       cut.focus({ preventScroll: true });
       clearTimeout(timer);
       const hide = () => {
-        if (cut.matches(':hover')) { timer = setTimeout(hide, 1500); return; } // still being read or about to be tapped
+        if (cut.dataset.hover) { timer = setTimeout(hide, 1500); return; } // the pointer moved onto it: being read or about to be tapped
         const had = document.activeElement === cut;
         cut.classList.add('out'); setTimeout(() => { cut.remove(); if (had) b.focus({ preventScroll: true }); }, 320);
       };
