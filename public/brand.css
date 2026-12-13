@@ -40,7 +40,7 @@
   /* motion (v3.7): short and calm; nothing waits on an animation, and reduced motion keeps only a quick fade */
   --dur-press: 140ms;     /* press feedback */
   --dur-in: 220ms;        /* a panel, card or line coming in */
-  --dur-sheet: 280ms;     /* the consent sheet */
+  --dur-sheet: 280ms; --dur-wipe: 300ms; --dur-wipe-lg: 520ms;     /* the consent sheet */
   color-scheme: light;
 }
 ::selection { background: var(--haldi); color: var(--mor); }

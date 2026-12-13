@@ -4,7 +4,7 @@
 
 It never says anything is "safe". The most reassuring thing it can say about a call it cannot judge is: "I am not sure. Do not send money or share any OTP."
 
-Built for the Scaler × Wispr Flow hackathon "India Runs on Voice". Version 2.0.0-beta.6 (v3.7). Live at https://pehle-pooch.vercel.app (landing page), https://pehle-pooch.vercel.app/app/ (the app) and https://pehle-pooch.vercel.app/abhyas/ (a practice call, linked from the landing page).
+Built for the Scaler × Wispr Flow hackathon "India Runs on Voice". Version 2.0.0-beta.7 (v3.8). Live at https://pehle-pooch.vercel.app (landing page), https://pehle-pooch.vercel.app/app/ (the app) and https://pehle-pooch.vercel.app/abhyas/ (a practice call, linked from the landing page).
 
 ---
 
@@ -192,6 +192,8 @@ Dockerfile, docker-compose.yml, .env.example
 ---
 
 ## Changelog
+
+**2.0.0-beta.7 (v3.8)** A new landing page and one motion language. A floating rounded bar with section tabs (a haldi pill slides to the section in view) and the app. The first screen holds still while you scroll: the caller's rushing waveform is stopped by the two haldi bars of the logo (the pause), turns into a calm line, and the answer and the family ping appear. "What happens on a scam call" keeps a phone on screen while four steps scroll past; each screen change, each heading, each answer in the live check, the app's verdict and the practice coach arrive behind the same two-bar sweep (300 ms in the app; it never waits for the voice, and the answer card is no longer rebuilt when the family-alert result comes back, so buttons don't move under a finger). "Where it fits" is now one timeline of four moments. Reduced motion: nothing pinned or travelling; the hero steps through its three states with fades. Two outside critique rounds (design and motion) before release.
 
 **2.0.0-beta.6 (v3.7)** Say it back, and practise. After a *Stop* or *Be careful* from a call (not a shared message), the card adds one calm sentence to say to the caller before hanging up ("Police do not arrest anyone on a video call. I am cutting this call now."), matched to the scam type, spoken after the reason and playable again at 0.8× with *Hear it slowly*; none for blackmail calls or links. **Abhyas** (`/abhyas/`), a practice call reached only from the landing page, never from the app: a pretend "Inspector Sharma" or "bank KYC" caller (a second recorded voice) makes three demands; the elder answers out loud or taps one of three answers; a fixed, offline scorer (`src/practice.js`, no AI) hears whether they gave a code or money, said they would check themselves, or refused, and a coach line is spoken. Giving a secret ends the call with a gentle "that is why we practise" and a retry; passing ends with the line to say back. Nothing is stored and no family alert is sent. 60 new Sarvam Bulbul v3 clips (bn/hi/en). Subtle motion on the landing page, app and practice page (press feedback, panels and sheets that come in instead of jumping, step lists that set in once), all off or reduced to a short fade with *reduce motion*.
 

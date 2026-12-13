@@ -105,7 +105,11 @@
     const v = $('#verdict');
     const fresh = !state.current || state.current.key !== key;
     state.current = { key, opts };
-    v.className = 'verdict ' + (RISK_CLASS[key] || 'retry') + (fresh ? '' : ' settled');
+    // a quick re-render (the alert or AI check finishing) continues the entrance instead of cutting or restarting it
+    if (fresh) state.shownAt = performance.now();
+    const age = performance.now() - (state.shownAt || 0);
+    v.style.setProperty('--t', fresh ? '0ms' : -Math.round(age) + 'ms');
+    v.className = 'verdict ' + (RISK_CLASS[key] || 'retry') + (fresh || age < 700 ? '' : ' settled');
     v.textContent = '';
     const iconId = key === 'HIGH' || key === 'RECOVERY' ? 'i-stop' : key === 'UNSURE' ? 'i-warn' : 'i-care';
     const headKey = { HIGH: 'headHIGH', UNSURE: 'headUNSURE', ASK: 'headASK', RETRY: 'headRETRY', NONE_OF_THESE: 'headRETRY', RECOVERY: 'headRECOVERY' }[key];
@@ -126,7 +130,6 @@
     }
     if (key === 'HIGH' || key === 'UNSURE') v.append(h('p', { class: 'reassure', text: t('reassure') }));
     if (key === 'RECOVERY') v.append(h('ol', { class: 'rec-steps' }, ['recStep1', 'recStep2', 'recStep3'].map((k) => h('li', { text: t(k) }))));
-    if (opts.checking) v.append(h('p', { class: 'checking', text: t('checking') }));
     const actions = h('div', { class: 'actions' });
     if (key === 'ASK') {
       [['ansMoney', 'money'], ['ansOtp', 'otp'], ['ansApp', 'app']].forEach(([k, ans]) =>
@@ -145,7 +148,9 @@
       actions.append(h('a', { class: fam ? 'btn' : 'btn btn-primary', href: 'tel:1930' }, [icon('i-phone'), t('call1930')]));
       actions.append(h('p', { class: 'note', text: t('note1930') }));
     }
-    if (opts.alert) actions.append(h('p', { class: 'note', text: opts.alert }));
+    // one status line under the main buttons: "taking a second look", then the alert result in the same place
+    const noteText = opts.alert || (opts.checking ? t('checking') : '');
+    if (noteText) actions.append(h('p', { class: 'note alert-note' + (opts.alert ? '' : ' checking'), text: noteText }));
     // the two "again" buttons are smaller and side by side; the main action stays the biggest thing
     actions.append(h('div', { class: 'again-row' }, [
       h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => speakSeq(sequence(key, opts), true) }, [icon('i-speaker'), t('hearAgain')]),
@@ -158,13 +163,22 @@
     updateGuide();
     $('#elder').classList.add('has-verdict'); // the mic hides while a verdict is up; "Say again" brings it back
     if (key !== 'RETRY') store.set('used', 1);
-    v.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (fresh) v.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
+  // The family-alert result arrives a moment after the answer, often just as the elder reaches for "Call family".
+  // Change only that line, never rebuild the card under their finger.
   function patchVerdictNote(text) {
     if (!state.current) return;
     state.current.opts.alert = text;
     state.current.opts.checking = false;
-    renderVerdict(state.current.key, state.current.opts);
+    const v = $('#verdict');
+    let note = v.querySelector('.alert-note');
+    if (!text) { if (note) note.style.visibility = 'hidden'; return; } // keep its space: nothing below it jumps
+    if (!note) {
+      const row = v.querySelector('.again-row'); if (!row) return;
+      note = h('p', { class: 'note alert-note' }); row.parentNode.insertBefore(note, row);
+    }
+    note.classList.remove('checking'); note.style.visibility = ''; note.textContent = text;
   }
 
   // ---------- small cues: beep, buzz, keep the screen awake ----------
@@ -367,7 +381,8 @@
       ? { why: T.whyKey(type), codeWord: Boolean(state.prefs.codeWord) && T.RELATIVE_TYPES.includes(type),
         back: state.fromMessage ? null : T.backKey(type) } : {});
     const first = Object.assign({ checking: rules.risk !== 'HIGH' && state.config.features.llm,
-      alert: rules.risk === 'HIGH' && alertsOn() ? t('alertSending') : '' }, rules.risk === 'HIGH' ? extras('HIGH', rules.scamType) : {});
+      alert: rules.risk === 'HIGH' && alertsOn() ? t('alertSending') : '' }, extras(rules.risk, rules.scamType));
+    // the card shows its full shape at once (reason, say-back), so nothing moves under a finger when the second look returns
     renderVerdict(rules.risk, first);
     // While the server takes a second look, say only the verdict; the reason follows once the type is final.
     let spoken = speakSeq(rules.risk === 'HIGH' ? sequence('HIGH', first) : [rules.risk]);
@@ -397,7 +412,9 @@
     const final = Object.assign({ alert: note }, extras(risk, scamType));
     if (risk !== rules.risk) spoken = speakSeq(sequence(risk, final));
     else if (final.why || final.codeWord || final.back) spoken = spoken.then((ok) => ok && speakSeq(sequence(risk, final).slice(1)));
-    renderVerdict(risk, final);
+    // same answer, same reason: only the alert line changes; anything else is a real change and is drawn again
+    if (risk === rules.risk && JSON.stringify(extras(risk, scamType)) === JSON.stringify(extras(rules.risk, rules.scamType))) patchVerdictNote(note);
+    else renderVerdict(risk, final);
     renderLog();
     // ASK, after a spoken question: ask it aloud, then listen for a one-word answer. The buttons stay as a fallback.
     if (risk === 'ASK' && source === 'voice' && !answer) {
