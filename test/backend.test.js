@@ -457,7 +457,7 @@ test('family roles: the first person is the protected one; the list goes to ever
     const r = await (await post(s.base, '/api/pair/roster', { family: [{ token: sonia, name: 'Sonia' }, { token: anurag, name: 'Anurag' }, forged], joined: 'Anurag' })).json();
     assert.deepEqual(r, { sent: 2, of: 2 });
     assert.deepEqual(sent.map((m) => m.chat_id).sort(), ['501', '502']);
-    assert.match(sent[0].text, /^Sonia's Pehle Pooch family:\n• Sonia \(protected\)\n• Anurag\nAnurag just joined\.\nIf a call looks like a scam, Anurag gets a message here\.\nOpen the family list in the app$/);
+    assert.match(sent[0].text, /^Sonia's Pehle Poocho family:\n• Sonia \(protected\)\n• Anurag\nAnurag just joined\.\nIf a call looks like a scam, Anurag gets a message here\.\nOpen the family list in the app$/);
     // the link is a tappable text link whose address carries the family in the '#' part
     const ent = sent[0].entities[0];
     assert.equal(ent.type, 'text_link');
@@ -466,8 +466,8 @@ test('family roles: the first person is the protected one; the list goes to ever
     assert.ok(!sent.some((m) => String(m.chat_id) === '999'), 'a forged token is ignored');
     // with a known host, each person also gets a link that shows the family (names only, in the # part) and who they are
     sent.length = 0;
-    await fetch(s.base + '/api/pair/roster', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-host': 'pehle-pooch.vercel.app' }, body: JSON.stringify({ family: [{ token: sonia, name: 'Sonia' }, { token: anurag, name: 'Anurag' }] }) });
-    const link = (m) => JSON.parse(Buffer.from(m.entities[0].url.match(/^https:\/\/pehle-pooch\.vercel\.app\/app\/#fam=([\w-]+)$/)[1], 'base64url').toString());
+    await fetch(s.base + '/api/pair/roster', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-host': 'pehle-poocho.vercel.app' }, body: JSON.stringify({ family: [{ token: sonia, name: 'Sonia' }, { token: anurag, name: 'Anurag' }] }) });
+    const link = (m) => JSON.parse(Buffer.from(m.entities[0].url.match(/^https:\/\/pehle-poocho\.vercel\.app\/app\/#fam=([\w-]+)$/)[1], 'base64url').toString());
     assert.deepEqual(link(sent.find((m) => m.chat_id === '501')), { v: 1, m: ['Sonia', 'Anurag'], me: 1 });
     assert.deepEqual(link(sent.find((m) => m.chat_id === '502')), { v: 1, m: ['Sonia', 'Anurag'], me: 0 });
     // a forged host never becomes a link
@@ -484,7 +484,7 @@ test('family roles: the first person is the protected one; the list goes to ever
     sent.length = 0;
     await post(s.base, '/api/pair/roster', { family: [{ token: sonia, name: 'Dida' }, { token: anurag, name: 'Anurag' }, { token: rina, name: 'Rina' }], renamed: { from: 'Sonia', to: 'Dida' } });
     assert.equal(sent.length, 3);
-    assert.match(sent[0].text, /Dida's Pehle Pooch family:\n• Dida \(protected\)\n• Anurag\n• Rina\nSonia is now called Dida\.\n.*Anurag and Rina get a message here\. Agree who calls first\./);
+    assert.match(sent[0].text, /Dida's Pehle Poocho family:\n• Dida \(protected\)\n• Anurag\n• Rina\nSonia is now called Dida\.\n.*Anurag and Rina get a message here\. Agree who calls first\./);
     // an alert goes to the family only, names who was told, and never shows the server's demo number
     sent.length = 0;
     const a = await (await post(s.base, '/api/alert', { risk: 'HIGH', scamType: 'digital_arrest', summary: 'x', elderName: 'Dida', family: [{ token: anurag, name: 'Anurag' }, { token: rina, name: 'Rina' }] })).json();
@@ -494,7 +494,7 @@ test('family roles: the first person is the protected one; the list goes to ever
     sent.length = 0;
     await post(s.base, '/api/pair/roster', { family: [{ token: sonia, name: 'Dida' }, { token: anurag, name: 'Anurag' }], removed: rina });
     assert.match(sent.find((m) => m.chat_id === '501').text, /Rina was removed\./);
-    assert.match(sent.find((m) => m.chat_id === '503').text, /You were removed from Dida's Pehle Pooch/);
+    assert.match(sent.find((m) => m.chat_id === '503').text, /You were removed from Dida's Pehle Poocho/);
     // one family member alone gets no "Family told" line
     sent.length = 0;
     await post(s.base, '/api/alert', { risk: 'UNSURE', scamType: 'other', summary: 'y', elderName: 'Dida', family: [anurag] });
@@ -513,10 +513,10 @@ test('pairing welcome: the protected person and a family member get different fi
     nonce = (await (await post(s.base, '/api/pair/start', {})).json()).nonce;
     assert.equal((await (await post(s.base, '/api/pair/check', { nonce, role: 'elder' })).json()).name, 'Sonia');
     await new Promise((r) => setTimeout(r, 30));
-    assert.match(sent.at(-1).text, /Pehle Pooch is set up for you, Sonia\./);
+    assert.match(sent.at(-1).text, /Pehle Poocho is set up for you, Sonia\./);
     await post(s.base, '/api/pair/check', { nonce, elderName: 'Dida', role: 'family' });
     await new Promise((r) => setTimeout(r, 30));
-    assert.match(sent.at(-1).text, /You are now connected to Dida's Pehle Pooch\./);
+    assert.match(sent.at(-1).text, /You are now connected to Dida's Pehle Poocho\./);
   } finally { await s.close(); }
 });
 

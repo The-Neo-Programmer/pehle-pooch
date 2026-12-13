@@ -13,7 +13,7 @@ function buildAlertText({ risk, scamType, summary, elderName, elderPhone, when, 
   const head = risk === 'HIGH'
     ? `${elder} may be getting a scam call. This matches a known scam pattern.`
     : `${elder} described a call that may be a scam. The app is not sure, so please check.`;
-  const lines = ['Pehle Pooch alert', head,
+  const lines = ['Pehle Poocho alert', head,
     `What it looks like: ${SCAM_LABELS[scamType] || SCAM_LABELS.other}`];
   const why = T.whyKey(scamType);
   if (why) lines.push(`Why: ${T.WHY[why].en}`);

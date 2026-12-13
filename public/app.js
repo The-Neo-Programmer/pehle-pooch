@@ -730,7 +730,7 @@
       (f.llm && b.spentUsd ? ' $' + b.spentUsd.toFixed(4) : ''));
     chip(alertsOn(), t('chipAlerts') + (state.family.length ? ' (' + state.family.map((x) => x.name).join(', ') + ')' : ''));
     chip(Boolean(SR), t('chipBrowserSr'));
-    $('#version').textContent = state.config.version ? 'Pehle Pooch v' + state.config.version : 'Pehle Pooch';
+    $('#version').textContent = state.config.version ? 'Pehle Poocho v' + state.config.version : 'Pehle Poocho';
   }
   async function loadCases() {
     const r = await api('/testcases.json'); const ul = $('#cases'); ul.textContent = '';
@@ -765,7 +765,7 @@
     $('#test-alert').addEventListener('click', async () => {
       const out = $('#alert-result'); out.textContent = t('sending');
       if (!alertsOn()) { out.textContent = t('testAlertsOff'); return; }
-      const r = await postJson('/api/alert', { risk: 'UNSURE', scamType: 'other', summary: 'This is a test alert from Pehle Pooch.', elderName: person('elderName'), family: famPayload(guardians()) }, 10000);
+      const r = await postJson('/api/alert', { risk: 'UNSURE', scamType: 'other', summary: 'This is a test alert from Pehle Poocho.', elderName: person('elderName'), family: famPayload(guardians()) }, 10000);
       out.textContent = t(r.ok && r.body && r.body.sent ? 'testSent' : r.body && r.body.reason === 'duplicate' ? 'testDuplicate' : 'testFailed');
     });
     $('#show-consent').addEventListener('click', () => showConsent());
@@ -795,7 +795,7 @@
     $('#log-clear').addEventListener('click', () => { state.log = []; renderLog(); });
     $('#log-export').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify(state.log, null, 2)], { type: 'application/json' });
-      const a = h('a', { href: URL.createObjectURL(blob), download: 'pehle-pooch-log.json' }); document.body.append(a); a.click(); a.remove();
+      const a = h('a', { href: URL.createObjectURL(blob), download: 'pehle-poocho-log.json' }); document.body.append(a); a.click(); a.remove();
     });
   }
 

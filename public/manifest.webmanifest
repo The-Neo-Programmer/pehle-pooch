@@ -1,6 +1,6 @@
 {
-  "name": "Pehle Pooch",
-  "short_name": "Pehle Pooch",
+  "name": "Pehle Poocho",
+  "short_name": "Pehle Poocho",
   "description": "Tell the app what a caller is asking for. It warns you in your language and tells your family.",
   "start_url": "/app/",
   "scope": "/",

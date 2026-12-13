@@ -1,4 +1,4 @@
-/* Pehle Pooch app. Tokens (haldi, mor, sindoor, Anek) live in brand.css.
+/* Pehle Poocho app. Tokens (haldi, mor, sindoor, Anek) live in brand.css.
    The big haldi button is the pause. Sindoor is used only for Stop; recording is shown in ink, never in red. */
 :root {
   --stop: var(--sindoor);   --stop-bg: var(--sindoor-pale);

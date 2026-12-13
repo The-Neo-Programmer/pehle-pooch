@@ -1,4 +1,4 @@
-# How Pehle Pooch works
+# How Pehle Poocho works
 
 This is the plain-language tour. It matches the code in `src/` and `public/`.
 

@@ -356,7 +356,7 @@
       let cut = mock.querySelector('.hangup-card');
       if (!cut) {
         cut = document.createElement('a'); cut.className = 'hangup-card'; cut.href = '/app/';
-        cut.innerHTML = '<span class="hc-ended">Call ended · 00:07</span><svg aria-hidden="true"><use href="#mark"/></svg><span>Use Pehle Pooch</span>'
+        cut.innerHTML = '<span class="hc-ended">Call ended · 00:07</span><svg aria-hidden="true"><use href="#mark"/></svg><span>Use Pehle Poocho</span>'
           + '<span class="hc-go">Open the app<svg aria-hidden="true"><use href="#i-arrow"/></svg></span>';
         cut.addEventListener('pointermove', () => { cut.dataset.hover = '1'; });
         cut.addEventListener('pointerleave', () => { delete cut.dataset.hover; });

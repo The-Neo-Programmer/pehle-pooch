@@ -1,4 +1,4 @@
-"""Pehle Pooch speech bake-off.
+"""Pehle Poocho speech bake-off.
 Runs every clip in ./clips through Sarvam (two modes) and Groq Whisper and saves results.json.
 Keys are read from environment variables only. Never paste them into chat or files.
 
