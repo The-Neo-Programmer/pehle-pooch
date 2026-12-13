@@ -440,37 +440,62 @@ test('family pairing: QR code -> /start in Telegram -> signed token -> alerts re
   } finally { await s.close(); }
 });
 
-test('family roster: every guardian sees who else is told, on join, on removal and in each alert', async () => {
+test('family roles: the first person is the protected one; the list goes to everyone; names can be edited', async () => {
   const sent = [];
-  const s = await start({ TELEGRAM_BOT_TOKEN: 'T', RATE_ALERT_PER_MIN: '1000' }, async (url, opts) => {
+  const s = await start({ TELEGRAM_BOT_TOKEN: 'T', RATE_ALERT_PER_MIN: '1000', ELDER_PHONE: '+91 98000 00001' }, async (url, opts) => {
     if (url.includes('/sendMessage')) { sent.push(JSON.parse(opts.body)); return json({ ok: true }); }
     throw new Error('unexpected ' + url);
   });
   try {
     const { createPairing } = require('../src/pair');
     const p = createPairing({ token: 'T' });
-    const anurag = p.sign({ v: 1, c: 501, n: 'Anurag', t: 1 });
     const sonia = p.sign({ v: 1, c: 502, n: 'Sonia', t: 1 });
+    const anurag = p.sign({ v: 1, c: 501, n: 'Anurag', t: 1 });
+    const rina = p.sign({ v: 1, c: 503, n: 'Rina', t: 1 });
     const forged = Buffer.from(JSON.stringify({ v: 1, c: 999, n: 'X', t: 1 })).toString('base64url') + '.' + anurag.split('.')[1];
-    const r = await (await post(s.base, '/api/pair/roster', { family: [anurag, sonia, forged], elderName: 'Dida', joined: 'Sonia' })).json();
+    // Anurag joins Sonia's phone: both get the list, Sonia marked as the protected person
+    const r = await (await post(s.base, '/api/pair/roster', { family: [{ token: sonia, name: 'Sonia' }, { token: anurag, name: 'Anurag' }, forged], joined: 'Anurag' })).json();
     assert.deepEqual(r, { sent: 2, of: 2 });
     assert.deepEqual(sent.map((m) => m.chat_id).sort(), ['501', '502']);
-    assert.match(sent[0].text, /Dida's family on Pehle Pooch: Anurag, Sonia\.\nSonia just joined\./);
+    assert.match(sent[0].text, /^Sonia's Pehle Pooch family:\n• Sonia \(protected\)\n• Anurag\nAnurag just joined\.\nIf a call looks like a scam, Anurag gets a message here\.$/);
     assert.ok(!sent.some((m) => String(m.chat_id) === '999'), 'a forged token is ignored');
-    // an alert names everyone who was told
+    // a name edited on the phone is used, and everyone hears about it
     sent.length = 0;
-    const a = await (await post(s.base, '/api/alert', { risk: 'HIGH', scamType: 'digital_arrest', summary: 'x', elderName: 'Dida', family: [anurag, sonia] })).json();
+    await post(s.base, '/api/pair/roster', { family: [{ token: sonia, name: 'Dida' }, { token: anurag, name: 'Anurag' }, { token: rina, name: 'Rina' }], renamed: { from: 'Sonia', to: 'Dida' } });
+    assert.equal(sent.length, 3);
+    assert.match(sent[0].text, /Dida's Pehle Pooch family:\n• Dida \(protected\)\n• Anurag\n• Rina\nSonia is now called Dida\.\n.*Anurag and Rina get a message here\. Agree who calls first\./);
+    // an alert goes to the family only, names who was told, and never shows the server's demo number
+    sent.length = 0;
+    const a = await (await post(s.base, '/api/alert', { risk: 'HIGH', scamType: 'digital_arrest', summary: 'x', elderName: 'Dida', family: [{ token: anurag, name: 'Anurag' }, { token: rina, name: 'Rina' }] })).json();
     assert.equal(a.sent, true); assert.equal(sent.length, 2);
-    for (const m of sent) assert.match(m.text, /Family told: Anurag, Sonia/);
+    for (const m of sent) { assert.match(m.text, /Family told: Anurag, Rina/); assert.match(m.text, /Please call Dida now\./); assert.ok(!/98000/.test(m.text)); }
     // removal: the rest hear about it, the removed person gets a goodbye
     sent.length = 0;
-    await post(s.base, '/api/pair/roster', { family: [anurag], elderName: 'Dida', removed: sonia });
-    assert.match(sent.find((m) => m.chat_id === '501').text, /Dida's family on Pehle Pooch: Anurag\.\nSonia was removed\./);
-    assert.match(sent.find((m) => m.chat_id === '502').text, /You were removed from Dida's Pehle Pooch/);
-    // one guardian alone gets no "Family told" line
+    await post(s.base, '/api/pair/roster', { family: [{ token: sonia, name: 'Dida' }, { token: anurag, name: 'Anurag' }], removed: rina });
+    assert.match(sent.find((m) => m.chat_id === '501').text, /Rina was removed\./);
+    assert.match(sent.find((m) => m.chat_id === '503').text, /You were removed from Dida's Pehle Pooch/);
+    // one family member alone gets no "Family told" line
     sent.length = 0;
     await post(s.base, '/api/alert', { risk: 'UNSURE', scamType: 'other', summary: 'y', elderName: 'Dida', family: [anurag] });
     assert.ok(!/Family told/.test(sent[0].text));
+  } finally { await s.close(); }
+});
+
+test('pairing welcome: the protected person and a family member get different first messages', async () => {
+  let nonce = null; const sent = [];
+  const s = await start({ TELEGRAM_BOT_TOKEN: 'T' }, async (url, opts) => {
+    if (url.includes('/getUpdates')) return json({ ok: true, result: nonce ? [{ update_id: 9, message: { chat: { id: 42, first_name: 'Sonia' }, text: `/start ${nonce}` } }] : [] });
+    if (url.includes('/sendMessage')) { sent.push(JSON.parse(opts.body)); return json({ ok: true }); }
+    throw new Error('unexpected ' + url);
+  });
+  try {
+    nonce = (await (await post(s.base, '/api/pair/start', {})).json()).nonce;
+    assert.equal((await (await post(s.base, '/api/pair/check', { nonce, role: 'elder' })).json()).name, 'Sonia');
+    await new Promise((r) => setTimeout(r, 30));
+    assert.match(sent.at(-1).text, /Pehle Pooch is set up for you, Sonia\./);
+    await post(s.base, '/api/pair/check', { nonce, elderName: 'Dida', role: 'family' });
+    await new Promise((r) => setTimeout(r, 30));
+    assert.match(sent.at(-1).text, /You are now connected to Dida's Pehle Pooch\./);
   } finally { await s.close(); }
 });
 
