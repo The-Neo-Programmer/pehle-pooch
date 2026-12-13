@@ -61,7 +61,7 @@ section { position: relative; }
 .hero h1 { font-size: clamp(3rem, 7.4vw, 6rem); line-height: .92; font-stretch: 118%; letter-spacing: -.035em; }
 .h1-line { display: block; }
 /* "Scammers rush you." steps back as the pause lands; "Ask first." gets an ink band drawn under it */
-.h1-line:first-child { opacity: calc(1 - var(--drop, 0) * .22); }
+
 .h1-calm { position: relative; display: inline-block; margin-top: .06em; padding: 0 .14em .04em; margin-left: -.14em; isolation: isolate; }
 /* the haldi copy of the words is revealed exactly as far as the ink band has been drawn */
 .h1-calm::after { content: attr(data-text); content: attr(data-text) / ""; position: absolute; inset: 0; padding: inherit; color: var(--haldi); white-space: nowrap;
@@ -178,7 +178,7 @@ section { position: relative; }
 .v-why { font-size: .9375rem; font-weight: 700; border-top: 2px solid var(--line); padding-top: 10px; }
 .v-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 14px; background: var(--sindoor); color: var(--white); font-weight: 800; }
 .v-btn svg { width: 18px; height: 18px; } .v-quiet { background: var(--white); color: var(--mor); border: 2px solid var(--mor); }
-.scr-stop.is-on .v-head b { animation: stamp .5s var(--ease-out) .25s both; }
+.scr-stop.is-on .v-head b { animation: stamp .5s var(--ease-out) both; }
 @keyframes stamp { from { transform: scale(1.35); opacity: 0; } }
 
 .scr-tg { background: linear-gradient(180deg, #DCE8E6, #C9DBD8); padding-top: 60px; }
@@ -238,9 +238,9 @@ section { position: relative; }
 .answer.high .answer-head { --head-bg: var(--sindoor); } .answer.unsure .answer-head { --head-bg: var(--haldi); }
 .answer.stamp .answer-head::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(90deg, var(--haldi) 0 10px, transparent 10px 16px, var(--haldi) 16px 26px, var(--head-bg) 26px);
-  animation: uncover var(--dur-wipe-lg) var(--ease) both; }
+  animation: uncover var(--dur-wipe-lg) var(--ease) var(--t, 0s) both; }
 .answer.unsure.stamp .answer-head::after { background: linear-gradient(90deg, var(--mor) 0 10px, transparent 10px 16px, var(--mor) 16px 26px, var(--head-bg) 26px); }
-.answer.stamp { animation: lift .3s var(--ease) both; }
+.answer.stamp { animation: lift .3s var(--ease) var(--t, 0s) both; }
 @keyframes uncover { from { transform: translateX(0); } to { transform: translateX(101%); } }
 @keyframes lift { from { transform: translateY(6px); } }
 
@@ -369,6 +369,7 @@ code { font-size: .9em; }
   .hero { height: 190vh; }
   .hero-stick { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; gap: 16px; padding: 88px var(--pad) 18px; }
   .hero .fine, .hero-try { display: none; }
+  .abhyas-copy { order: -1; }
   .hero h1 { font-size: clamp(2.6rem, 12vw, 4rem); }
   .hero-tr { margin-top: 10px; font-size: 1.1875rem; }
   .lede { margin-top: 12px; font-size: 1.0625rem; }
@@ -401,6 +402,7 @@ code { font-size: .9em; }
   .ask-row { flex-direction: column; }
   .big { flex-direction: column; align-items: flex-start; }
 }
+@media (max-width: 860px) and (max-height: 780px) { .hero .lede { display: none; } }
 @media (max-width: 400px) { .tab { padding: 8px 9px; font-size: .875rem; } }
 
 /* ---------- reduced motion: no pinning, no travel; fades and state changes stay ---------- */
@@ -426,6 +428,7 @@ code { font-size: .9em; }
   .beat.is-on .beat-n { transform: none; }
   .scr-stop.is-on .v-head b, .scr-tg.is-on .tg-note { animation: fade .3s linear both; }
   .chip, .po-stop, .po-fam, .pause-bars i, .h1-calm::before, .h1-calm::after { transition: opacity .6s linear, clip-path .6s linear; }
+  .pause-bars i { transform: none; opacity: var(--drop, 0); } .pause-bars i:last-child { transform: none; opacity: var(--drop2, 0); }
 }
 @keyframes fade { from { opacity: 0; } }
 @media (forced-colors: active) { .btn, .line, .answer, .try, .bar-in, .tab-pill { border: 2px solid CanvasText; } }

@@ -171,7 +171,8 @@
     show('#answer', false);
     if (heardText) { $('#heard').hidden = false; $('#heard').textContent = ''; $('#heard').append(h('span', { class: 'heard-label', text: t('you') }), document.createTextNode(heardText)); }
     const coachKey = P.COACH[kind];
-    const coach = $('#coach'); coach.hidden = false; coach.className = 'coach ' + kind.toLowerCase(); coach.textContent = line(coachKey); coach.lang = state.lang;
+    const coach = $('#coach'); coach.hidden = true; void coach.offsetWidth; // each new coach line gets its own sweep
+    coach.hidden = false; coach.className = 'coach ' + kind.toLowerCase(); coach.textContent = line(coachKey); coach.lang = state.lang;
     if (kind === 'GAVE_SECRET') {
       coach.append(h('p', { class: 'coach-fail', text: line('PRAC_FAIL') }));
       const ok = await say([coachKey, 'PRAC_FAIL']); if (!ok || run !== state.run) return;
@@ -195,6 +196,7 @@
     const box = $('#end-actions'); box.textContent = ''; box.hidden = false;
     box.append(h('p', { class: 'score', text: t('score', state.passed) }));
     if (passed) {
+      $('#coach').hidden = true; void $('#coach').offsetWidth;
       $('#coach').hidden = false; $('#coach').className = 'coach passed'; $('#coach').textContent = line('PRAC_PASS');
       box.append(h('div', { class: 'sayback' }, [
         h('p', { class: 'sayback-label', text: t('remember') }),

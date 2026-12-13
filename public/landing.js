@@ -48,7 +48,7 @@
   }
 
   const ANS = { money: { en: 'Money', hi: 'पैसे', bn: 'টাকা' }, otp: { en: 'An OTP', hi: 'ओटीपी', bn: 'ওটিপি' }, app: { en: 'To install an app', hi: 'ऐप डाउनलोड', bn: 'অ্যাপ নামাতে' }, none: { en: 'None of these', hi: 'इनमें से कुछ नहीं', bn: 'এসবের কিছুই না' } };
-  const NEVER_SAFE = 'It never says "safe". Not sure means: check with the family before paying anyone.';
+  const NEVER_SAFE = 'It never says \u201Csafe\u201D. Not sure means: check with the family before paying anyone.';
   let last = null; // { text, lang }
 
   // While an answer shows, the sample lines and the box step aside, so the card does not grow off the screen.
@@ -61,7 +61,13 @@
     const box = $('#answer');
     key = key || risk;
     const why = scamType && risk !== 'ASK' ? T.whyKey(scamType) : null;
-    box.className = 'answer ' + (key === 'NONE_OF_THESE' ? 'ask' : key.toLowerCase());
+    // a new answer arrives behind the ॥ sweep; the AI's second look returning soon after continues the same sweep
+    // (negative delay) instead of cutting or replaying it
+    const fresh = box.dataset.shown !== key; box.dataset.shown = key;
+    if (fresh) box.shownAt = performance.now();
+    const age = performance.now() - (box.shownAt || 0);
+    box.style.setProperty('--t', fresh ? '0ms' : -Math.round(age) + 'ms');
+    box.className = 'answer ' + (key === 'NONE_OF_THESE' ? 'ask' : key.toLowerCase()) + (fresh || age < 600 ? ' stamp' : '');
     box.textContent = '';
     const hearBtn = el('button', { type: 'button', class: 'btn hear', 'aria-pressed': 'false' }, [
       document.createRange().createContextualFragment('<svg class="ico" aria-hidden="true"><use href="#i-speaker"/></svg>'), document.createTextNode(lang === 'en' ? 'Hear it' : lang === 'hi' ? 'सुनिए' : 'শুনুন')]);
@@ -92,11 +98,12 @@
     box.append(body);
     choosing(false);
     box.hidden = false;
-    // a new answer arrives behind the ॥ sweep; the AI's second look updating the same answer does not replay it
-    const fresh = box.dataset.shown !== key; box.dataset.shown = key;
-    if (fresh) { box.classList.remove('stamp'); void box.offsetWidth; box.classList.add('stamp'); }
-    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    box.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+    if (fresh) {
+      const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      box.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+      const headText = box.querySelector('.answer-head b'); // the tapped line is now hidden: put focus on the answer
+      if (headText) { headText.tabIndex = -1; headText.focus({ preventScroll: true }); }
+    }
   }
 
   async function check(text, lang) {
@@ -238,6 +245,7 @@
       tabs.forEach((a, i) => a.setAttribute('aria-current', String(i === k)));
       activeTab = k; placePill();
       const a = tabs[k];
+      if (k < 0 && tabBox) tabBox.scrollTo({ left: 0, behavior: CALM ? 'auto' : 'smooth' });
       if (a && tabBox && tabBox.scrollWidth > tabBox.clientWidth) { // keep the active tab visible in the scrolling row
         tabBox.scrollTo({ left: a.offsetLeft - (tabBox.clientWidth - a.offsetWidth) / 2, behavior: CALM ? 'auto' : 'smooth' });
       }
@@ -284,7 +292,7 @@
     // reduced motion: noise, then the pause, then the answer, each held, no travel (opacity fades in CSS)
     if (CALM && hero) {
       const step = (p) => { calmP = p; setHero(p); draw(); };
-      setTimeout(() => step(.45), 1400); setTimeout(() => step(1), 2900);
+      setTimeout(() => step(.3), 1400); setTimeout(() => step(1), 2900);
     }
     // the tab row on phones scrolls sideways: fade only the edge that has more tabs beyond it
     function tabEdges() {

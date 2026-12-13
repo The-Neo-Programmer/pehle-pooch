@@ -130,7 +130,6 @@
     }
     if (key === 'HIGH' || key === 'UNSURE') v.append(h('p', { class: 'reassure', text: t('reassure') }));
     if (key === 'RECOVERY') v.append(h('ol', { class: 'rec-steps' }, ['recStep1', 'recStep2', 'recStep3'].map((k) => h('li', { text: t(k) }))));
-    if (opts.checking) v.append(h('p', { class: 'checking', text: t('checking') }));
     const actions = h('div', { class: 'actions' });
     if (key === 'ASK') {
       [['ansMoney', 'money'], ['ansOtp', 'otp'], ['ansApp', 'app']].forEach(([k, ans]) =>
@@ -149,7 +148,9 @@
       actions.append(h('a', { class: fam ? 'btn' : 'btn btn-primary', href: 'tel:1930' }, [icon('i-phone'), t('call1930')]));
       actions.append(h('p', { class: 'note', text: t('note1930') }));
     }
-    if (opts.alert) actions.append(h('p', { class: 'note alert-note', text: opts.alert }));
+    // one status line under the main buttons: "taking a second look", then the alert result in the same place
+    const noteText = opts.alert || (opts.checking ? t('checking') : '');
+    if (noteText) actions.append(h('p', { class: 'note alert-note' + (opts.alert ? '' : ' checking'), text: noteText }));
     // the two "again" buttons are smaller and side by side; the main action stays the biggest thing
     actions.append(h('div', { class: 'again-row' }, [
       h('button', { type: 'button', class: 'btn btn-quiet', onclick: () => speakSeq(sequence(key, opts), true) }, [icon('i-speaker'), t('hearAgain')]),
@@ -171,14 +172,13 @@
     state.current.opts.alert = text;
     state.current.opts.checking = false;
     const v = $('#verdict');
-    const checking = v.querySelector('.checking'); if (checking) checking.remove();
     let note = v.querySelector('.alert-note');
-    if (!text) { if (note) note.remove(); return; }
+    if (!text) { if (note) note.style.visibility = 'hidden'; return; } // keep its space: nothing below it jumps
     if (!note) {
       const row = v.querySelector('.again-row'); if (!row) return;
       note = h('p', { class: 'note alert-note' }); row.parentNode.insertBefore(note, row);
     }
-    note.textContent = text;
+    note.classList.remove('checking'); note.style.visibility = ''; note.textContent = text;
   }
 
   // ---------- small cues: beep, buzz, keep the screen awake ----------
@@ -381,7 +381,8 @@
       ? { why: T.whyKey(type), codeWord: Boolean(state.prefs.codeWord) && T.RELATIVE_TYPES.includes(type),
         back: state.fromMessage ? null : T.backKey(type) } : {});
     const first = Object.assign({ checking: rules.risk !== 'HIGH' && state.config.features.llm,
-      alert: rules.risk === 'HIGH' && alertsOn() ? t('alertSending') : '' }, rules.risk === 'HIGH' ? extras('HIGH', rules.scamType) : {});
+      alert: rules.risk === 'HIGH' && alertsOn() ? t('alertSending') : '' }, extras(rules.risk, rules.scamType));
+    // the card shows its full shape at once (reason, say-back), so nothing moves under a finger when the second look returns
     renderVerdict(rules.risk, first);
     // While the server takes a second look, say only the verdict; the reason follows once the type is final.
     let spoken = speakSeq(rules.risk === 'HIGH' ? sequence('HIGH', first) : [rules.risk]);
@@ -411,7 +412,9 @@
     const final = Object.assign({ alert: note }, extras(risk, scamType));
     if (risk !== rules.risk) spoken = speakSeq(sequence(risk, final));
     else if (final.why || final.codeWord || final.back) spoken = spoken.then((ok) => ok && speakSeq(sequence(risk, final).slice(1)));
-    renderVerdict(risk, final);
+    // same answer, same reason: only the alert line changes; anything else is a real change and is drawn again
+    if (risk === rules.risk && JSON.stringify(extras(risk, scamType)) === JSON.stringify(extras(rules.risk, rules.scamType))) patchVerdictNote(note);
+    else renderVerdict(risk, final);
     renderLog();
     // ASK, after a spoken question: ask it aloud, then listen for a one-word answer. The buttons stay as a fallback.
     if (risk === 'ASK' && source === 'voice' && !answer) {
