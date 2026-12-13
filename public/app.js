@@ -324,15 +324,22 @@
   }
   function stopPairing(msg) {
     if (state.pair) clearTimeout(state.pair.timer);
-    state.pair = null; renderFamily();
+    state.pair = null; store.set('pairPending', null); renderFamily();
     if (msg) { $('#pair-box').hidden = false; $('#pair-status').textContent = msg; }
   }
   async function startPairing() {
     if (state.pair || state.family.length >= 3) return;
     const r = await postJson('/api/pair/start', {}, 8000);
     if (!r.ok || !r.body || !r.body.nonce) { stopPairing(t(r.status === 501 ? 'pairOff' : 'pairError')); return; }
-    const pair = { nonce: r.body.nonce, link: r.body.link, until: Date.now() + 5 * 60000, timer: 0 };
+    beginPairing({ nonce: r.body.nonce, link: r.body.link, until: Date.now() + 15 * 60000 });
+  }
+  // Pairing survives the elder's phone leaving the app (sharing the link on WhatsApp, the screen locking, a reload):
+  // the code is kept on this phone for 15 minutes and checked again as soon as the app is back on screen.
+  function beginPairing(saved) {
+    if (state.pair || state.family.length >= 3 || !saved || Date.now() > saved.until) return;
+    const pair = { nonce: saved.nonce, link: saved.link, until: saved.until, timer: 0 };
     state.pair = pair;
+    store.set('pairPending', { nonce: pair.nonce, link: pair.link, until: pair.until });
     // draw the QR code as SVG squares: no image service, nothing leaves the phone
     const qr = PP_QR.encode(pair.link), m = 4, n = qr.size + m * 2;
     const svg = $('#pair-qr'); svg.textContent = ''; svg.setAttribute('viewBox', '0 0 ' + n + ' ' + n);
@@ -358,7 +365,14 @@
       }
       pair.timer = setTimeout(poll, 3000);
     };
-    pair.timer = setTimeout(poll, 2500);
+    pair.poll = poll;
+    pair.timer = setTimeout(poll, 1500);
+  }
+  function resumePairing() {
+    if (state.pair) { if (!document.hidden) { clearTimeout(state.pair.timer); state.pair.poll(); } return; }
+    const saved = store.get('pairPending', null);
+    if (saved && saved.nonce && saved.until > Date.now() && state.config.features.pairing) beginPairing(saved);
+    else if (saved) store.set('pairPending', null);
   }
 
   // ---------- the check ----------
@@ -714,6 +728,7 @@
   async function refreshConfig() {
     const r = await api('/api/config', null, 5000);
     if (r.ok && r.body) state.config = r.body;
+    resumePairing(); // a family member may have pressed Start while this phone was away
     return state.config;
   }
 
@@ -744,7 +759,10 @@
     $('#msg-open').addEventListener('click', openMessageBox);
     bindMic(); bindSettings(); bindConsent();
     // release the microphone if the page is hidden mid-recording, and show a notice when offline
-    document.addEventListener('visibilitychange', () => { if (document.hidden && state.recording && state.rec) state.rec.stop(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && state.recording && state.rec) state.rec.stop();
+      if (!document.hidden) resumePairing();
+    });
     const net = () => { $('#offline').hidden = navigator.onLine; if (navigator.onLine) refreshConfig(); };
     window.addEventListener('online', net); window.addEventListener('offline', net); $('#offline').hidden = navigator.onLine;
     applyLang(); renderLog();
