@@ -26,9 +26,13 @@
 .said { margin: 0; font-size: 1.375rem; line-height: 1.45; font-weight: 700; padding: 14px 16px; border-radius: var(--r-m); background: var(--mor-pale); min-height: 3em; }
 .said:empty { display: none; }
 .said.coach-said { background: var(--haldi-pale); }
-.coach { margin: 0; padding: 14px 16px; border-radius: var(--r-m); font-size: 1.25rem; line-height: 1.45; font-weight: 700; border-left: 8px solid var(--mor); background: var(--mor-pale); }
-.coach.gave_secret { border-left-color: var(--haldi-deep); background: var(--haldi-pale); }
-.coach.passed { border-left-color: var(--mor); background: var(--haldi-pale); }
+.coach { margin: 0; padding: 14px 16px; border-radius: var(--r-m); font-size: 1.25rem; line-height: 1.45; font-weight: 700; border: 2px solid var(--mor); background: var(--mor-pale); position: relative; overflow: hidden; }
+.coach.gave_secret { border-color: var(--haldi-deep); background: var(--haldi-pale); }
+.coach.passed { border-color: var(--mor); background: var(--haldi-pale); }
+/* the coach steps in behind the same ॥ sweep as the app's answers */
+.coach:not([hidden])::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, var(--haldi) 0 8px, transparent 8px 13px, var(--haldi) 13px 21px) right / 21px 100% no-repeat;
+  animation: bars-across .5s var(--ease) both; }
 .coach-fail { margin: 8px 0 0; font-weight: 600; }
 
 .answer { display: grid; gap: 10px; }
@@ -48,5 +52,6 @@
 @media (prefers-reduced-motion: reduce) {
   .scenario, .scenario:hover, .scenario:active { transition: none; transform: none; }
   .caller[data-state="ringing"] .caller-avatar::after { animation: none; transform: scale(1.2); opacity: .6; }
+  .coach:not([hidden])::after { display: none; }
   .said.swap, .coach:not([hidden]), .answer:not([hidden]), .actions:not([hidden]), .call.done .score { animation: fade 140ms linear; }
 }

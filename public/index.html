@@ -24,37 +24,132 @@
   <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
     <symbol id="mark" viewBox="0 0 100 100"><path fill="currentColor" d="M30 12H70A20 20 0 0 1 90 32V54A20 20 0 0 1 70 74H43L17 93L25 74A20 20 0 0 1 10 54V32A20 20 0 0 1 30 12Z"/><path class="mark-bars" d="M36 26H48L46.5 60H37.5ZM52 26H64L62.5 60H53.5Z"/></symbol>
     <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 48 48"><rect x="17" y="5" width="14" height="26" rx="7" fill="currentColor"/><path d="M10 23a14 14 0 0 0 28 0M24 37v7M17 44h14" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5 9 3l1.6 4-1.8 1.3a11 11 0 0 0 6 6L16 12.5l4 1.6-.5 2.4a2.6 2.6 0 0 1-2.6 2.1A14 14 0 0 1 4.5 6.1 2.6 2.6 0 0 1 6.6 3.5z" fill="currentColor"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 48 48"><path d="M16 4h16l12 12v16L32 44H16L4 32V16z" fill="currentColor"/><path d="M24 13v14" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle fill="#fff" cx="24" cy="35" r="3"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
   </svg>
   <a class="skip" href="#main">Skip to content</a>
 
-  <header class="bar">
-    <a class="brand" href="/" aria-label="Pehle Pooch, home"><svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg><span>Pehle Pooch</span></a>
-    <nav aria-label="Page">
-      <a class="nav-link" href="#how">How it works</a>
-      <a class="nav-link" href="#trust">Why trust it</a>
-      <a class="nav-link" href="#families">Families</a>
-      <a class="nav-link" href="#abhyas">Practice</a>
-      <a class="btn btn-ink btn-small" href="/app/">Open the app</a>
-    </nav>
+  <!-- the bar: brand, section tabs (a haldi pill slides to the one in view), and the app -->
+  <header class="bar" id="bar">
+    <div class="bar-in">
+      <a class="brand" href="#top" aria-label="Pehle Pooch, back to top"><svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg><span>Pehle Pooch</span></a>
+      <nav class="tabs" aria-label="Sections">
+        <span class="tab-pill" aria-hidden="true"></span>
+        <a class="tab" href="#how">How it works</a>
+        <a class="tab" href="#try">Try it</a>
+        <a class="tab" href="#trust">Trust</a>
+        <a class="tab" href="#families">Families</a>
+        <a class="tab" href="#abhyas">Practice</a>
+        <a class="tab" href="#proof">Proof</a>
+      </nav>
+      <a class="btn btn-ink btn-app" href="/app/">Open the app<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
   </header>
 
   <main id="main">
-    <!-- 1. The pause, and a live check that uses the app's own rules and recorded voice -->
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <h1 id="hero-title"><span class="h1-line">Scammers rush you.</span> <span class="h1-line">Ask first.</span></h1>
-        <p class="hero-tr"><span lang="hi">पहले पूछिए।</span> <span lang="bn">আগে জিজ্ঞেস করুন।</span></p>
-        <p class="lede">A voice check for India's elders. When a caller wants money, an OTP or an app installed, the elder presses one button and says so. Pehle Pooch answers out loud in Bengali, Hindi or English, says why, and tells the family on Telegram.</p>
-        <div class="cta">
-          <a class="btn btn-ink" href="/app/">Open the app</a>
-          <a class="btn btn-line" href="/abhyas/">Practise a scam call</a>
+    <!-- 1. The pause. The hero holds still while you scroll: the caller's noise races, two haldi bars come down
+         (the ॥ in the logo), and the noise settles into a calm line. -->
+    <section class="hero" id="top" aria-labelledby="hero-title" data-pin>
+      <div class="hero-stick">
+        <div class="hero-copy">
+          <h1 id="hero-title"><span class="h1-line">Scammers rush you.</span> <span class="h1-line h1-calm">Ask first.</span></h1>
+          <p class="hero-tr"><span lang="hi">पहले पूछिए।</span> <span lang="bn">আগে জিজ্ঞেস করুন।</span></p>
+          <p class="lede">Press one button and say what the caller wants. Pehle Pooch answers out loud in Bengali, Hindi or English, says why, and tells the family.</p>
+          <div class="cta">
+            <a class="btn btn-ink" href="/app/">Open the app<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="btn btn-line" href="#try">Try a made-up call</a>
+          </div>
+          <p class="fine">Free · any phone browser · no sign-up · your voice is not saved</p>
         </div>
-        <p class="fine">Free. Any phone browser. No sign-up. Your voice is not saved.</p>
-      </div>
 
-      <div class="try" id="try" aria-labelledby="try-title">
-        <h2 id="try-title" class="try-title">Try a made-up call</h2>
-        <p class="try-help" id="try-help">Tap what a worried parent might say about a call.</p>
+        <figure class="pause" aria-label="A caller's rushed demands, then a pause, then calm">
+          <canvas class="pause-wave" id="pause-wave" aria-hidden="true"></canvas>
+          <div class="pause-chips" aria-hidden="true">
+            <span class="chip c1">“Stay on the video call.”</span>
+            <span class="chip c2">“Read me the OTP.”</span>
+            <span class="chip c3">“Don’t tell your son.”</span>
+            <span class="chip c4">“Send it in one hour.”</span>
+          </div>
+          <div class="pause-bars" aria-hidden="true"><i></i><i></i></div>
+          <div class="pause-out" aria-hidden="true">
+            <span class="po-stop"><svg><use href="#i-stop"/></svg><b lang="hi">रुकिए।</b> Hang up. Send nothing.</span>
+            <span class="po-fam"><svg class="po-mark"><use href="#mark"/></svg>Rohan has been told · now</span>
+          </div>
+          <figcaption class="pause-cap"><span class="cap-a">The caller, rushing</span><span class="cap-b">After the pause</span></figcaption>
+        </figure>
+        <p class="scroll-cue" aria-hidden="true"><span></span>Scroll</p>
+      </div>
+    </section>
+
+    <!-- 2. How it works: the phone stays on screen while the four steps scroll past -->
+    <section class="how" id="how" aria-labelledby="how-title">
+      <div class="how-head">
+        <h2 id="how-title" class="rise"><span>What happens on a scam call</span></h2>
+        <p class="sub">Four moments, about twenty seconds.</p>
+      </div>
+      <div class="story">
+        <div class="phone-col">
+          <div class="phone" aria-hidden="true">
+            <div class="phone-screen">
+              <!-- 1 incoming call -->
+              <div class="scr scr-call is-on" data-scr="0">
+                <p class="call-label">Incoming call</p>
+                <p class="call-name">“CBI Cyber Cell”</p>
+                <p class="call-num">+91 98XXX X4410</p>
+                <div class="call-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <p class="call-quote">“You are under digital arrest. Stay on the line and transfer the money.”</p>
+                <div class="call-btns"><span class="cb cb-end"></span><span class="cb cb-ok"></span></div>
+              </div>
+              <!-- 2 the app listens -->
+              <div class="scr scr-app" data-scr="1">
+                <div class="mini-top"><svg class="mini-mark"><use href="#mark"/></svg><b>Pehle Pooch</b><span>বাংলা · हिंदी · EN</span></div>
+                <div class="mini-mic"><span class="mini-ring"></span><span class="mini-ring r2"></span><span class="mini-disc"><svg><use href="#i-mic"/></svg></span></div>
+                <p class="mini-status">Listening…</p>
+                <p class="mini-heard"><span>I heard</span>पुलिस वाला बोल रहा है डिजिटल अरेस्ट है, पैसे भेजो</p>
+              </div>
+              <!-- 3 the verdict -->
+              <div class="scr scr-stop" data-scr="2">
+                <div class="v-head"><svg><use href="#i-stop"/></svg><b>रुकिए!</b></div>
+                <p class="v-reply">यह जाना-पहचाना धोखा है। फ़ोन काट दीजिए। कोई पैसा मत भेजिए।</p>
+                <p class="v-en">This matches a known scam. Hang up. Do not send any money.</p>
+                <p class="v-why">Police never arrest anyone over a phone or video call.</p>
+                <span class="v-btn"><svg><use href="#i-phone"/></svg>Call Rohan</span>
+                <span class="v-btn v-quiet"><svg><use href="#i-phone"/></svg>Call 1930</span>
+              </div>
+              <!-- 4 the family -->
+              <div class="scr scr-tg" data-scr="3">
+                <p class="tg-time-top">10:42</p>
+                <div class="tg-note">
+                  <div class="tg-note-head"><svg class="tg-mark"><use href="#mark"/></svg><b>Pehle Pooch</b><span>now</span></div>
+                  <p><b>Dida may be getting a scam call.</b></p>
+                  <p>Kind: fake police “digital arrest”.</p>
+                  <p class="tg-call">Please call Dida now.</p>
+                </div>
+                <p class="tg-foot">Never the words that were said.</p>
+              </div>
+              <span class="wipe" aria-hidden="true"><i></i><i></i></span>
+            </div>
+          </div>
+        </div>
+        <ol class="beats">
+          <li class="beat is-on" data-beat="0"><span class="beat-n">1</span><h3>The caller pushes.</h3><p>“Stay on the line.” “Read me the OTP.” “Tell no one.” Scams work while a frightened person is alone on the phone.</p></li>
+          <li class="beat" data-beat="1"><span class="beat-n">2</span><h3>The elder presses one button and says it.</h3><p>In Bengali, Hindi, English, or the mix people really speak. Right after the call, or with the caller on hold.</p></li>
+          <li class="beat" data-beat="2"><span class="beat-n">3</span><h3>A calm voice answers.</h3><p><i>Stop</i>, <i>Be careful</i>, or one question, in a recorded human voice and large text, then one line on why.</p></li>
+          <li class="beat" data-beat="3"><span class="beat-n">4</span><h3>The family knows in seconds.</h3><p>Up to three people get a Telegram alert asking them to call now. Already paid? One tap brings up 1930.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 3. The live check -->
+    <section class="try-sec" id="try" aria-labelledby="try-title">
+      <div class="try-intro">
+        <h2 id="try-title" class="rise"><span>Try a made-up call</span></h2>
+        <p class="sub">The same rules and recorded voice as the app, running right here. Tap a line, or type your own.</p>
+      </div>
+      <div class="try">
+        <p class="try-help" id="try-help">What a worried parent might say:</p>
         <ul class="lines" id="lines" aria-describedby="try-help">
           <li><button type="button" class="line" lang="hi" data-lang="hi">पुलिस वाला बोल रहा है डिजिटल अरेस्ट है, पैसे भेजो</button></li>
           <li><button type="button" class="line" lang="bn" data-lang="bn">বলছে আমার নাতি থানায় আটকে আছে, এখনই টাকা পাঠাতে হবে</button></li>
@@ -68,120 +163,104 @@
           <button type="submit" class="btn btn-ink">Check</button></div>
         </form>
         <div class="answer" id="answer" role="status" aria-live="polite" hidden></div>
-        <p class="try-note">The same rules and recorded voice as the app. If the rules are not sure, an AI takes a second look; it can only raise the level. The app adds speech and the family alert.</p>
+        <p class="try-note">If the rules are not sure, an AI takes a second look; it can only raise the level.</p>
       </div>
     </section>
 
-    <!-- 2. The sequence, drawn as the call itself: the caller's stream, the pause, the family -->
-    <section id="how" class="how" aria-labelledby="how-title">
-      <h2 id="how-title">What happens on a scam call</h2>
-      <div class="wave" aria-hidden="true">
-        <div class="wave-col"><div class="wave-caller" id="wave-caller"></div><span class="wave-cap">The caller, rushing</span></div>
-        <svg class="wave-pause"><use href="#mark"/></svg>
-        <div class="wave-col"><div class="wave-family" id="wave-family"></div><span class="wave-cap">After the pause</span></div>
-      </div>
-      <ol class="steps">
-        <li><span class="t">1</span><h3>The caller pushes</h3><p>"Stay on the video call." "Send the money now." "Read me the OTP." Scams work while a frightened person is alone on the line.</p></li>
-        <li><span class="t">2</span><h3>The elder says it</h3><p>One big button. Plain speech in Bengali, Hindi, English, or the mix people really use.</p></li>
-        <li><span class="t">3</span><h3>A calm voice answers</h3><p><i>Stop</i>, <i>Be careful</i>, or one question, spoken in a recorded human voice and shown in large text. Then one line on why.</p></li>
-        <li><span class="t">4</span><h3>The family knows</h3><p>For a likely scam, up to three family members get a Telegram message within seconds, asking them to call now. Never the words that were said.</p></li>
-      </ol>
-      <p class="aside">Already paid or shared an OTP? One tap brings up 1930, the bank, and cybercrime.gov.in, and tells the family it is urgent.</p>
-    </section>
-
-    <!-- 3. The scale -->
+    <!-- 4. The scale -->
     <section class="scale" aria-labelledby="scale-title">
       <h2 id="scale-title" class="sr-only">How big the problem is</h2>
-      <p class="big"><b>103,488</b> <span>cyber-fraud complaints from senior citizens in 2025.</span></p>
-      <p class="big"><b>₹4,005 crore</b> <span>lost by seniors in the same year.</span></p>
+      <p class="big"><b data-count="103488">103,488</b><span>cyber-fraud complaints from senior citizens in 2025, about 283 a day.</span></p>
+      <p class="big"><b data-count="4005" data-pre="₹" data-post=" crore">₹4,005 crore</b><span>lost by seniors in the same year.</span></p>
       <p class="source">Ministry of Home Affairs reply in the Rajya Sabha, as reported by Newsreel Asia.</p>
     </section>
 
-    <!-- 4. Trust -->
-    <section id="trust" class="trust" aria-labelledby="trust-title">
-      <h2 id="trust-title">It never says <q>safe</q>.</h2>
-      <dl class="rules">
-        <div><dt>People wrote every word it speaks</dt><dd>Each reply is a fixed sentence, written and checked by a person and recorded once. An AI model never writes what the elder hears.</dd></div>
-        <div><dt>AI can only add caution</dt><dd>Quick rules decide first, on the phone itself. A free AI model takes a second look and can raise a warning, never lower it.</dd></div>
-        <div><dt>Nothing is kept</dt><dd>Audio is never saved. Alerts carry the level, the kind of scam and the time, never the conversation.</dd></div>
-      </dl>
+    <!-- 5. Trust -->
+    <section class="trust" id="trust" aria-labelledby="trust-title">
+      <h2 id="trust-title" class="rise"><span>It never says <q>safe</q>.</span></h2>
+      <ul class="rules">
+        <li><b>People wrote every word it speaks.</b><span>Fixed sentences, checked and recorded once. An AI never writes what the elder hears.</span></li>
+        <li><b>AI can only add caution.</b><span>Rules decide first, on the phone. A free AI model can raise a warning, never lower it.</span></li>
+        <li><b>Nothing is kept.</b><span>No audio is saved. Alerts carry the level, the kind of scam and the time, never the conversation.</span></li>
+      </ul>
     </section>
 
-    <!-- 5. Where it fits -->
-    <section class="fit" aria-labelledby="fit-title">
-      <h2 id="fit-title">Where it fits</h2>
-      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="fit-title">
-        <table>
-          <thead><tr><th scope="col"><span class="sr-only">Protection</span></th><th scope="col">Works on</th><th scope="col">Understands</th><th scope="col">When</th><th scope="col">Family told</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Caller-ID and spam lists</th><td data-label="Works on">Most phones</td><td data-label="Understands">The number only</td><td data-label="When">Before you answer</td><td data-label="Family told">No</td></tr>
-            <tr><th scope="row">Phone-maker scam detection</th><td data-label="Works on">A few new phones</td><td data-label="Understands">The call, often English only</td><td data-label="When">During the call</td><td data-label="Family told">No</td></tr>
-            <tr><th scope="row">1930 and cybercrime.gov.in</th><td data-label="Works on">Any phone</td><td data-label="Understands">Your report</td><td data-label="When">After the loss</td><td data-label="Family told">No</td></tr>
-            <tr class="us"><th scope="row">Pehle Pooch</th><td data-label="Works on">Any phone browser</td><td data-label="Understands">What the caller wants, or a message or link, in Bengali, Hindi, English</td><td data-label="When">Right after the call (or with the caller on hold), before paying; and any message or link</td><td data-label="Family told">Yes, in seconds</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 6. Families -->
-    <section id="families" class="families" aria-labelledby="fam-title">
-      <div class="fam-copy">
-        <h2 id="fam-title">Your phone buzzes before the money moves</h2>
-        <p>On your parent's phone, open <b>Family and settings</b>, tap <i>Connect family on Telegram</i>, and scan the code with your own phone. Up to three people can be connected.</p>
-        <p>Turn on a family code word too. When a caller claims to be a grandchild in trouble, the app tells your parent to ask for it.</p>
-        <p class="muted">Banks and UPI apps could put the same "ask first" question in front of a new payee or a large first transfer. No call audio needed.</p>
-      </div>
-      <figure class="tg" aria-label="Example Telegram alert with made-up names">
-        <div class="tg-head"><svg class="tg-mark" aria-hidden="true"><use href="#mark"/></svg><b>Pehle Pooch</b><span>bot</span></div>
-        <div class="tg-msg">
-          <p><b>Dida may be getting a scam call.</b></p>
-          <p>Kind: fake police or CBI "digital arrest".</p>
-          <p>Why: Police and CBI never arrest anyone over a phone or video call.</p>
-          <p class="tg-call">Please call Dida now: +91 98XXX XXXXX</p>
-          <span class="tg-time">10:42</span>
-        </div>
-        <figcaption>A made-up example; the number is masked here. Real alerts never include what was said.</figcaption>
-      </figure>
-    </section>
-
-    <!-- 6b. Abhyas: a practice call, on its own page (not linked from the app itself) -->
-    <section id="abhyas" class="abhyas" aria-labelledby="abhyas-title">
-      <div class="abhyas-copy">
-        <p class="kicker"><span lang="hi">अभ्यास</span> · <span lang="bn">অভ্যাস</span> · Practice</p>
-        <h2 id="abhyas-title">Hear the scam once, safely, before it is real</h2>
-        <p>A pretend "Inspector Sharma" or "bank" calls and asks three times: for an account number, a code, your savings. Answer out loud. The answer is scored on the phone by fixed rules, not by an AI, and a calm coach says what to do instead.</p>
-        <p class="muted">The caller is a recorded, made-up voice and the page says <b>Practice</b> the whole time. Nothing is saved and nothing goes to the family. Bengali, Hindi or English.</p>
-        <a class="btn btn-ink" href="/abhyas/">Start a practice call</a>
-      </div>
-      <ol class="abhyas-steps" aria-label="How a practice call goes">
-        <li><span><b>The phone rings.</b> A pretend caller makes a demand.</span></li>
-        <li><span><b>You answer.</b> Say it, or tap one of three answers.</span></li>
-        <li><span><b>A coach replies.</b> "No" and "I will call my bank myself" pass. Giving a code starts the call again.</span></li>
-        <li><span><b>One line to keep.</b> The sentence to say to a real caller before hanging up.</span></li>
+    <!-- 6. Where it fits: one line, four moments; the pause sits before the money moves -->
+    <section class="fit" aria-labelledby="fit-title" data-scrub>
+      <h2 id="fit-title" class="rise"><span>The gap it fills</span></h2>
+      <ol class="track">
+        <li><span class="when">Before you answer</span><b>Caller-ID and spam lists</b><span class="what">Know the number, not the lie.</span></li>
+        <li><span class="when">During the call</span><b>Phone-maker scam alerts</b><span class="what">A few new phones, mostly English.</span></li>
+        <li class="us"><span class="when">Before you pay</span><b>Pehle Pooch</b><span class="what">Any phone. Three languages. The family is told.</span></li>
+        <li><span class="when">After the loss</span><b>1930 and cybercrime.gov.in</b><span class="what">Report it, fast. The first hour matters.</span></li>
       </ol>
     </section>
 
-    <!-- 7. Tested -->
-    <section class="tested" aria-labelledby="tested-title">
-      <h2 id="tested-title">How it was tested</h2>
-      <div class="nums">
-        <p><b>97/100</b> scam calls caught in a public Hinglish dataset that was never used for tuning, with the AI second look on (89/100 with rules alone). None of its 13 ordinary calls got a <i>Stop</i>.</p>
-        <p><b>95/95</b> scam lines caught in 132 lines we wrote in Bengali, Hindi, English, Hinglish and Banglish, and <b class="inline">0 of 30</b> ordinary lines called a scam. We also used this set to tune the rules, so treat it as a regression check.</p>
+    <!-- 7. Families -->
+    <section class="families" id="families" aria-labelledby="fam-title">
+      <div class="fam-copy">
+        <h2 id="fam-title" class="rise"><span>Your phone buzzes before the money moves.</span></h2>
+        <p>On your parent’s phone, open <b>Family and settings</b> and scan the code with yours. Up to three people can be connected.</p>
+        <p>Add a family code word: when a “grandchild in trouble” calls, the app tells your parent to ask for it.</p>
       </div>
-      <p class="source">Text transcripts, not recorded speech. From the project's own evaluation (<code>npm run eval</code>, <code>npm run eval:llm</code>), December 2026; sources in <code>data/SOURCES.md</code>. Public dataset Apache-2.0.</p>
+      <figure class="tg" aria-label="Example Telegram alert with made-up names">
+        <div class="tg-phone">
+          <div class="tg-head"><svg class="tg-mark" aria-hidden="true"><use href="#mark"/></svg><b>Pehle Pooch</b><span>bot</span></div>
+          <div class="tg-msg">
+            <p><b>Dida may be getting a scam call.</b></p>
+            <p>Kind: fake police or CBI “digital arrest”.</p>
+            <p>Why: Police and CBI never arrest anyone over a phone or video call.</p>
+            <p class="tg-call">Please call Dida now: +91 98XXX XXXXX</p>
+            <span class="tg-time">10:42</span>
+          </div>
+        </div>
+        <figcaption>A made-up example. Real alerts never include what was said.</figcaption>
+      </figure>
     </section>
 
-    <!-- 8. Close -->
+    <!-- 8. Abhyas: a practice call, on its own page (not linked from the app itself) -->
+    <section class="abhyas" id="abhyas" aria-labelledby="abhyas-title">
+      <div class="ring-art" aria-hidden="true">
+        <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+        <span class="ring-core"><svg><use href="#i-phone"/></svg></span>
+        <span class="ring-tag">Practice</span>
+      </div>
+      <div class="abhyas-copy">
+        <h2 id="abhyas-title" class="rise"><span>Hear the scam once in practice, before it is real.</span></h2>
+        <p>A pretend “Inspector Sharma” or “bank” calls and asks three times. Answer out loud. Fixed rules on the phone, not an AI, check the answer, and a calm coach says what to do instead.</p>
+        <ul class="ticks">
+          <li><span lang="hi">अभ्यास</span> · <span lang="bn">অভ্যাস</span> · in Bengali, Hindi or English</li>
+          <li>Nothing is saved, nothing goes to the family</li>
+          <li>Ends with one line to say to a real caller</li>
+        </ul>
+        <a class="btn btn-ink" href="/abhyas/">Start a practice call<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+    </section>
+
+    <!-- 9. Proof -->
+    <section class="proof" id="proof" aria-labelledby="proof-title">
+      <h2 id="proof-title" class="rise"><span>How it was tested</span></h2>
+      <div class="nums">
+        <p><b><span data-count="97">97</span>/100</b>scam calls caught in a public Hinglish dataset never used for tuning, with the AI second look (89 with rules alone). None of its 13 ordinary calls got a <i>Stop</i>.</p>
+        <p><b><span data-count="95">95</span>/95</b>scam lines caught in 132 we wrote in Bengali, Hindi, English, Hinglish and Banglish; 0 of 30 ordinary lines called a scam. A regression check, since it also tuned the rules.</p>
+      </div>
+      <p class="source">Text transcripts, not recorded speech. <code>npm run eval</code>, <code>npm run eval:llm</code>, December 2026; sources in <code>data/SOURCES.md</code>.</p>
+    </section>
+
+    <!-- 10. Close -->
     <section class="close" aria-labelledby="close-title">
       <svg class="close-mark" aria-hidden="true"><use href="#mark"/></svg>
       <h2 id="close-title">Put a pause on the phone.</h2>
-      <a class="btn btn-ink" href="/app/">Open the app</a>
-      <p class="fine">Free, and nothing to install. Money already gone? Call <a href="tel:1930">1930</a>, India's cybercrime helpline, now. The first hour matters.</p>
+      <div class="cta">
+        <a class="btn btn-ink" href="/app/">Open the app<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-line" href="/abhyas/">Practise a call</a>
+      </div>
+      <p class="fine">Money already gone? Call <a href="tel:1930">1930</a>, India’s cybercrime helpline, now.</p>
     </section>
   </main>
 
   <footer class="foot">
-    <p>Pehle Pooch is a prototype built for the Scaler × Wispr Flow "India Runs on Voice" hackathon. It is not a certified safety product; every warning points to 1930 and the family.</p>
+    <p>A prototype built for the Scaler × Wispr Flow “India Runs on Voice” hackathon. Not a certified safety product; every warning points to 1930 and the family.</p>
     <p><a href="https://github.com/The-Neo-Programmer/pehle-pooch">Source code</a>, MIT licence. Type: Anek by Ek Type, SIL OFL.</p>
   </footer>
   <noscript><p class="noscript">The live check on this page needs JavaScript. You can still read everything here, or call 1930 in an emergency.</p></noscript>

@@ -105,7 +105,11 @@
     const v = $('#verdict');
     const fresh = !state.current || state.current.key !== key;
     state.current = { key, opts };
-    v.className = 'verdict ' + (RISK_CLASS[key] || 'retry') + (fresh ? '' : ' settled');
+    // a quick re-render (the alert or AI check finishing) continues the entrance instead of cutting or restarting it
+    if (fresh) state.shownAt = performance.now();
+    const age = performance.now() - (state.shownAt || 0);
+    v.style.setProperty('--t', fresh ? '0ms' : -Math.round(age) + 'ms');
+    v.className = 'verdict ' + (RISK_CLASS[key] || 'retry') + (fresh || age < 700 ? '' : ' settled');
     v.textContent = '';
     const iconId = key === 'HIGH' || key === 'RECOVERY' ? 'i-stop' : key === 'UNSURE' ? 'i-warn' : 'i-care';
     const headKey = { HIGH: 'headHIGH', UNSURE: 'headUNSURE', ASK: 'headASK', RETRY: 'headRETRY', NONE_OF_THESE: 'headRETRY', RECOVERY: 'headRECOVERY' }[key];

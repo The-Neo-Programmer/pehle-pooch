@@ -4,18 +4,15 @@
 // 2. The "Try a made-up call" box: the app's own rules (rules.js) and fixed replies (templates.js), run here in the
 //    browser, plus the same recorded voice clips the app plays. If rules are not sure, the server's AI second look
 //    (/api/check) may raise the level, never lower it, exactly as in the app.
-// 3. Draw the sound bars in "How it works" and register the service worker.
+// 3. Motion (v3.8): the pinned "pause" hero, the sticky phone story, the section tabs, counters and reveals.
+//    Without JS everything is shown as is; with reduce-motion the page fades instead of travelling.
 (function () {
   const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
   if (standalone) { location.replace('/app/'); return; }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-  // The step lists come in one after another the first time they scroll into view. Only with JS, an observer and
-  // full motion; otherwise they are simply shown.
-  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
-    document.querySelectorAll('.steps, .abhyas-steps').forEach((l) => { l.classList.add('reveal'); io.observe(l); });
-  }
-
+  const CALM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.documentElement.classList.add('js');
+  if (CALM) document.documentElement.classList.add('calm');
   const R = window.PP_RULES, T = window.PP_TEMPLATES;
   const $ = (s) => document.querySelector(s);
   const HEAD = { HIGH: { en: 'Stop.', hi: 'रुकिए!', bn: 'থামুন!' }, UNSURE: { en: 'Be careful.', hi: 'सावधान रहिए', bn: 'সাবধান থাকুন' }, ASK: { en: 'One question', hi: 'एक सवाल', bn: 'একটা প্রশ্ন' } };
@@ -132,19 +129,159 @@
     check(v, langOf(v));
   });
 
-  // The sound bars: a loud, jagged caller; then the pause; then a calm, even family line. Fixed seed, same every load.
-  function bars(host, n, loud) {
-    if (!host) return;
-    let s = loud ? 7 : 3;
-    const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
-    const frag = document.createDocumentFragment();
-    for (let i = 0; i < n; i++) {
-      const h = loud ? 18 + rnd() * 82 * (0.55 + 0.45 * Math.sin(i / 5)) : 10 + rnd() * 16;
-      const b = document.createElement('i'); b.style.setProperty('--h', Math.max(8, Math.min(100, h)).toFixed(0) + '%');
-      frag.append(b);
+  motion();
+
+  // ---------------------------------------------------------------- motion
+  function motion() {
+    const clamp = (x) => Math.max(0, Math.min(1, x));
+    const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);           // ease-out cubic, for scroll-linked values
+    const span = (p, a, b) => ease((p - a) / (b - a));              // 0..1 while p goes from a to b
+
+    // 1. the hero: pinned while you scroll; noise -> the two bars drop -> calm
+    const hero = $('.hero'), canvas = $('#pause-wave');
+    const st = { p: 0, noise: 1, calm: 0, t: 0, visible: true };
+    function heroProgress() {
+      if (!hero) return 0;
+      if (CALM) return 1;                 // reduced motion: no pinning, just show where the story ends
+      const r = hero.getBoundingClientRect(), room = r.height - innerHeight;
+      return room > 0 ? clamp(-r.top / room) : 0;
     }
-    host.append(frag);
+    function setHero(p) {
+      st.p = p;
+      const drop = span(p, .1, .36), drop2 = span(p, .15, .41), calm = span(p, .32, .64), settle = span(p, .62, .84), settle2 = span(p, .74, .94);
+      st.noise = 1 - span(p, .16, .52); st.calm = calm;
+      const s = hero.style;
+      s.setProperty('--p', p.toFixed(3)); s.setProperty('--drop', drop.toFixed(3)); s.setProperty('--drop2', drop2.toFixed(3));
+      s.setProperty('--noise', st.noise.toFixed(3)); s.setProperty('--calm', calm.toFixed(3));
+      s.setProperty('--settle', settle.toFixed(3)); s.setProperty('--settle2', settle2.toFixed(3));
+    }
+    // the waveform: jagged and fast while the caller rushes, a slow even line after the pause
+    const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+    let cw = 0, ch = 0;
+    function size() {
+      if (!ctx) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1), r = canvas.getBoundingClientRect();
+      cw = r.width; ch = r.height; canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function draw() {
+      if (!ctx || !cw) return;
+      ctx.clearRect(0, 0, cw, ch);
+      const n = st.noise, gap = cw < 420 ? 6 : 8, w = gap - 3, count = Math.ceil(cw / gap), mid = ch * .5, t = st.t;
+      for (let i = 0; i < count; i++) {
+        const x = i * gap;
+        const jag = Math.abs(Math.sin(i * .37 + t * 3.1) * Math.sin(i * .11 - t * 1.7)) * (.55 + .45 * Math.abs(Math.sin(i * 1.7 + t * 5)));
+        const even = .06 + .035 * Math.sin(i * .16 - t * .9);
+        const a = (jag * .82 + .05) * n + even * (1 - n);
+        const h = Math.max(3, a * ch * .78);
+        ctx.globalAlpha = .28 + .55 * n + .25 * (1 - n);
+        ctx.fillStyle = n > .5 ? '#FFFFFF' : '#FFF1C2';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, mid - h / 2, w, h, w / 2); else ctx.rect(x, mid - h / 2, w, h);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    let last = 0, raf = 0;
+    function loop(now) {
+      raf = 0;
+      if (!st.visible) return;
+      const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+      st.t += dt * (.25 + 1.1 * st.noise);   // the line slows down as it calms
+      draw();
+      raf = requestAnimationFrame(loop);
+    }
+    function startLoop() { if (!raf && !CALM) { last = 0; raf = requestAnimationFrame(loop); } }
+
+    // 2. the sticky phone: the beat in the middle of the screen picks the phone screen; each change is the ॥ wipe
+    const beats = Array.from(document.querySelectorAll('.beat')), screens = Array.from(document.querySelectorAll('.scr')), wipe = $('.wipe');
+    let shown = 0;
+    function showScreen(i) {
+      if (i === shown || !screens[i]) return;
+      screens.forEach((s) => s.classList.remove('was-on'));
+      const prev = screens[shown]; prev.classList.remove('is-on', 'go'); prev.classList.add('was-on');
+      const next = screens[i]; next.classList.remove('go'); void next.offsetWidth; next.classList.add('is-on', 'go');
+      if (wipe) { wipe.classList.remove('go'); void wipe.offsetWidth; wipe.classList.add('go'); }
+      beats.forEach((b, k) => b.classList.toggle('is-on', k === i));
+      shown = i;
+    }
+    function pickBeat() {
+      const mid = innerHeight * .55;
+      let best = 0, bestD = Infinity;
+      beats.forEach((b, k) => { const r = b.getBoundingClientRect(); const d = Math.abs(r.top + r.height / 2 - mid); if (d < bestD) { bestD = d; best = k; } });
+      showScreen(best);
+    }
+
+    // 3. scrubbed sections (the gap-it-fills line): --p from entering the screen to its middle
+    const scrubs = Array.from(document.querySelectorAll('[data-scrub]'));
+    function setScrubs() {
+      scrubs.forEach((el) => {
+        if (CALM) { el.style.setProperty('--p', '1'); return; }
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--p', ease((innerHeight - r.top) / (innerHeight * .75)).toFixed(3));
+      });
+    }
+
+    // 4. the tabs: the haldi pill slides under the section in view
+    const tabs = Array.from(document.querySelectorAll('.tab')), pill = $('.tab-pill'), tabBox = $('.tabs');
+    const secs = tabs.map((a) => document.querySelector(a.getAttribute('href')));
+    let activeTab = -1;
+    function placePill() {
+      if (!pill) return;
+      const a = tabs[activeTab];
+      if (!a) { pill.style.setProperty('--on', '0'); return; }
+      pill.style.setProperty('--x', a.offsetLeft + 'px'); pill.style.setProperty('--w', a.offsetWidth + 'px'); pill.style.setProperty('--on', '1');
+    }
+    function pickTab() {
+      const line = innerHeight * .35;
+      let k = -1;
+      secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= line) k = i; });
+      if (k >= 0 && secs[k].getBoundingClientRect().bottom < line * .5) k = -1; // scrolled past the last one
+      if (k === activeTab) return;
+      tabs.forEach((a, i) => a.setAttribute('aria-current', String(i === k)));
+      activeTab = k; placePill();
+      const a = tabs[k];
+      if (a && tabBox && tabBox.scrollWidth > tabBox.clientWidth) { // keep the active tab visible in the scrolling row
+        const want = a.offsetLeft - (tabBox.clientWidth - a.offsetWidth) / 2;
+        tabBox.scrollTo({ left: want, behavior: CALM ? 'auto' : 'smooth' });
+      }
+    }
+
+    // one scroll handler, one frame at a time
+    let ticking = false;
+    function onScroll() {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        if (hero) { setHero(heroProgress()); if (CALM) draw(); }
+        pickBeat(); setScrubs(); pickTab();
+      });
+    }
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', () => { size(); draw(); placePill(); onScroll(); });
+
+    // 5. things that arrive once when they scroll in: headings, the trust rules, the alert, the ringing phone, counters
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('in'); io.unobserve(e.target);
+      e.target.querySelectorAll('[data-count]').forEach(count);
+      if (e.target.hasAttribute('data-count')) count(e.target);
+    }), { rootMargin: '0px 0px -14% 0px' });
+    document.querySelectorAll('.rise, .rules, .tg, .ring-art, .scale .big, .nums p').forEach((el) => io.observe(el));
+    // the hero waveform only runs while the hero is on screen
+    if (hero) new IntersectionObserver((es) => { st.visible = es[0].isIntersecting; if (st.visible) startLoop(); }).observe(hero);
+
+    function count(el) {
+      const target = Number(el.getAttribute('data-count')), pre = el.getAttribute('data-pre') || '', post = el.getAttribute('data-post') || '';
+      const fmt = (v) => pre + Math.round(v).toLocaleString('en-US') + post;
+      if (CALM || !target) { el.textContent = fmt(target); return; }
+      const t0 = performance.now(), dur = 1000;
+      const step = (now) => { const k = ease((now - t0) / dur); el.textContent = fmt(target * k); if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }
+
+    // counters start at zero (only when they will count up)
+    if (!CALM) document.querySelectorAll('[data-count]').forEach((el) => { el.textContent = (el.getAttribute('data-pre') || '') + '0' + (el.getAttribute('data-post') || ''); });
+    size(); if (hero) setHero(heroProgress()); draw(); startLoop(); onScroll();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(placePill);
   }
-  bars($('#wave-caller'), 90, true);
-  bars($('#wave-family'), 60, false);
 })();
