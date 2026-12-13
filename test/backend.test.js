@@ -440,6 +440,40 @@ test('family pairing: QR code -> /start in Telegram -> signed token -> alerts re
   } finally { await s.close(); }
 });
 
+test('family roster: every guardian sees who else is told, on join, on removal and in each alert', async () => {
+  const sent = [];
+  const s = await start({ TELEGRAM_BOT_TOKEN: 'T', RATE_ALERT_PER_MIN: '1000' }, async (url, opts) => {
+    if (url.includes('/sendMessage')) { sent.push(JSON.parse(opts.body)); return json({ ok: true }); }
+    throw new Error('unexpected ' + url);
+  });
+  try {
+    const { createPairing } = require('../src/pair');
+    const p = createPairing({ token: 'T' });
+    const anurag = p.sign({ v: 1, c: 501, n: 'Anurag', t: 1 });
+    const sonia = p.sign({ v: 1, c: 502, n: 'Sonia', t: 1 });
+    const forged = Buffer.from(JSON.stringify({ v: 1, c: 999, n: 'X', t: 1 })).toString('base64url') + '.' + anurag.split('.')[1];
+    const r = await (await post(s.base, '/api/pair/roster', { family: [anurag, sonia, forged], elderName: 'Dida', joined: 'Sonia' })).json();
+    assert.deepEqual(r, { sent: 2, of: 2 });
+    assert.deepEqual(sent.map((m) => m.chat_id).sort(), ['501', '502']);
+    assert.match(sent[0].text, /Dida's family on Pehle Pooch: Anurag, Sonia\.\nSonia just joined\./);
+    assert.ok(!sent.some((m) => String(m.chat_id) === '999'), 'a forged token is ignored');
+    // an alert names everyone who was told
+    sent.length = 0;
+    const a = await (await post(s.base, '/api/alert', { risk: 'HIGH', scamType: 'digital_arrest', summary: 'x', elderName: 'Dida', family: [anurag, sonia] })).json();
+    assert.equal(a.sent, true); assert.equal(sent.length, 2);
+    for (const m of sent) assert.match(m.text, /Family told: Anurag, Sonia/);
+    // removal: the rest hear about it, the removed person gets a goodbye
+    sent.length = 0;
+    await post(s.base, '/api/pair/roster', { family: [anurag], elderName: 'Dida', removed: sonia });
+    assert.match(sent.find((m) => m.chat_id === '501').text, /Dida's family on Pehle Pooch: Anurag\.\nSonia was removed\./);
+    assert.match(sent.find((m) => m.chat_id === '502').text, /You were removed from Dida's Pehle Pooch/);
+    // one guardian alone gets no "Family told" line
+    sent.length = 0;
+    await post(s.base, '/api/alert', { risk: 'UNSURE', scamType: 'other', summary: 'y', elderName: 'Dida', family: [anurag] });
+    assert.ok(!/Family told/.test(sent[0].text));
+  } finally { await s.close(); }
+});
+
 test('family pairing is off without a bot token; the landing page is at / and the app at /app/', async () => {
   const s = await start({});
   try {
