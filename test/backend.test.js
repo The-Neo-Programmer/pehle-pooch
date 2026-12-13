@@ -457,14 +457,28 @@ test('family roles: the first person is the protected one; the list goes to ever
     const r = await (await post(s.base, '/api/pair/roster', { family: [{ token: sonia, name: 'Sonia' }, { token: anurag, name: 'Anurag' }, forged], joined: 'Anurag' })).json();
     assert.deepEqual(r, { sent: 2, of: 2 });
     assert.deepEqual(sent.map((m) => m.chat_id).sort(), ['501', '502']);
-    assert.match(sent[0].text, /^Sonia's Pehle Pooch family:\n• Sonia \(protected\)\n• Anurag\nAnurag just joined\.\nIf a call looks like a scam, Anurag gets a message here\.\nSee the family in the app: http:\/\/127\.0\.0\.1:\d+\/app\/#fam=[\w-]+$/);
+    assert.match(sent[0].text, /^Sonia's Pehle Pooch family:\n• Sonia \(protected\)\n• Anurag\nAnurag just joined\.\nIf a call looks like a scam, Anurag gets a message here\.\nOpen the family list in the app$/);
+    // the link is a tappable text link whose address carries the family in the '#' part
+    const ent = sent[0].entities[0];
+    assert.equal(ent.type, 'text_link');
+    assert.equal(sent[0].text.slice(ent.offset, ent.offset + ent.length), 'Open the family list in the app');
+    assert.match(ent.url, /^http:\/\/127\.0\.0\.1:\d+\/app\/#fam=[\w-]+$/);
     assert.ok(!sent.some((m) => String(m.chat_id) === '999'), 'a forged token is ignored');
     // with a known host, each person also gets a link that shows the family (names only, in the # part) and who they are
     sent.length = 0;
     await fetch(s.base + '/api/pair/roster', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-host': 'pehle-pooch.vercel.app' }, body: JSON.stringify({ family: [{ token: sonia, name: 'Sonia' }, { token: anurag, name: 'Anurag' }] }) });
-    const link = (m) => JSON.parse(Buffer.from(m.text.match(/https:\/\/pehle-pooch\.vercel\.app\/app\/#fam=([\w-]+)$/)[1], 'base64url').toString());
+    const link = (m) => JSON.parse(Buffer.from(m.entities[0].url.match(/^https:\/\/pehle-pooch\.vercel\.app\/app\/#fam=([\w-]+)$/)[1], 'base64url').toString());
     assert.deepEqual(link(sent.find((m) => m.chat_id === '501')), { v: 1, m: ['Sonia', 'Anurag'], me: 1 });
     assert.deepEqual(link(sent.find((m) => m.chat_id === '502')), { v: 1, m: ['Sonia', 'Anurag'], me: 0 });
+    // a forged host never becomes a link
+    sent.length = 0;
+    await fetch(s.base + '/api/pair/roster', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-host': 'evil.example' }, body: JSON.stringify({ family: [sonia, anurag] }) });
+    assert.equal(sent.length, 2);
+    assert.ok(sent.every((m) => !m.entities && !/http/.test(m.text)), 'a forged host never becomes a link');
+    // Bengali names (other UTF-16 lengths) keep the link on the right words
+    sent.length = 0;
+    await post(s.base, '/api/pair/roster', { family: [{ token: sonia, name: 'দিদা' }, { token: anurag, name: 'অনুরাগ' }] });
+    for (const m of sent) assert.equal(m.text.slice(m.entities[0].offset, m.entities[0].offset + m.entities[0].length), 'Open the family list in the app');
     sent.length = 0;
     // a name edited on the phone is used, and everyone hears about it
     sent.length = 0;

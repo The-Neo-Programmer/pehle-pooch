@@ -41,10 +41,10 @@ function createPairing(cfg, fetchFn = fetch, now = Date.now) {
   }
 
   // Looks for "/start <nonce>" among the bot's recent messages.
-  function tell(chatId, text) {
+  function tell(chatId, text, entities) {
     return fetchFn(api('sendMessage'), {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true }),
+      body: JSON.stringify({ chat_id: chatId, text, disable_web_page_preview: true, ...(entities ? { entities } : {}) }),
       signal: AbortSignal.timeout(6000),
     }).then((r) => r.ok).catch(() => false);
   }
@@ -108,9 +108,16 @@ function createPairing(cfg, fetchFn = fetch, now = Date.now) {
     const text = lines.join('\n');
     // each person also gets a link that shows this family in the app on their own phone (names only, in the # part,
     // so it never reaches a server)
-    const view = (i) => origin ? `\nSee the family in the app: ${origin}/app/#fam=` +
-      b64u(JSON.stringify({ v: 1, m: all.map((m) => m.name), me: i })) : '';
-    const results = await Promise.all(all.map((m, i) => tell(m.chatId, text + view(i))));
+    // Sent as a tappable text link (an entity), so Telegram never cuts the address at the '#'.
+    const LINK = 'Open the family list in the app';
+    const results = await Promise.all(all.map((m, i) => {
+      if (!origin) return tell(m.chatId, text);
+      const url = `${origin}/app/#fam=` + b64u(JSON.stringify({ v: 1, m: all.map((x) => x.name), me: i }));
+      // offsets are in UTF-16 units, which is what a JS string length counts
+      // if Telegram refuses the link for any reason, the list still goes out as plain text
+      return tell(m.chatId, text + '\n' + LINK, [{ type: 'text_link', offset: text.length + 1, length: LINK.length, url }])
+        .then((ok) => ok || tell(m.chatId, text));
+    }));
     if (gone && !all.some((m) => m.chatId === gone.chatId)) {
       await tell(gone.chatId, `You were removed from ${elder}'s Pehle Pooch. You will not get alerts from that phone any more.`);
     }
