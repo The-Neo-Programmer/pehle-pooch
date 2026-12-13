@@ -1,7 +1,7 @@
 // Pehle Pooch - Abhyas: a practice scam call (v3.7). Reached only from the landing page, never from the app.
-// A made-up caller (recorded voice) says three lines; the elder answers out loud or taps an answer; a fixed, offline
+// A made-up caller (recorded voice) says three lines; the elder picks one of three answers written for that line; a fixed, offline
 // scorer (practice.js) decides, and a coach line is spoken. Nothing is stored, nothing goes to the family,
-// and the recording is sent only to the same speech-to-text service the app uses, then dropped.
+// and no microphone is used.
 (function () {
   'use strict';
   const T = window.PP_TEMPLATES, P = window.PP_PRACTICE;
@@ -10,44 +10,42 @@
     get(k, d) { try { const v = localStorage.getItem('pp.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('pp.' + k, JSON.stringify(v)); } catch (e) { /* storage blocked: fine */ } },
   };
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const SR_LANG = { bn: 'bn-IN', hi: 'hi-IN', en: 'en-IN' };
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // page words (the spoken lines live in templates.js, recorded once into /audio)
   const I = {
     bn: {
-      banner: 'অভ্যাস। এটা আসল কল নয়।', title: 'একটা অভ্যাসের কল করে দেখুন', intro: 'একজন নকল কলার তিনবার কিছু চাইবে। আসল কলে যেমন বলতেন, তেমনই উত্তর দিন।',
+      banner: 'অভ্যাস। এটা আসল কল নয়।', title: 'একটা অভ্যাসের কল করে দেখুন', intro: 'একজন নকল কলার তিনবার কিছু চাইবে। প্রতিবার তিনটে উত্তর থেকে একটা বেছে নিন।',
       police: '“পুলিশ” ফোন করছে', policeSub: 'গ্রেফতারের ভয় দেখায়, টাকা চায়', bank: '“ব্যাংক” ফোন করছে', bankSub: 'অ্যাকাউন্ট বন্ধের কথা বলে, কোড চায়',
       privacy: 'কিছু রাখা হয় না, পরিবারকেও কিছু পাঠানো হয় না।', callerPolice: 'নকল “ইন্সপেক্টর শর্মা”', callerBank: 'নকল “ব্যাংক”',
-      ringing: 'ফোন বাজছে…', speaking: 'কথা বলছে…', yourTurn: 'এবার আপনার উত্তর', listening: 'শুনছি… বলা শেষ হলে চুপ করুন', working: 'বুঝে নিচ্ছি…',
-      speak: 'বলে উত্তর দিন', orTap: 'অথবা একটা বেছে নিন:',
+      ringing: 'ফোন বাজছে…', speaking: 'কথা বলছে…', yourTurn: 'এবার আপনার উত্তর',
+      orTap: 'আপনি কী বলবেন? একটা বেছে নিন:',
       stop: 'অভ্যাস বন্ধ করুন', again: 'আবার চেষ্টা করুন', other: 'অন্য কলটা অভ্যাস করুন', home: 'মূল পাতায় ফিরুন', you: 'আপনি বললেন:',
-      score: '3-এর মধ্যে {n} ধাপ ঠিক', remember: 'মনে রাখার কথা:', slow: 'ধীরে শুনুন', turn: 'ধাপ {n} / 3', answerCall: '{n} ফোন করছে · ফোন ধরুন', micFail: 'মাইক চালু হল না। নিচের একটা উত্তর বেছে নিন।', sttFail: 'শুনতে পেলাম না। আবার বলুন, বা একটা বেছে নিন।',
+      score: '3-এর মধ্যে {n} ধাপ ঠিক', remember: 'মনে রাখার কথা:', slow: 'ধীরে শুনুন', turn: 'ধাপ {n} / 3', answerCall: '{n} ফোন করছে · ফোন ধরুন',
     },
     hi: {
-      banner: 'अभ्यास। यह असली कॉल नहीं है।', title: 'एक अभ्यास कॉल करके देखिए', intro: 'एक नकली कॉलर तीन बार कुछ माँगेगा। जैसे असली कॉल पर जवाब देते, वैसे ही दीजिए।',
+      banner: 'अभ्यास। यह असली कॉल नहीं है।', title: 'एक अभ्यास कॉल करके देखिए', intro: 'एक नकली कॉलर तीन बार कुछ माँगेगा। हर बार तीन जवाबों में से एक चुनिए।',
       police: '“पुलिस” का फ़ोन', policeSub: 'गिरफ़्तारी का डर, पैसे की माँग', bank: '“बैंक” का फ़ोन', bankSub: 'खाता बंद होने की बात, कोड की माँग',
       privacy: 'कुछ भी सेव नहीं होता, परिवार को भी कुछ नहीं भेजा जाता।', callerPolice: 'नकली “इंस्पेक्टर शर्मा”', callerBank: 'नकली “बैंक”',
-      ringing: 'फ़ोन बज रहा है…', speaking: 'बोल रहा है…', yourTurn: 'अब आपका जवाब', listening: 'सुन रहे हैं… बोलकर रुक जाइए', working: 'समझ रहे हैं…',
-      speak: 'बोलकर जवाब दीजिए', orTap: 'या एक चुनिए:',
+      ringing: 'फ़ोन बज रहा है…', speaking: 'बोल रहा है…', yourTurn: 'अब आपका जवाब',
+      orTap: 'आप क्या कहेंगे? एक चुनिए:',
       stop: 'अभ्यास बंद कीजिए', again: 'फिर से कोशिश कीजिए', other: 'दूसरी कॉल का अभ्यास कीजिए', home: 'मुख्य पेज पर जाइए', you: 'आपने कहा:',
-      score: '3 में से {n} क़दम सही', remember: 'याद रखने की बात:', slow: 'धीरे सुनिए', turn: 'क़दम {n} / 3', answerCall: '{n} का फ़ोन आ रहा है · फ़ोन उठाइए', micFail: 'माइक चालू नहीं हुआ। नीचे से एक जवाब चुनिए।', sttFail: 'सुनाई नहीं दिया। फिर से बोलिए, या एक चुनिए।',
+      score: '3 में से {n} क़दम सही', remember: 'याद रखने की बात:', slow: 'धीरे सुनिए', turn: 'क़दम {n} / 3', answerCall: '{n} का फ़ोन आ रहा है · फ़ोन उठाइए',
     },
     en: {
-      banner: 'Practice. This is not a real call.', title: 'Try a practice call', intro: 'A pretend caller will ask for something three times. Answer the way you would on a real call.',
+      banner: 'Practice. This is not a real call.', title: 'Try a practice call', intro: 'A pretend caller will ask for something three times. Each time, pick one of three answers.',
       police: 'A “police officer” calls', policeSub: 'Threatens arrest, asks for money', bank: 'Your “bank” calls', bankSub: 'Says your account will close, asks for a code',
       privacy: 'Nothing is saved, and nothing is sent to your family.', callerPolice: 'Pretend “Inspector Sharma”', callerBank: 'Pretend “bank”',
-      ringing: 'Ringing…', speaking: 'Speaking…', yourTurn: 'Your answer', listening: 'Listening… stop talking when you are done', working: 'Understanding…',
-      speak: 'Answer by speaking', orTap: 'Or pick one:',
+      ringing: 'Ringing…', speaking: 'Speaking…', yourTurn: 'Your answer',
+      orTap: 'What would you say? Pick one:',
       stop: 'Stop practice', again: 'Try again', other: 'Practise the other call', home: 'Back to the main page', you: 'You said:',
-      score: '{n} of 3 steps right', remember: 'Remember:', slow: 'Hear it slowly', turn: 'Step {n} of 3', answerCall: '{n} is calling · Answer', micFail: 'The microphone did not start. Pick an answer below.', sttFail: 'I did not hear that. Say it again, or pick one.',
+      score: '{n} of 3 steps right', remember: 'Remember:', slow: 'Hear it slowly', turn: 'Step {n} of 3', answerCall: '{n} is calling · Answer',
     },
   };
 
   const state = {
     lang: ['bn', 'hi', 'en'].includes(store.get('lang', 'bn')) ? store.get('lang', 'bn') : 'bn',
-    stt: false, run: 0, scenario: null, turn: 0, passed: 0, recording: null, introDone: false,
+    run: 0, scenario: null, turn: 0, passed: 0, introDone: false,
   };
   const t = (k, n) => I[state.lang][k].replace('{n}', n == null ? '' : n);
   const line = (key) => (T[key] || T.BACK[key])[state.lang];
@@ -56,7 +54,6 @@
     document.documentElement.lang = state.lang;
     $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); el.lang = state.lang; });
     $$('.seg-btn[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang)));
-    $('#answer-mic-label').textContent = t('speak');
     setTaps();
   }
 
@@ -171,12 +168,11 @@
     const ok = await say([key]);
     if (!ok || run !== state.run) return;
     setCaller('yourTurn'); setTaps(); show('#answer', true);
-    $('#answer-mic').focus({ preventScroll: true });
+    $('.answer-taps button').focus({ preventScroll: true }); // the three answers are the way to reply
   }
 
   async function answered(kind, heardText) {
     const run = state.run;
-    stopRecording(true);
     show('#answer', false);
     if (heardText) { $('#heard').hidden = false; $('#heard').textContent = ''; $('#heard').append(h('span', { class: 'heard-label', text: t('you') }), document.createTextNode(heardText)); }
     const coachKey = P.COACH[kind];
@@ -222,105 +218,9 @@
   }
 
   function stopAll() {
-    state.run++; stopSound(); stopRecording(true);
+    state.run++; stopSound();
     show('#call', false); show('#pick', true); setCaller(null);
     $('.scenario[data-scenario="' + (state.scenario || 'police') + '"]').focus({ preventScroll: true });
-  }
-
-  // ---------- answering by voice ----------
-  function pickMime() {
-    const list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
-    return window.MediaRecorder ? list.find((m) => MediaRecorder.isTypeSupported(m)) || '' : '';
-  }
-  function setListening(on) {
-    const b = $('#answer-mic'); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('listening', on);
-    $('#answer-mic-label').textContent = on ? t('listening') : t('speak');
-  }
-  function stopRecording(discard) {
-    const r = state.recording; if (!r) return;
-    state.recording = null; r.discard = Boolean(discard); try { r.stop(); } catch (e) { /* already stopped */ }
-    setListening(false);
-  }
-  async function listen() {
-    if (state.recording) { stopRecording(false); return; }
-    if (state.opening) return;
-    stopSound();
-    await configReady;
-    const canRecord = navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder;
-    if (state.stt && canRecord) return recordForServer();
-    if (SR) return recordInBrowser();
-    setCaller('yourTurn'); $('#caller-state').textContent = t('micFail');
-  }
-  async function recordForServer() {
-    const run = state.run;
-    let stream;
-    state.opening = true;
-    try {
-      stream = await Promise.race([navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }),
-        new Promise((_, no) => setTimeout(() => no(new Error('mic timeout')), 10000))]); // an ignored permission prompt must not lock the mic button
-    }
-    catch (e) { state.opening = false; if (run === state.run && !$('#answer').hidden) $('#caller-state').textContent = t('micFail'); return; }
-    state.opening = false;
-    if (run !== state.run || $('#answer').hidden) { stream.getTracks().forEach((tr) => tr.stop()); return; } // answered by a tap meanwhile
-    const mime = pickMime();
-    const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-    const chunks = []; mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-    const handle = { discard: false, stop() { if (mr.state !== 'inactive') mr.stop(); } };
-    state.recording = handle;
-    let ac = null, raf = 0, spoke = false, lastVoice = performance.now(), loud = 0; const started = performance.now();
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      ac = new AC(); const an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an);
-      const buf = new Uint8Array(an.fftSize);
-      const loop = () => {
-        an.getByteTimeDomainData(buf);
-        let sum = 0; for (let i = 0; i < buf.length; i++) { const x = (buf[i] - 128) / 128; sum += x * x; }
-        const rms = Math.sqrt(sum / buf.length), now = performance.now();
-        $('#answer-mic').style.setProperty('--level', Math.min(1, rms * 6).toFixed(2));
-        if (rms > 0.03) { if (++loud > 4) { spoke = true; lastVoice = now; } } else loud = 0;
-        if ((spoke && now - lastVoice > 1600) || (!spoke && now - started > 8000) || now - started > 15000) return handle.stop();
-        raf = requestAnimationFrame(loop);
-      };
-      raf = requestAnimationFrame(loop);
-    } catch (e) { setTimeout(() => handle.stop(), 12000); }
-    mr.onstop = async () => {
-      cancelAnimationFrame(raf); stream.getTracks().forEach((tr) => tr.stop()); if (ac) ac.close().catch(() => {});
-      if (state.recording === handle) state.recording = null;
-      setListening(false);
-      if (handle.discard || run !== state.run) return;
-      const blob = new Blob(chunks, { type: mr.mimeType || mime || 'audio/webm' });
-      if (!spoke && blob.size < 6000) { $('#caller-state').textContent = t('sttFail'); return; }
-      $('#caller-state').textContent = t('working');
-      let text = '';
-      try {
-        const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 20000);
-        const res = await fetch('/api/transcribe?lang=' + state.lang, { method: 'POST', headers: { 'Content-Type': blob.type || 'audio/webm' }, body: blob, signal: ctl.signal });
-        const body = await res.json().catch(() => null);
-        clearTimeout(timer);
-        text = (res.ok && body && body.transcript) || '';
-      } catch (e) { text = ''; }
-      if (run !== state.run || $('#answer').hidden) return; // a tap answered meanwhile
-      if (!text.trim()) { $('#caller-state').textContent = t('sttFail'); return; }
-      answered(P.classify(text), text.trim().slice(0, 300));
-    };
-    mr.start(); setListening(true);
-  }
-  function recordInBrowser() {
-    const run = state.run;
-    const rec = new SR(); rec.lang = SR_LANG[state.lang]; rec.interimResults = false; rec.continuous = false; rec.maxAlternatives = 1;
-    let text = '';
-    const handle = { discard: false, stop() { try { rec.stop(); } catch (e) { /* stopped */ } } };
-    state.recording = handle;
-    rec.onresult = (e) => { text = Array.from(e.results).map((r) => r[0].transcript).join(' '); };
-    rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') $('#caller-state').textContent = t('micFail'); };
-    rec.onend = () => {
-      if (state.recording === handle) state.recording = null;
-      setListening(false);
-      if (handle.discard || run !== state.run || $('#answer').hidden) return;
-      if (!text.trim()) { $('#caller-state').textContent = t('sttFail'); return; }
-      answered(P.classify(text), text.trim().slice(0, 300));
-    };
-    try { rec.start(); setListening(true); } catch (e) { state.recording = null; $('#caller-state').textContent = t('micFail'); }
   }
 
   // ---------- answered from the landing page's mock phone ----------
@@ -344,7 +244,6 @@
   }
 
   // ---------- start ----------
-  let configReady = Promise.resolve();
   function init() {
     applyLang();
     $$('.seg-btn[data-lang]').forEach((b) => b.addEventListener('click', () => {
@@ -355,14 +254,9 @@
     }));
     $$('.scenario').forEach((b) => b.addEventListener('click', () => start(b.dataset.scenario)));
     $$('[data-answer]').forEach((b) => b.addEventListener('click', () => answered(b.dataset.answer, '')));
-    $('#answer-mic').addEventListener('click', listen);
     $('#hangup').addEventListener('click', stopAll);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#call').hidden) stopAll(); });
     autoStart();
-    configReady = Promise.race([
-      fetch('/api/config').then((r) => r.json()).then((c) => { state.stt = Boolean(c && c.features && c.features.stt); }).catch(() => {}),
-      new Promise((r) => setTimeout(r, 4000)),
-    ]);
   }
   init();
 })();

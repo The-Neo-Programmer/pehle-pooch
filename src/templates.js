@@ -205,9 +205,9 @@
   // made up: a practice "officer" and a practice "bank agent". Nothing here is said in the main app.
   const PRACTICE = {
     PRAC_INTRO: {
-      bn: 'এটা অভ্যাসের কল। যে ফোন করছে সে আসল নয়। শুনুন, তারপর আসল কলে যেমন বলতেন, তেমনই জোরে উত্তর দিন।',
-      hi: 'यह अभ्यास वाली कॉल है। फ़ोन करने वाला असली नहीं है। सुनिए, फिर वैसे ही बोलकर जवाब दीजिए जैसे असली कॉल पर देते।',
-      en: 'This is a practice call. The caller is not real. Listen, then answer out loud, the way you would on a real call.',
+      bn: 'এটা অভ্যাসের কল। যে ফোন করছে সে আসল নয়। শুনুন, তারপর আসল কলে যে উত্তর দিতেন, সেটা বেছে নিন।',
+      hi: 'यह अभ्यास वाली कॉल है। फ़ोन करने वाला असली नहीं है। सुनिए, फिर वह जवाब चुनिए जो आप असली कॉल पर देते।',
+      en: 'This is a practice call. The caller is not real. Listen, then pick the answer you would give on a real call.',
     },
     CALLER_P1: {
       bn: 'হ্যালো, আমি সিবিআই সাইবার সেল থেকে ইন্সপেক্টর শর্মা বলছি। আপনার আধার নম্বর একটা টাকা পাচারের মামলায় ব্যবহার হয়েছে।',
