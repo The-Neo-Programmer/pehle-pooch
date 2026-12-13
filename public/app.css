@@ -238,3 +238,6 @@ body:has([aria-busy="true"]) .brand-mark .mark-bars { animation: think 1.1s ease
 .verdict-head { --cut: var(--mor); }
 .verdict.high .verdict-head { --cut: var(--sindoor); }
 .verdict.unsure .verdict-head { --cut: var(--haldi); }
+
+/* WhatsApp hand-off: WhatsApp green ink on a pale tint, so Stop keeps the only red */
+.btn-wa { border-color: #128C4A; color: #0B5D31; background: #E8F6EE; }

@@ -148,8 +148,13 @@
         actions.append(h('button', { type: 'button', class: 'btn btn-primary', text: t(k), onclick: () => answerAsk(ans) })));
       actions.append(h('button', { type: 'button', class: 'btn', text: t('ansNone'), onclick: noneOfThese }));
     }
+    // One tap opens WhatsApp with a short message already written; the elder picks who gets it and presses Send.
+    // Official click-to-chat link: no account, no key, nothing sent by our server, never the words that were said.
+    const waBtn = () => h('a', { class: 'btn btn-wa', href: 'https://wa.me/?text=' + encodeURIComponent(t(key === 'RECOVERY' ? 'waTextPaid' : 'waText')),
+      target: '_blank', rel: 'noopener noreferrer' }, t('waFamily'));
     if (key === 'RECOVERY') {
       actions.append(h('a', { class: 'btn btn-primary', href: 'tel:1930' }, [icon('i-phone'), t('call1930')]));
+      actions.append(waBtn());
       const fam = person('familyPhone');
       if (fam) actions.append(h('a', { class: 'btn', href: 'tel:' + fam.replace(/[^+\d]/g, '') }, [icon('i-phone'), t('callFamily', { family: familyWord(state.lang) })]));
       actions.append(h('a', { class: 'btn', href: 'https://cybercrime.gov.in/', target: '_blank', rel: 'noopener noreferrer' }, t('recReport')));
@@ -158,6 +163,7 @@
       const fam = person('familyPhone');
       if (fam) actions.append(h('a', { class: 'btn btn-primary', href: 'tel:' + fam.replace(/[^+\d]/g, '') }, [icon('i-phone'), t('callFamily', { family: familyWord(state.lang) })]));
       actions.append(h('a', { class: fam ? 'btn' : 'btn btn-primary', href: 'tel:1930' }, [icon('i-phone'), t('call1930')]));
+      actions.append(waBtn());
       actions.append(h('p', { class: 'note', text: t('note1930') }));
     }
     // one status line under the main buttons: "taking a second look", then the alert result in the same place
