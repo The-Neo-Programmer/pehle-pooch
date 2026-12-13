@@ -51,6 +51,7 @@ section { position: relative; }
 .tab-pill { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; width: var(--w, 0); border-radius: 999px; background: var(--haldi);
   transform: translateX(var(--x, 0)); opacity: var(--on, 0); transition: transform .5s var(--ease-out), width .5s var(--ease-out), opacity .3s; box-shadow: 0 2px 6px -2px rgba(9, 52, 58, .35); }
 .btn-app { min-height: 46px; padding: 8px 16px 8px 20px; }
+.btn-app .short { display: none; }
 
 /* ---------- 1. hero: pinned while the pause happens ---------- */
 .hero { background: var(--haldi); height: 230vh; }
@@ -59,8 +60,11 @@ section { position: relative; }
 .hero h1 { font-size: clamp(3rem, 7.4vw, 6rem); line-height: .92; font-stretch: 118%; letter-spacing: -.035em; }
 .h1-line { display: block; }
 /* "Scammers rush you." steps back as the pause lands; "Ask first." gets an ink band drawn under it */
-.h1-line:first-child { opacity: calc(1 - var(--drop, 0) * .55); }
-.h1-calm { position: relative; display: inline-block; margin-top: .06em; padding: 0 .14em .04em; margin-left: -.14em; isolation: isolate; color: color-mix(in srgb, var(--mor) calc(100% - var(--calm, 0) * 100%), var(--haldi)); }
+.h1-line:first-child { opacity: calc(1 - var(--drop, 0) * .22); }
+.h1-calm { position: relative; display: inline-block; margin-top: .06em; padding: 0 .14em .04em; margin-left: -.14em; isolation: isolate; }
+/* the haldi copy of the words is revealed exactly as far as the ink band has been drawn */
+.h1-calm::after { content: attr(data-text); content: attr(data-text) / ""; position: absolute; inset: 0; padding: inherit; color: var(--haldi); white-space: nowrap;
+  clip-path: inset(0 calc(100% - var(--calm, 0) * 100%) 0 0); }
 .h1-calm::before { content: ""; position: absolute; inset: .02em 0 -.04em; z-index: -1; border-radius: .16em; background: var(--mor); clip-path: inset(0 calc(100% - var(--calm, 0) * 100%) 0 0 round .16em); }
 .hero-tr { margin-top: 16px; font-size: clamp(1.3rem, 2.3vw, 1.9rem); font-weight: 700; line-height: 1.3; display: flex; flex-wrap: wrap; gap: 0 .6em; }
 .lede { margin-top: 20px; max-width: 30em; font-size: clamp(1.125rem, 1.45vw, 1.3125rem); line-height: 1.5; font-weight: 500; }
@@ -109,10 +113,15 @@ section { position: relative; }
 @keyframes arrive-panel { from { opacity: 0; transform: translateY(40px) scale(.96); clip-path: inset(8% 6% 8% 6% round 36px); } to { clip-path: inset(0 round 36px); } }
 
 /* headings rise out of a mask the first time they scroll in */
-.rise { overflow: clip; padding-bottom: .08em; }
+/* headings are revealed by the same ॥ sweep as the phone screens and the app's answers */
+.rise { position: relative; width: fit-content; max-width: 100%; overflow: clip; padding-bottom: .08em; }
 .rise > span { display: block; }
-.js .rise > span { transform: translateY(108%); transition: transform .9s var(--ease-out); }
-.js .rise.in > span { transform: none; }
+.js .rise > span { clip-path: inset(0 100% 0 0); }
+.js .rise.in > span { animation: wipe-in .8s var(--ease-out) both; }
+.js .rise::after { content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-100%);
+  background: linear-gradient(90deg, var(--haldi) 0 14px, transparent 14px 22px, var(--haldi) 22px 36px) right / 36px 100% no-repeat; }
+.js .rise.in::after { animation: bars-across .8s var(--ease-out) both; }
+@keyframes bars-across { from { transform: translateX(-100%); } 88% { opacity: 1; } to { transform: translateX(0); opacity: 0; } }
 .sub { margin-top: 14px; font-size: clamp(1.125rem, 1.5vw, 1.375rem); color: var(--ink-soft); font-weight: 500; max-width: 32em; }
 .how h2, .try-sec h2, .trust h2, .fit h2, .proof h2 { font-size: clamp(2.25rem, 5vw, 4.25rem); line-height: .98; font-stretch: var(--wide); }
 
@@ -123,7 +132,7 @@ section { position: relative; }
 .phone { width: 300px; height: 612px; padding: 11px; border-radius: 48px; background: var(--mor); box-shadow: 0 2px 0 rgba(9, 52, 58, .3), 0 50px 90px -40px rgba(9, 52, 58, .75); position: relative; }
 .phone::before { content: ""; position: absolute; z-index: 5; top: 20px; left: 50%; width: 84px; height: 22px; margin-left: -42px; border-radius: 12px; background: var(--mor); }
 .phone-screen { position: relative; height: 100%; border-radius: 38px; overflow: hidden; background: var(--white); isolation: isolate; }
-.scr { position: absolute; inset: 0; padding: 56px 20px 24px; display: grid; align-content: start; gap: 12px; opacity: 0; z-index: 0; }
+.scr { position: absolute; inset: 0; background: var(--white); padding: 56px 20px 24px; display: grid; align-content: start; gap: 12px; opacity: 0; z-index: 0; }
 .scr.was-on { opacity: 1; z-index: 1; }
 .scr.is-on { opacity: 1; z-index: 2; }
 .scr.is-on.go { animation: wipe-in .62s var(--ease-out) both; }
@@ -230,13 +239,14 @@ section { position: relative; }
 
 /* ---------- 4. scale ---------- */
 .scale { background: var(--mor); color: var(--white); padding: var(--sec) var(--pad); display: grid; gap: clamp(14px, 2vw, 24px); }
-.big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .4em; font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-weight: 600; line-height: 1.35; max-width: 1240px; }
+.big { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-weight: 600; line-height: 1.35; max-width: 1240px; }
 .big b { color: var(--haldi); font-size: clamp(3.25rem, 8vw, 7rem); line-height: .95; font-weight: 800; font-stretch: var(--wide); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
 .scale .source { margin-top: 12px; font-size: .9375rem; color: #B9D2D0; }
 
 /* ---------- 5. trust ---------- */
 .trust { padding: var(--sec) var(--pad); display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(28px, 6vw, 96px); align-items: start; max-width: 1320px; margin: 0 auto; }
 .trust h2 q { quotes: "\201C" "\201D"; }
+@media (min-width: 1021px) { .trust h2 { position: sticky; top: 130px; } }
 .rules { list-style: none; margin: 0; padding: 0; display: grid; }
 .rules li { padding: 26px 0; border-top: 2px solid var(--mor); display: grid; gap: 8px; }
 .rules li:last-child { border-bottom: 2px solid var(--mor); }
@@ -285,17 +295,21 @@ section { position: relative; }
 
 /* ---------- 8. Abhyas ---------- */
 .abhyas { padding: var(--sec) var(--pad); display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(28px, 6vw, 96px); align-items: center; max-width: 1320px; margin: 0 auto; }
-.ring-art { position: relative; justify-self: center; width: min(100%, 360px); aspect-ratio: 1; display: grid; place-items: center; }
-.ring { position: absolute; inset: 22%; border-radius: 50%; border: 3px solid var(--haldi-deep); opacity: 0; }
-.ring-art::before { content: ""; position: absolute; inset: 8%; border-radius: 50%; background: var(--haldi-pale); }
-.js .ring-art.in .ring { animation: ring-wave 2.7s var(--ease-out) infinite; }
-.js .ring-art.in .r2 { animation-delay: .9s; } .js .ring-art.in .r3 { animation-delay: 1.8s; }
-@keyframes ring-wave { from { transform: scale(1); opacity: .9; } to { transform: scale(2.1); opacity: 0; } }
-.ring-core { position: relative; width: 44%; aspect-ratio: 1; border-radius: 50%; background: var(--mor); color: var(--haldi); display: grid; place-items: center; box-shadow: 0 30px 60px -28px rgba(9, 52, 58, .8); }
-.ring-core svg { width: 38%; height: 38%; }
-.js .ring-art.in .ring-core svg { animation: shake 2.7s ease-in-out infinite; }
+/* a pretend incoming call, in the same style as the first phone screen */
+.pcall { justify-self: center; width: min(100%, 340px); border-radius: 36px; background: linear-gradient(180deg, #0E4148, var(--mor) 70%); color: var(--white); padding: 30px 24px 28px;
+  display: grid; justify-items: center; text-align: center; gap: 10px; box-shadow: 0 2px 0 rgba(9, 52, 58, .3), 0 40px 70px -36px rgba(9, 52, 58, .8); }
+.pc-label { font-size: .9375rem; font-weight: 700; color: var(--haldi); }
+.pc-av { position: relative; width: 88px; height: 88px; margin: 8px 0; border-radius: 50%; background: var(--haldi); color: var(--mor); display: grid; place-items: center; }
+.pc-av svg { width: 38px; height: 38px; }
+.pc-av i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--haldi); opacity: 0; }
+.js .pcall.in .pc-av i { animation: ring-wave 2.4s var(--ease-out) infinite; } .js .pcall.in .pc-av i + i { animation-delay: 1.2s; }
+.js .pcall.in .pc-av svg { animation: shake 2.4s ease-in-out infinite; }
+@keyframes ring-wave { from { transform: scale(1); opacity: .9; } to { transform: scale(1.9); opacity: 0; } }
 @keyframes shake { 0%, 30%, 100% { transform: none; } 5%, 15%, 25% { transform: rotate(-12deg); } 10%, 20% { transform: rotate(12deg); } }
-.ring-tag { position: absolute; bottom: 8%; padding: 6px 16px; border-radius: 999px; background: var(--haldi); font-weight: 800; font-size: .9375rem; }
+.pc-name { font-size: 1.5rem; font-weight: 800; }
+.pc-say { font-size: 1.0625rem; font-weight: 600; line-height: 1.4; background: rgba(255, 255, 255, .1); padding: 12px 14px; border-radius: 16px; }
+.pc-hint { font-size: .9375rem; color: #B9D2D0; font-weight: 600; }
+.pc-btns { display: flex; gap: 56px; margin-top: 8px; }
 .abhyas-copy { display: grid; gap: 18px; justify-items: start; }
 .abhyas-copy h2 { font-size: clamp(2.25rem, 4.6vw, 3.75rem); line-height: 1; font-stretch: var(--wide); }
 .abhyas-copy > p { font-size: 1.1875rem; max-width: 34em; }
@@ -313,7 +327,10 @@ section { position: relative; }
 code { font-size: .9em; }
 
 /* ---------- 10. close ---------- */
-.close { background: var(--haldi); padding: var(--sec) var(--pad); display: grid; justify-items: start; gap: 20px; overflow: hidden; }
+.close { background: var(--haldi); padding: var(--sec) var(--pad); display: grid; justify-items: center; text-align: center; gap: 20px; overflow: hidden; }
+.close .cta { justify-content: center; }
+.js .close-mark { transform: scale(.6) rotate(-8deg); opacity: 0; transition: transform .8s cubic-bezier(.34, 1.56, .64, 1), opacity .4s; }
+.js .close.in .close-mark { transform: none; opacity: 1; }
 .close-mark { width: clamp(72px, 9vw, 112px); height: clamp(72px, 9vw, 112px); color: var(--mor); --bars: var(--haldi); }
 .close h2 { font-size: clamp(2.75rem, 7vw, 6rem); line-height: .95; font-stretch: 118%; letter-spacing: -.035em; max-width: 12em; }
 .close .cta { margin-top: 4px; }
@@ -330,40 +347,43 @@ code { font-size: .9em; }
 @media (max-width: 1020px) {
   .trust, .families, .abhyas, .try-sec { grid-template-columns: minmax(0, 1fr); }
   .try-intro { position: static; }
-  .abhyas .ring-art { width: min(70%, 280px); }
   .nums { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 860px) {
   /* two rows inside one rounded bar: brand + app, then the tabs */
   .bar { padding: 8px 10px 0; }
-  .bar-in { grid-template-columns: auto auto; justify-content: space-between; border-radius: 26px; padding: 6px; gap: 6px 8px; }
-  .brand { padding-left: 8px; } .brand span { display: inline; font-size: 1.0625rem; }
-  .tabs { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
-  .btn-app { min-height: 42px; padding: 6px 14px; font-size: 1rem; }
-  html { scroll-padding-top: 120px; }
+  .bar-in { grid-template-columns: auto minmax(0, 1fr) auto; padding: 5px; gap: 4px; }
+  .brand { padding: 0 2px 0 6px; } .brand span { display: none; }
+  .tabs { justify-self: stretch; }
+  .tab { padding: 8px 11px; font-size: .9375rem; }
+  .btn-app { min-height: 44px; padding: 6px 12px 6px 14px; font-size: 1rem; gap: 6px; }
+  .btn-app .long { display: none; } .btn-app .short { display: inline; } .btn-app .ico { width: 16px; height: 16px; }
+  html { scroll-padding-top: 84px; }
   .hero { height: 190vh; }
-  .hero-stick { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; gap: 18px; padding: 128px var(--pad) 22px; }
+  .hero-stick { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: start; gap: 16px; padding: 88px var(--pad) 18px; }
+  .hero .fine, .hero-try { display: none; }
   .hero h1 { font-size: clamp(2.6rem, 12vw, 4rem); }
   .hero-tr { margin-top: 10px; font-size: 1.1875rem; }
   .lede { margin-top: 12px; font-size: 1.0625rem; }
   .cta { margin-top: 16px; } .cta .btn { flex: 1 1 auto; }
   .fine { font-size: .875rem; margin-top: 10px; }
-  .pause { height: 100%; min-height: 170px; border-radius: 28px; }
+  .pause { height: 100%; min-height: 44svh; border-radius: 28px; }
   .chip { font-size: .8125rem; padding: 7px 11px; }
   .c3 { display: none; } .c4 { bottom: 12%; }
   .pause-cap { display: none; }
   .pause-out { bottom: 9%; gap: 6px; }
   .po-stop { padding: 7px 14px 7px 8px; font-size: .9375rem; } .po-stop svg { width: 24px; height: 24px; }
   .po-fam { font-size: .8125rem; padding: 5px 12px 5px 6px; } .po-mark { width: 20px; height: 20px; }
-  .tabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .tabs { --l: #000; --r: #000; -webkit-mask-image: linear-gradient(90deg, var(--l), #000 28px, #000 calc(100% - 28px), var(--r)); mask-image: linear-gradient(90deg, var(--l), #000 28px, #000 calc(100% - 28px), var(--r)); }
+  .tabs.more-left { --l: transparent; } .tabs.more-right { --r: transparent; }
   .scroll-cue { display: none; }
   /* the phone shrinks to a sticky thumbnail at the side; the beats scroll next to it */
-  .story { grid-template-columns: 112px minmax(0, 1fr); gap: 16px; }
-  .phone-col { top: 140px; height: 240px; place-items: start; }
-  .phone { transform: scale(.37); transform-origin: 0 0; margin: 0 -189px -386px 0; }
-  .beat { min-height: 62vh; gap: 8px; }
+  .story { grid-template-columns: 138px minmax(0, 1fr); gap: 14px; }
+  .phone-col { top: 100px; height: 290px; place-items: start; }
+  .phone { transform: scale(.46); transform-origin: 0 0; margin: 0 -162px -330px 0; }
+  .beat { min-height: 66svh; gap: 8px; }
   .beat-n { width: 40px; height: 40px; font-size: 1.0625rem; }
-  .beat h3 { font-size: 1.375rem; } .beat p { font-size: 1.0625rem; }
+  .beat h3 { font-size: 1.25rem; } .beat p { font-size: 1rem; }
   .pause-bars { transform: translateX(-50%) translateY(calc(var(--settle, 0) * -6%)) scale(calc(1 - var(--settle, 0) * .45)); }
   .track { grid-template-columns: minmax(0, 1fr); gap: 26px; padding-left: 40px; }
   .track::before, .track::after { left: 9px; right: auto; top: 0; bottom: 0; width: 4px; height: auto; }
@@ -374,7 +394,7 @@ code { font-size: .9em; }
   .ask-row { flex-direction: column; }
   .big { flex-direction: column; align-items: flex-start; }
 }
-@media (max-width: 400px) { .btn-app span { display: none; } .tab { padding: 8px 10px; font-size: .875rem; } }
+@media (max-width: 400px) { .tab { padding: 8px 9px; font-size: .875rem; } }
 
 /* ---------- reduced motion: no pinning, no travel; fades and state changes stay ---------- */
 .calm .hero { height: auto; }
@@ -383,20 +403,22 @@ code { font-size: .9em; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .js .hero-copy > *, .js .pause { animation: fade .4s linear both; }
-  .js .rise > span { transform: none; opacity: 0; transition: opacity .5s linear; }
-  .js .rise.in > span { opacity: 1; }
   .js .rules li { transform: none; }
   .scr.is-on.go { animation: fade .3s linear both; }
   .wipe.go, .answer.stamp { animation: fade .25s linear both; }
   .wipe { display: none; }
   .scr-call.is-on .call-wave i, .scr-app.is-on .mini-ring, .scr-call.is-on .cb-ok, .scroll-cue span::after,
-  .js .ring-art.in .ring, .js .ring-art.in .ring-core svg, .js .tg.in .tg-phone { animation: none; }
-  .js .ring-art .r1 { opacity: .6; transform: scale(1.4); }
+  .js .pcall.in .pc-av i, .js .pcall.in .pc-av svg, .js .tg.in .tg-phone { animation: none; }
+  .js .close-mark { transform: none; transition: opacity .4s; }
+  .js .rise::after { display: none; }
+  .js .rise.in > span { animation: fade .5s linear both; }
+  .js .rise > span { clip-path: none; }
   .js .tg-msg { transform: none; filter: none; }
   .js .track .us::after { transform: none; }
   .beat, .beat-n, .btn, .tab-pill { transition-duration: .01s; }
   .beat.is-on .beat-n { transform: none; }
   .scr-stop.is-on .v-head b, .scr-tg.is-on .tg-note { animation: fade .3s linear both; }
+  .chip, .po-stop, .po-fam, .pause-bars i, .h1-calm::before, .h1-calm::after { transition: opacity .6s linear, clip-path .6s linear; }
 }
 @keyframes fade { from { opacity: 0; } }
 @media (forced-colors: active) { .btn, .line, .answer, .try, .bar-in, .tab-pill { border: 2px solid CanvasText; } }

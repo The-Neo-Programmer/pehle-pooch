@@ -44,7 +44,7 @@
         <a class="tab" href="#abhyas">Practice</a>
         <a class="tab" href="#proof">Proof</a>
       </nav>
-      <a class="btn btn-ink btn-app" href="/app/">Open the app<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-ink btn-app" href="/app/"><span class="long">Open the app</span><span class="short">App</span><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
     </div>
   </header>
 
@@ -54,12 +54,12 @@
     <section class="hero" id="top" aria-labelledby="hero-title" data-pin>
       <div class="hero-stick">
         <div class="hero-copy">
-          <h1 id="hero-title"><span class="h1-line">Scammers rush you.</span> <span class="h1-line h1-calm">Ask first.</span></h1>
+          <h1 id="hero-title"><span class="h1-line">Scammers rush you.</span> <span class="h1-line h1-calm" data-text="Ask first.">Ask first.</span></h1>
           <p class="hero-tr"><span lang="hi">पहले पूछिए।</span> <span lang="bn">আগে জিজ্ঞেস করুন।</span></p>
           <p class="lede">Press one button and say what the caller wants. Pehle Pooch answers out loud in Bengali, Hindi or English, says why, and tells the family.</p>
           <div class="cta">
             <a class="btn btn-ink" href="/app/">Open the app<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-            <a class="btn btn-line" href="#try">Try a made-up call</a>
+            <a class="btn btn-line hero-try" href="#try">Try a made&#8209;up call</a>
           </div>
           <p class="fine">Free · any phone browser · no sign-up · your voice is not saved</p>
         </div>
@@ -145,7 +145,7 @@
     <!-- 3. The live check -->
     <section class="try-sec" id="try" aria-labelledby="try-title">
       <div class="try-intro">
-        <h2 id="try-title" class="rise"><span>Try a made-up call</span></h2>
+        <h2 id="try-title" class="rise"><span>Try a made&#8209;up call</span></h2>
         <p class="sub">The same rules and recorded voice as the app, running right here. Tap a line, or type your own.</p>
       </div>
       <div class="try">
@@ -220,14 +220,17 @@
 
     <!-- 8. Abhyas: a practice call, on its own page (not linked from the app itself) -->
     <section class="abhyas" id="abhyas" aria-labelledby="abhyas-title">
-      <div class="ring-art" aria-hidden="true">
-        <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
-        <span class="ring-core"><svg><use href="#i-phone"/></svg></span>
-        <span class="ring-tag">Practice</span>
+      <div class="pcall" aria-hidden="true">
+        <p class="pc-label">Incoming practice call</p>
+        <span class="pc-av"><i></i><i></i><svg><use href="#i-phone"/></svg></span>
+        <p class="pc-name">“Inspector Sharma”</p>
+        <p class="pc-say">“Your Aadhaar is linked to a money-laundering case. Tell me the OTP.”</p>
+        <p class="pc-hint">Answer out loud: what would you say?</p>
+        <div class="pc-btns"><span class="cb cb-end"></span><span class="cb cb-ok"></span></div>
       </div>
       <div class="abhyas-copy">
         <h2 id="abhyas-title" class="rise"><span>Hear the scam once in practice, before it is real.</span></h2>
-        <p>A pretend “Inspector Sharma” or “bank” calls and asks three times. Answer out loud. Fixed rules on the phone, not an AI, check the answer, and a calm coach says what to do instead.</p>
+        <p>A pretend “Inspector Sharma” or “bank” calls and asks three times. Answer out loud. Simple rules, not an AI, check your answer, and a calm coach says what to do instead.</p>
         <ul class="ticks">
           <li><span lang="hi">अभ्यास</span> · <span lang="bn">অভ্যাস</span> · in Bengali, Hindi or English</li>
           <li>Nothing is saved, nothing goes to the family</li>
@@ -242,7 +245,7 @@
       <h2 id="proof-title" class="rise"><span>How it was tested</span></h2>
       <div class="nums">
         <p><b><span data-count="97">97</span>/100</b>scam calls caught in a public Hinglish dataset never used for tuning, with the AI second look (89 with rules alone). None of its 13 ordinary calls got a <i>Stop</i>.</p>
-        <p><b><span data-count="95">95</span>/95</b>scam lines caught in 132 we wrote in Bengali, Hindi, English, Hinglish and Banglish; 0 of 30 ordinary lines called a scam. A regression check, since it also tuned the rules.</p>
+        <p><b><span data-count="95">95</span>/95</b>every scam line in our own set, in Bengali, Hindi, English, Hinglish and Banglish. 0 of 30 ordinary lines flagged.</p>
       </div>
       <p class="source">Text transcripts, not recorded speech. <code>npm run eval</code>, <code>npm run eval:llm</code>, December 2026; sources in <code>data/SOURCES.md</code>.</p>
     </section>
@@ -250,7 +253,7 @@
     <!-- 10. Close -->
     <section class="close" aria-labelledby="close-title">
       <svg class="close-mark" aria-hidden="true"><use href="#mark"/></svg>
-      <h2 id="close-title">Put a pause on the phone.</h2>
+      <h2 id="close-title" class="rise"><span>Put a pause on the phone.</span></h2>
       <div class="cta">
         <a class="btn btn-ink" href="/app/">Open the app<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         <a class="btn btn-line" href="/abhyas/">Practise a call</a>

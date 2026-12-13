@@ -140,9 +140,10 @@
     // 1. the hero: pinned while you scroll; noise -> the two bars drop -> calm
     const hero = $('.hero'), canvas = $('#pause-wave');
     const st = { p: 0, noise: 1, calm: 0, t: 0, visible: true };
+    let calmP = 0;
     function heroProgress() {
       if (!hero) return 0;
-      if (CALM) return 1;                 // reduced motion: no pinning, just show where the story ends
+      if (CALM) return calmP;             // reduced motion: no pinning; the three states change on a timer instead
       const r = hero.getBoundingClientRect(), room = r.height - innerHeight;
       return room > 0 ? clamp(-r.top / room) : 0;
     }
@@ -235,7 +236,6 @@
       const line = innerHeight * .35;
       let k = -1;
       secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top <= line) k = i; });
-      if (k >= 0 && secs[k].getBoundingClientRect().bottom < line * .5) k = -1; // scrolled past the last one
       if (k === activeTab) return;
       tabs.forEach((a, i) => a.setAttribute('aria-current', String(i === k)));
       activeTab = k; placePill();
@@ -266,9 +266,22 @@
       e.target.querySelectorAll('[data-count]').forEach(count);
       if (e.target.hasAttribute('data-count')) count(e.target);
     }), { rootMargin: '0px 0px -14% 0px' });
-    document.querySelectorAll('.rise, .rules, .tg, .ring-art, .scale .big, .nums p').forEach((el) => io.observe(el));
+    document.querySelectorAll('.rise, .rules, .tg, .pcall, .close, .scale .big, .nums p').forEach((el) => io.observe(el));
     // the hero waveform only runs while the hero is on screen
     if (hero) new IntersectionObserver((es) => { st.visible = es[0].isIntersecting; if (st.visible) startLoop(); }).observe(hero);
+
+    // reduced motion: noise, then the pause, then the answer, each held, no travel (opacity fades in CSS)
+    if (CALM && hero) {
+      const step = (p) => { calmP = p; setHero(p); draw(); };
+      setTimeout(() => step(.45), 1400); setTimeout(() => step(1), 2900);
+    }
+    // the tab row on phones scrolls sideways: fade only the edge that has more tabs beyond it
+    function tabEdges() {
+      if (!tabBox) return;
+      tabBox.classList.toggle('more-left', tabBox.scrollLeft > 4);
+      tabBox.classList.toggle('more-right', tabBox.scrollLeft + tabBox.clientWidth < tabBox.scrollWidth - 4);
+    }
+    if (tabBox) { tabBox.addEventListener('scroll', tabEdges, { passive: true }); addEventListener('resize', tabEdges); tabEdges(); }
 
     function count(el) {
       const target = Number(el.getAttribute('data-count')), pre = el.getAttribute('data-pre') || '', post = el.getAttribute('data-post') || '';
